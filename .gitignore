@@ -51,3 +51,6 @@ next-env.d.ts
 .agents/
 .claude/
 skills-lock.json
+
+# segredo gerado para colar na Vercel; apagar depois de usar
+SEGREDO-TEMPORARIO.txt

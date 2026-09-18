@@ -1,10 +1,21 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 import * as schema from "./schema";
 
 /**
- * Variáveis que podem trazer a conexão do Postgres. A integração Supabase da
- * Vercel injeta `POSTGRES_URL`; localmente usamos `DATABASE_URL`.
+ * Conexão com o Postgres do Supabase.
+ *
+ * O driver é o `pg`, e não o `postgres-js`, por um motivo concreto: o
+ * `postgres-js` manda várias consultas simultâneas pela mesma conexão
+ * (pipelining). Isso não funciona com o pooler de transação do Supabase, que
+ * entrega uma conexão do servidor por transação — as consultas se atropelam e
+ * a página trava até o banco cancelar por tempo esgotado. O `pg` enfileira:
+ * uma conexão carrega uma consulta por vez e as demais esperam a vez.
+ */
+
+/**
+ * Variáveis que podem trazer a conexão. A integração Supabase da Vercel injeta
+ * `POSTGRES_URL`; localmente aceitamos também `DATABASE_URL`.
  */
 const URL_VARS = ["DATABASE_URL", "POSTGRES_URL", "SUPABASE_DATABASE_URL"] as const;
 
@@ -19,17 +30,26 @@ export function databaseUrl(): string {
 }
 
 function createDb() {
-  const client = postgres(databaseUrl(), {
-    // O pooler de transação do Supabase (porta 6543) não aceita prepared statements.
-    prepare: false,
-    // Uma conexão por instância: funções serverless são muitas e efêmeras.
-    max: Number(process.env.DATABASE_POOL_MAX ?? (process.env.NODE_ENV === "production" ? 1 : 5)),
-    idle_timeout: 20,
-    connect_timeout: 15,
-    // O Postgres avisa "já existe, pulando" a cada migração; não é erro.
-    onnotice: () => {},
+  const url = new URL(databaseUrl());
+  // O `sslmode` da URL faria o `pg` exigir um certificado assinado por uma
+  // autoridade pública, que o pooler do Supabase não usa. A conexão continua
+  // criptografada; o que não fazemos é conferir o certificado do servidor.
+  url.searchParams.delete("sslmode");
+
+  const pool = new Pool({
+    connectionString: url.toString(),
+    ssl: { rejectUnauthorized: false },
+    max: Number(process.env.DATABASE_POOL_MAX ?? 5),
+    idleTimeoutMillis: 20_000,
+    connectionTimeoutMillis: 15_000,
   });
-  return drizzle(client, { schema });
+
+  // Uma conexão que cai sozinha (o pooler recicla) não pode derrubar o processo.
+  pool.on("error", (error) => {
+    console.error("Conexão com o banco caiu:", error.message);
+  });
+
+  return drizzle(pool, { schema });
 }
 
 type Db = ReturnType<typeof createDb>;

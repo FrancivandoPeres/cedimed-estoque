@@ -3,7 +3,7 @@ import { loadScriptEnv } from "./load-env";
 async function main() {
   loadScriptEnv();
   // Importação dinâmica: a conexão só é criada depois que as variáveis foram carregadas.
-  const { migrate } = await import("drizzle-orm/postgres-js/migrator");
+  const { migrate } = await import("drizzle-orm/node-postgres/migrator");
   const { db } = await import("./client");
 
   await migrate(db, { migrationsFolder: "./drizzle" });

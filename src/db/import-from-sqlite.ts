@@ -1,5 +1,5 @@
 import { createClient } from "@libsql/client";
-import postgres from "postgres";
+import { Pool } from "pg";
 import { loadScriptEnv } from "./load-env";
 
 /**
@@ -62,14 +62,25 @@ async function main() {
   if (!target) throw new Error("Defina DATABASE_URL com a conexão do Postgres (Supabase).");
   if (target.startsWith("file:")) throw new Error("DATABASE_URL ainda aponta para o SQLite.");
 
+  const url = new URL(target);
+  url.searchParams.delete("sslmode");
+
   const sqlite = createClient({ url: source });
-  const sql = postgres(target, { prepare: false, max: 1 });
+  const pool = new Pool({
+    connectionString: url.toString(),
+    ssl: { rejectUnauthorized: false },
+    max: 1,
+  });
+  const contar = async (name: string) => {
+    const { rows } = await pool.query<{ n: number }>(`select count(*)::int as n from "${name}"`);
+    return rows[0].n;
+  };
 
   try {
     // Nada é sobrescrito: se já houver dados no destino, o script para aqui.
     const ocupadas: string[] = [];
     for (const { name } of TABLES) {
-      const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from ${sql(name)}`;
+      const n = await contar(name);
       if (n > 0) ocupadas.push(`${name} (${n})`);
     }
     if (ocupadas.length > 0 && !process.argv.includes("--force")) {
@@ -79,39 +90,55 @@ async function main() {
       );
     }
 
-    const copiadas: string[] = [];
+    const copiadas = new Map<string, number>();
+    const client = await pool.connect();
 
     // Tudo numa transação: ou a base inteira entra, ou nada entra.
-    await sql.begin(async (tx) => {
+    try {
+      await client.query("begin");
       for (const { name, booleans, dates } of TABLES) {
         const result = await sqlite.execute(`select * from ${name}`);
         const rows = result.rows.map((row) =>
           convert(row as unknown as Record<string, unknown>, booleans, dates),
         );
-        if (rows.length === 0) {
-          copiadas.push(`${name}: 0`);
-          continue;
-        }
+        copiadas.set(name, rows.length);
+        if (rows.length === 0) continue;
+
         const columns = Object.keys(rows[0]);
+        const colunas = columns.map((c) => `"${c}"`).join(", ");
         for (let i = 0; i < rows.length; i += CHUNK) {
           const chunk = rows.slice(i, i + CHUNK);
-          await tx`insert into ${tx(name)} ${tx(chunk, ...columns)}`;
+          const valores: unknown[] = [];
+          const marcadores = chunk.map((row) => {
+            const parte = columns.map((c) => {
+              valores.push(row[c]);
+              return `$${valores.length}`;
+            });
+            return `(${parte.join(", ")})`;
+          });
+          await client.query(
+            `insert into "${name}" (${colunas}) values ${marcadores.join(", ")}`,
+            valores,
+          );
         }
-        copiadas.push(`${name}: ${rows.length}`);
       }
-    });
+      await client.query("commit");
+    } catch (error) {
+      await client.query("rollback");
+      throw error;
+    } finally {
+      client.release();
+    }
 
     // Confere o que chegou do outro lado.
     console.log("Copiado para o Postgres:");
     for (const { name } of TABLES) {
-      const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from ${sql(name)}`;
-      const esperado = copiadas.find((linha) => linha.startsWith(`${name}:`));
-      console.log(`  ${name.padEnd(18)} ${n}  (origem ${esperado?.split(": ")[1]})`);
+      console.log(`  ${name.padEnd(18)} ${await contar(name)}  (origem ${copiadas.get(name)})`);
     }
     console.log("\nO arquivo SQLite não foi alterado.");
   } finally {
     sqlite.close();
-    await sql.end();
+    await pool.end();
   }
 }
 
