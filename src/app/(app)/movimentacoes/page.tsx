@@ -1,0 +1,271 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ExpiryText } from "@/components/inventory/stock-badges";
+import { ButtonLink } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState, Panel } from "@/components/ui/panel";
+import { STOCK_MOVEMENT_TYPES, type StockMovementType } from "@/db/schema";
+import { cn } from "@/lib/cn";
+import { formatIsoDate, formatNumber, plural } from "@/lib/format";
+import { requirePermission } from "@/modules/auth/dal";
+import { getExpiryState } from "@/modules/inventory/expiry";
+import { MOVEMENT_TYPE_CLASSES, MOVEMENT_TYPE_LABELS } from "@/modules/inventory/movement-labels";
+import {
+  getMovementFilterOptions,
+  listMovements,
+  type MovementFilters,
+} from "@/modules/inventory/movements-queries";
+import { mapUrl } from "@/modules/warehouse/map-url";
+import { MovementFiltersForm } from "./filters-form";
+
+export const metadata: Metadata = { title: "Movimentações de estoque" };
+
+const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+function readFilters(params: Record<string, string | string[] | undefined>): MovementFilters {
+  const one = (key: string) => {
+    const value = params[key];
+    return typeof value === "string" && value.trim() ? value.trim() : undefined;
+  };
+  const type = one("tipo");
+  const page = Number(one("pagina"));
+  return {
+    medicationId: one("medicamento"),
+    userId: one("usuario"),
+    type: STOCK_MOVEMENT_TYPES.includes(type as StockMovementType)
+      ? (type as StockMovementType)
+      : undefined,
+    from: one("de"),
+    to: one("ate"),
+    page: Number.isInteger(page) && page > 0 ? page : 1,
+  };
+}
+
+/** Mantém os filtros ao trocar de página. */
+function pageHref(params: Record<string, string | string[] | undefined>, page: number) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === "string" && value.trim() && key !== "pagina") query.set(key, value);
+  }
+  query.set("pagina", String(page));
+  return `/movimentacoes?${query}`;
+}
+
+export default async function MovementsPage({ searchParams }: PageProps<"/movimentacoes">) {
+  await requirePermission("reports:read");
+  const params = await searchParams;
+  const filters = readFilters(params);
+
+  const [{ rows, total, page, pageCount }, options] = await Promise.all([
+    listMovements(filters),
+    getMovementFilterOptions(),
+  ]);
+
+  const hasFilters = Boolean(
+    filters.medicationId || filters.userId || filters.type || filters.from || filters.to,
+  );
+
+  return (
+    <>
+      <PageHeader
+        title="Movimentações de estoque"
+        description={`${plural(total, "movimentação registrada", "movimentações registradas")}${
+          hasFilters ? " com os filtros aplicados" : ""
+        }.`}
+      />
+
+      {/* key: ao trocar/limpar filtros o formulário é remontado e os campos acompanham a URL. */}
+      <MovementFiltersForm
+        key={`${filters.medicationId}|${filters.userId}|${filters.type}|${filters.from}|${filters.to}`}
+        medications={options.medicationOptions}
+        users={options.userOptions}
+        current={{
+          medicamento: filters.medicationId ?? "",
+          usuario: filters.userId ?? "",
+          tipo: filters.type ?? "",
+          de: filters.from ?? "",
+          ate: filters.to ?? "",
+        }}
+      />
+
+      <Panel className="mt-4">
+        {rows.length === 0 ? (
+          <EmptyState title={hasFilters ? "Nenhuma movimentação com esses filtros" : "Nenhuma movimentação registrada"}>
+            {hasFilters
+              ? "Ajuste o período, o medicamento ou o tipo e filtre de novo."
+              : "Entradas, saídas e ajustes aparecem aqui assim que acontecerem."}
+          </EmptyState>
+        ) : (
+          <>
+            {/* Celular: cada movimentação vira um cartão, sem rolagem lateral. */}
+            <ul className="divide-y divide-line md:hidden">
+              {rows.map((row) => {
+                const position = row.fromPositionCode ?? row.toPositionCode;
+                return (
+                  <li key={row.id} className="px-4 py-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-ink">{row.medicationName}</p>
+                        <p className="tabular text-xs text-steel">
+                          {row.medicationCode} · {dateTime.format(row.createdAt)}
+                        </p>
+                      </div>
+                      <span
+                        className={cn(
+                          "inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-semibold",
+                          MOVEMENT_TYPE_CLASSES[row.type],
+                        )}
+                      >
+                        {MOVEMENT_TYPE_LABELS[row.type]}
+                      </span>
+                    </div>
+
+                    <dl className="tabular mt-2 grid grid-cols-3 gap-2 text-sm">
+                      <div>
+                        <dt className="text-xs text-steel">Quantidade</dt>
+                        <dd className="font-semibold">
+                          {row.type === "ENTRY" ? "+" : row.type === "EXIT" ? "−" : ""}
+                          {formatNumber(row.quantity)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-steel">Lote</dt>
+                        <dd className="font-semibold">{row.batchNumber}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-steel">Saldo</dt>
+                        <dd>
+                          {row.quantityBefore === null || row.quantityAfter === null ? (
+                            <span className="text-steel">—</span>
+                          ) : (
+                            <>
+                              <span className="text-steel">{formatNumber(row.quantityBefore)} → </span>
+                              <span className="font-semibold">{formatNumber(row.quantityAfter)}</span>
+                            </>
+                          )}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-steel">
+                      {position && (
+                        <Link
+                          href={mapUrl.position(position)}
+                          className="font-signage tabular rounded-[var(--radius-slot)] bg-floor px-2 py-0.5 text-sm font-bold text-ink"
+                        >
+                          {position}
+                        </Link>
+                      )}
+                      <span>Validade {formatIsoDate(row.expiryDate)}</span>
+                      <span>{row.userName}</span>
+                    </p>
+                    {row.reason && <p className="mt-1 text-xs text-steel">{row.reason}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="relative hidden overflow-x-auto md:block">
+            <table className="w-full min-w-[62rem] text-left text-sm">
+              <thead className="border-b border-line bg-floor text-steel">
+                <tr>
+                  <th scope="col" className="px-5 py-3 font-semibold">Data e hora</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Medicamento</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Tipo</th>
+                  <th scope="col" className="px-4 py-3 text-right font-semibold">Quantidade</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Lote</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Validade</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Posição</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Saldo</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Usuário</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((row) => {
+                  const position = row.fromPositionCode ?? row.toPositionCode;
+                  return (
+                    <tr key={row.id} className="align-top hover:bg-floor/60">
+                      <td className="tabular whitespace-nowrap px-5 py-3">
+                        {dateTime.format(row.createdAt)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-ink">{row.medicationName}</p>
+                        <p className="tabular text-xs text-steel">{row.medicationCode}</p>
+                        {row.reason && <p className="mt-1 max-w-56 text-xs text-steel">{row.reason}</p>}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={cn(
+                            "inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-semibold",
+                            MOVEMENT_TYPE_CLASSES[row.type],
+                          )}
+                        >
+                          {MOVEMENT_TYPE_LABELS[row.type]}
+                        </span>
+                      </td>
+                      <td className="tabular px-4 py-3 text-right font-semibold">
+                        {row.type === "ENTRY" ? "+" : row.type === "EXIT" ? "−" : ""}
+                        {formatNumber(row.quantity)}
+                      </td>
+                      <td className="tabular px-4 py-3">{row.batchNumber}</td>
+                      <td className="px-4 py-3">
+                        <ExpiryText date={row.expiryDate} state={getExpiryState(row.expiryDate)} inline />
+                      </td>
+                      <td className="font-signage tabular px-4 py-3 font-semibold">
+                        {position ? (
+                          <Link href={mapUrl.position(position)} className="underline-offset-4 hover:underline">
+                            {position}
+                          </Link>
+                        ) : (
+                          <span className="font-sans font-normal text-steel">—</span>
+                        )}
+                      </td>
+                      <td className="tabular whitespace-nowrap px-4 py-3">
+                        {row.quantityBefore === null || row.quantityAfter === null ? (
+                          <span className="text-steel">—</span>
+                        ) : (
+                          <>
+                            <span className="text-steel">{formatNumber(row.quantityBefore)} → </span>
+                            <span className="font-semibold">{formatNumber(row.quantityAfter)}</span>
+                          </>
+                        )}
+                      </td>
+                      <td className="px-5 py-3">{row.userName}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            </div>
+          </>
+        )}
+      </Panel>
+
+      {pageCount > 1 && (
+        <nav aria-label="Páginas" className="mt-4 flex items-center justify-between gap-4">
+          <p className="tabular text-sm text-steel">
+            Página {page} de {pageCount}
+          </p>
+          <div className="flex gap-2">
+            <ButtonLink
+              href={pageHref(params, page - 1)}
+              variant="secondary"
+              aria-disabled={page === 1}
+              className={cn(page === 1 && "pointer-events-none opacity-50")}
+            >
+              Anterior
+            </ButtonLink>
+            <ButtonLink
+              href={pageHref(params, page + 1)}
+              variant="secondary"
+              aria-disabled={page === pageCount}
+              className={cn(page === pageCount && "pointer-events-none opacity-50")}
+            >
+              Próxima
+            </ButtonLink>
+          </div>
+        </nav>
+      )}
+    </>
+  );
+}

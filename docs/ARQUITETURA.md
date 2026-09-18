@@ -1,0 +1,227 @@
+# CEDIMED Estoque — Arquitetura
+
+Documento de referência da arquitetura. Atualize-o sempre que uma decisão estrutural mudar.
+
+## 1. Análise do projeto existente (16/09/2026)
+
+O diretório `CEDIMED` estava **vazio**: não havia código, banco de dados, autenticação,
+componentes ou padrões pré-existentes. Não houve nada a reutilizar nem risco de
+sobrescrever dados. O projeto foi iniciado do zero.
+
+## 2. Tecnologias
+
+| Camada | Escolha | Motivo |
+| --- | --- | --- |
+| Framework | Next.js 16 (App Router) + React 19 | Server Components e Server Actions: sem API separada para manter nesta fase |
+| Linguagem | TypeScript estrito | Tipagem de ponta a ponta (schema → consultas → UI) |
+| Banco | SQLite via libSQL (`@libsql/client`) | Zero infraestrutura local; mesmo driver funciona com Turso em produção |
+| ORM | Drizzle ORM + drizzle-kit | Schema tipado, migrações SQL versionadas e legíveis; troca para PostgreSQL é mudança de dialeto |
+| Validação | Zod 4 | Mesmas regras no servidor e nos formulários |
+| Sessão | JWT assinado (jose) em cookie httpOnly + senha com bcrypt | Simples para 1 usuário, sem prender a um provedor |
+| UI | Tailwind CSS 4 com tokens próprios | Identidade visual própria, sem kit genérico |
+| Testes | Vitest | Regras de domínio (código de posição, validade, permissões) |
+
+## 3. Estrutura de pastas
+
+```
+drizzle/                  migrações SQL geradas (versionadas, nunca editar à mão)
+docs/                     documentação
+src/
+  app/
+    login/                tela de entrada
+    (app)/                área autenticada (layout com navegação)
+      page.tsx            dashboard
+      mapa/               mapa do estoque
+  components/
+    ui/                   primitivos reutilizáveis (botão, campo, selo…)
+    shell/                navegação e cabeçalho
+    map/                  componentes do mapa
+  config/
+    warehouse-layout.ts   ESTRUTURA FÍSICA configurável (corredores/andares/posições)
+    inventory.ts          regras de negócio parametrizáveis (validade, estoque baixo)
+  db/
+    schema.ts             todas as tabelas
+    client.ts             conexão
+    migrate.ts            aplica migrações pendentes (nunca reseta)
+    seed.ts               provisiona estrutura + usuário OWNER (idempotente)
+  modules/                regras de negócio por domínio
+    auth/                 sessão, senha, permissões, DAL
+    warehouse/            código de posição, provisionamento, consultas do mapa
+    inventory/            validade, status de estoque
+    dashboard/            indicadores
+  proxy.ts                redirecionamento otimista para /login
+```
+
+Regra: páginas e componentes **não** acessam o banco diretamente — chamam funções de
+`src/modules/*`. Todo acesso passa pela DAL de autenticação (`requirePermission`).
+
+## 4. Modelo de dados
+
+```
+warehouses (ESTOQUE)
+  └─ corridors (CORREDOR)          unique(warehouse_id, number)
+       └─ levels (ANDAR)           unique(corridor_id, number)
+            └─ positions (POSIÇÃO) unique(level_id, number), code único global
+                 └─ stock_items ──► batches (LOTE) ──► medications (MEDICAMENTO)
+                                    unique(batch_id, position_id)
+
+stock_movements  (livro-razão append-only: ENTRY / EXIT / TRANSFER / ADJUSTMENT)
+users            (role: OWNER / ADMIN / MANAGER / EMPLOYEE)
+```
+
+### Melhorias em relação ao modelo conceitual proposto
+
+1. **`STOCK` foi dividido em dois conceitos.** "Stock" era ambíguo (o armazém físico ou a
+   quantidade guardada?). Ficou:
+   - `warehouses` — o estoque físico (raiz da hierarquia). Tem `type`
+     (`GENERAL`, `REFRIGERATED`, `CONTROLLED`) e `code_prefix`, preparando áreas
+     refrigeradas/controladas sem nova tabela.
+   - `stock_items` — *quanto de qual lote está em qual posição*.
+2. **`MEDICATION` não guarda quantidade, lote nem posição.** É o cadastro-mestre (catálogo).
+   Lote e validade ficam em `batches`; quantidade e localização em `stock_items`. Assim um
+   mesmo medicamento pode ter vários lotes, e um lote pode estar dividido em várias posições,
+   sem duplicar o cadastro do medicamento.
+3. **Mover não duplica.** Alterar a localização é atualizar `stock_items.position_id`
+   (ou somar no item existente se o mesmo lote já estiver no destino) e registrar um
+   `TRANSFER` em `stock_movements`.
+4. **Status separado de alerta.** `stock_items.status` é decisão humana (`AVAILABLE`,
+   `QUARANTINE`, `BLOCKED`). "Vencido" e "próximo da validade" são **calculados** a partir de
+   `batches.expiry_date` e nunca ficam desatualizados.
+5. **Código da posição é gerado, não digitado.** `positions.code` é montado por uma única
+   função (`buildPositionCode`) a partir de corredor/andar/posição e salvo com índice único
+   para busca, etiquetas e QR Code futuros.
+6. **Estrutura física configurável e não destrutiva.** A quantidade de corredores, andares e
+   posições vive em `src/config/warehouse-layout.ts`. O provisionamento só **cria o que falta**;
+   nunca apaga posições (que podem conter estoque).
+7. **Papéis atuais:** OWNER e ADMIN (tudo), MANAGER (estoque + relatórios + aprovação),
+   SUPERVISOR (opera o estoque — cadastra, dá saída, exclui — e aprova liberações),
+   EMPLOYEE (consulta, saída e pedido de liberação). **Movimentações é visível a todos**: a
+   rastreabilidade existe para a equipe inteira ver.
+8. **Permissões por capacidade, não por papel.** O código verifica `can(role, 'stock:write')`,
+   nunca `role === 'OWNER'`. Adicionar GERENTE/FUNCIONÁRIO é editar um mapa em
+   `modules/auth/permissions.ts`.
+
+### Saída (separação) de estoque
+
+- Botão **Saída** em cada linha de estoque (lista de medicamentos e detalhe da posição no mapa),
+  ao lado de Excluir. Permissão `stock:move`.
+- A tela lista **todas as posições que têm o medicamento** (lote, validade e saldo) e o usuário
+  escolhe manualmente de qual retirar — o sistema nunca decide sozinho. É possível retirar de
+  várias posições na mesma operação; cada posição é baixada individualmente.
+- A baixa é um `UPDATE ... WHERE quantidade >= retirada` por posição, tudo em uma transação:
+  duas saídas simultâneas nunca deixam o estoque negativo (a segunda é recusada com o saldo real)
+  e, se uma posição falhar, nenhuma outra é alterada. O `CHECK` da tabela é a segunda barreira.
+- Cada posição gera um `stock_movements` do tipo **EXIT** com quantidade, `quantity_before`,
+  `quantity_after`, posição de origem, usuário, data e observação.
+- **Só lote `AVAILABLE` sai.** Quarentena e bloqueado são recusados pelo servidor
+  (`UnavailableStockError`) e nem recebem campo de quantidade na tela; se nada estiver liberado,
+  o diálogo mostra o aviso no lugar do formulário. Basta uma posição retida para cancelar a
+  operação inteira.
+- Produto que fica sem estoque em nenhuma posição é desativado (`deactivateMedicationIfEmpty`,
+  compartilhado com a exclusão) e reativado na próxima entrada.
+
+### Setor da posição (etiqueta)
+
+- `positions.sector` é um texto livre escrito pela equipe (ex.: "Analgésicos"), como a etiqueta
+  colada na prateleira. Nunca é automático: quem sabe o que está guardado é o pessoal do estoque.
+- Aparece como faixa no topo do bloco na visão do corredor, abaixo do código na visão do andar e
+  no cabeçalho do detalhe da posição. **A cor do bloco continua sendo a validade** — o setor é texto.
+- Edição: botão "Nomear setores" no cabeçalho de cada andar (permissão `stock:write`), que grava
+  as posições daquele andar de uma vez; campo vazio remove a etiqueta.
+- No cadastro, escolher a posição mostra "Esta posição é a de ANALGÉSICOS" (ou avisa que ainda não
+  tem setor), a lista de posições traz "P01 — Analgésicos" e os atalhos "Guardar no mesmo lugar"
+  mostram o setor abaixo do código.
+
+### Celular
+
+Listas com muitas colunas (medicamentos, movimentações, lotes da posição e posições da saída)
+têm duas versões no mesmo componente: **cartões** até `md` (`md:hidden`) e a **tabela** de `md`
+para cima (`hidden md:block`). O celular nunca rola para o lado. No painel, o mapa mostra dois
+corredores por linha com textos curtos; a busca do topo fica só no notebook (o menu tem "Pesquisar").
+
+### Situação do lote e liberação com aprovação
+
+- `/lotes-retidos` (permissão `stock:read`, ou seja, **todos**) lista os lotes em quarentena ou
+  bloqueados com medicamento, lote, posição, validade, situação e quem pediu a liberação, além dos
+  totais de unidades paradas. O menu mostra a contagem como aviso; o painel só traz o número, para
+  não poluir. Os selos usam âmbar (quarentena) e vermelho (bloqueado).
+
+- Mudar a situação exige **motivo escrito** e gera uma movimentação do tipo **STATUS**
+  ("Em quarentena → Disponível: <motivo>"), com autor e data — aparece em Movimentações.
+- **Reter** (quarentena/bloqueio): qualquer um com `status:request` faz na hora.
+- **Liberar**: só `status:approve` (gerente, administrador, proprietário). Quem não tem a permissão
+  abre um **pedido** (`release_requests`), que fica pendente até a decisão; o lote continua retido
+  e sem poder sair.
+- `/liberacoes` lista os pedidos aguardando (mais antigos primeiro) e os já decididos. O menu mostra
+  a contagem de pendentes como aviso para quem aprova.
+- Um pedido por lote de cada vez; mudar a situação por fora cancela o pedido pendente.
+
+### Tela de movimentações
+
+- `/movimentacoes` (permissão `reports:read`) lista o livro-razão com data/hora, medicamento, tipo,
+  quantidade, lote, validade, posição, saldo antes/depois e usuário.
+- Filtros em formulário GET (ficam na URL): medicamento, período, usuário e tipo, combináveis,
+  com **Filtrar** e **Limpar filtros**. Paginação de 25 por página preserva os filtros.
+- Movimentações antigas sem saldo registrado aparecem com "—" em vez de quebrar a consulta.
+- Índices `(type, created_at)` e `(user_id)` apoiam os filtros.
+
+### Produto único e código automático
+
+- O código do produto é **gerado no primeiro cadastro** (`MED-01`, `MED-02`…; prefixo e dígitos em
+  `INVENTORY_RULES.medicationCode`). O usuário nunca digita o código.
+- `medications.search_name` guarda o nome sem acento, caixa e espaços extras. Uma nova entrada com nome
+  equivalente reaproveita o produto existente — **vale o primeiro cadastrado**.
+- No cadastro, o campo de nome sugere produtos já cadastrados (`GET /api/medicamentos/sugestoes`),
+  mostrando código, estoque, onde está guardado e lotes conhecidos (que completam a validade).
+- Duplicatas antigas: `npm run db:merge-duplicates` mostra o plano; `-- --aplicar` junta cada duplicata
+  ao primeiro cadastro, movendo lotes e histórico (faça backup antes).
+
+### Níveis de atenção da validade
+
+Calculados a partir de `batches.expiry_date` (nunca gravados), com limites em
+`src/config/inventory.ts` → `expiryLevels`:
+
+| Nível | Dias até vencer | Cor |
+| --- | --- | --- |
+| Atenção | 61 a 120 | amarelo |
+| Alerta | 31 a 60 | laranja |
+| Crítico | 0 a 30 | vermelho |
+| Vencido | validade anterior a hoje | vinho |
+
+Regra em `modules/inventory/expiry.ts`; cores em `components/inventory/expiry-style.ts`.
+No mapa, a posição assume o nível do lote mais próximo de vencer.
+
+## 5. Mapa e navegação
+
+Estado do mapa na **URL** (`/mapa?corredor=3&andar=2&posicao=C3-A2-P07`). Isso permite:
+voltar/avançar do navegador entre níveis, compartilhar link e o botão "Ver no mapa"
+(que é apenas um link para essa URL, com a posição destacada).
+
+```
+Mapa geral (4 corredores em elevação de estante)
+  → corredor (zoom: 3 andares em escala ampliada)
+    → andar (zoom: grade de posições com ocupação)
+      → posição (painel lateral: localização + medicamentos em ordem alfabética)
+```
+
+## 6. Fases
+
+| Fase | Escopo | Status |
+| --- | --- | --- |
+| 1 | Arquitetura, banco, autenticação OWNER, dashboard, mapa geral | Concluída (16/09/2026) |
+| 2 | Gestão de corredores/andares/posições (visualização e ajuste da estrutura) | Pendente (estrutura já provisionada via config) |
+| 3 | Cadastro de medicamento + lote + validade + quantidade + localização | Concluída (16/09/2026) |
+| 4 | Zoom corredor → andar → posição e detalhamento | Concluída (16/09/2026) |
+| 5 | Pesquisa global + "Ver no mapa" | Concluída (16/09/2026) |
+| 6 | Validações, UX, responsividade, testes | — |
+
+## 7. Operação
+
+```bash
+npm run db:migrate   # aplica migrações pendentes (seguro, não apaga dados)
+npm run db:seed      # cria estrutura física faltante e o usuário OWNER
+npm run dev
+```
+
+Alterou o schema? `npm run db:generate` gera a nova migração; revise o SQL e rode
+`db:migrate`. **Nunca** use `drizzle-kit push` nem apague o arquivo do banco.

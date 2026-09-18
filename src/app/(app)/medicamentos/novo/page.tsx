@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState, Panel } from "@/components/ui/panel";
+import { requirePermission } from "@/modules/auth/dal";
+import { previewNextMedicationCode } from "@/modules/inventory/medication-suggestions";
+import { getWarehouseMap } from "@/modules/warehouse/queries";
+import { RegisterForm } from "./register-form";
+
+export const metadata: Metadata = { title: "Cadastrar medicamento" };
+
+export default async function RegisterMedicationPage({
+  searchParams,
+}: PageProps<"/medicamentos/novo">) {
+  await requirePermission("stock:write");
+  const [map, nextCode, { posicao }] = await Promise.all([
+    getWarehouseMap(),
+    previewNextMedicationCode(),
+    searchParams,
+  ]);
+
+  const positionCode = typeof posicao === "string" ? posicao.toUpperCase() : undefined;
+  const defaultPositionId = map?.corridors
+    .flatMap((c) => c.levels.flatMap((l) => l.positions))
+    .find((p) => p.code === positionCode)?.id;
+
+  return (
+    <>
+      <PageHeader
+        title="Cadastrar medicamento"
+        description="Registre o medicamento, o lote e onde ele fica guardado."
+      />
+      <Panel className="max-w-4xl">
+        {map && map.corridors.length > 0 ? (
+          <div className="p-5 sm:p-8">
+            <RegisterForm
+              corridors={map.corridors}
+              defaultPositionId={defaultPositionId}
+              nextCode={nextCode}
+            />
+          </div>
+        ) : (
+          <EmptyState title="Não há posições para guardar medicamentos">
+            Rode <code>npm run db:seed</code> para criar a estrutura física do estoque.
+          </EmptyState>
+        )}
+      </Panel>
+    </>
+  );
+}

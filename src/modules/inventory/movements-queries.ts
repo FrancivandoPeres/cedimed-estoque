@@ -1,0 +1,144 @@
+import "server-only";
+import { and, asc, count, desc, eq, gte, lte, type SQL, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
+import { db } from "@/db/client";
+import {
+  batches,
+  medications,
+  positions,
+  type StockMovementType,
+  stockMovements,
+  users,
+} from "@/db/schema";
+
+export const MOVEMENTS_PAGE_SIZE = 25;
+
+export interface MovementFilters {
+  medicationId?: string;
+  userId?: string;
+  type?: StockMovementType;
+  /** Datas ISO (AAAA-MM-DD), inclusive nas duas pontas. */
+  from?: string;
+  to?: string;
+  page?: number;
+}
+
+export interface MovementRow {
+  id: string;
+  createdAt: Date;
+  type: StockMovementType;
+  medicationName: string;
+  medicationCode: string;
+  batchNumber: string;
+  expiryDate: string;
+  quantity: number;
+  quantityBefore: number | null;
+  quantityAfter: number | null;
+  fromPositionCode: string | null;
+  toPositionCode: string | null;
+  userName: string;
+  reason: string | null;
+}
+
+export interface MovementPage {
+  rows: MovementRow[];
+  total: number;
+  page: number;
+  pageCount: number;
+  pageSize: number;
+}
+
+const fromPosition = alias(positions, "from_position");
+const toPosition = alias(positions, "to_position");
+
+/** Início do dia (00:00) e fim do dia (23:59:59) no fuso local. */
+function dayStart(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d, 0, 0, 0, 0);
+}
+function dayEnd(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d, 23, 59, 59, 999);
+}
+
+const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+
+function buildWhere(filters: MovementFilters): SQL | undefined {
+  const conditions: (SQL | undefined)[] = [];
+  if (filters.medicationId) conditions.push(eq(batches.medicationId, filters.medicationId));
+  if (filters.userId) conditions.push(eq(stockMovements.userId, filters.userId));
+  if (filters.type) conditions.push(eq(stockMovements.type, filters.type));
+  if (filters.from && isoDate.test(filters.from)) {
+    conditions.push(gte(stockMovements.createdAt, dayStart(filters.from)));
+  }
+  if (filters.to && isoDate.test(filters.to)) {
+    conditions.push(lte(stockMovements.createdAt, dayEnd(filters.to)));
+  }
+  return conditions.length > 0 ? and(...conditions) : undefined;
+}
+
+/**
+ * Movimentações em ordem cronológica inversa, com paginação.
+ * Registros antigos podem não ter saldo anterior/posterior: vêm como null.
+ */
+export async function listMovements(filters: MovementFilters = {}): Promise<MovementPage> {
+  const where = buildWhere(filters);
+  const page = Math.max(1, Math.trunc(filters.page ?? 1));
+
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(stockMovements)
+    .innerJoin(batches, eq(batches.id, stockMovements.batchId))
+    .where(where);
+
+  const pageCount = Math.max(1, Math.ceil(total / MOVEMENTS_PAGE_SIZE));
+  const current = Math.min(page, pageCount);
+
+  const rows = await db
+    .select({
+      id: stockMovements.id,
+      createdAt: stockMovements.createdAt,
+      type: stockMovements.type,
+      medicationName: medications.name,
+      medicationCode: medications.code,
+      batchNumber: batches.batchNumber,
+      expiryDate: batches.expiryDate,
+      quantity: stockMovements.quantity,
+      quantityBefore: stockMovements.quantityBefore,
+      quantityAfter: stockMovements.quantityAfter,
+      fromPositionCode: fromPosition.code,
+      toPositionCode: toPosition.code,
+      userName: users.name,
+      reason: stockMovements.reason,
+    })
+    .from(stockMovements)
+    .innerJoin(batches, eq(batches.id, stockMovements.batchId))
+    .innerJoin(medications, eq(medications.id, batches.medicationId))
+    .innerJoin(users, eq(users.id, stockMovements.userId))
+    .leftJoin(fromPosition, eq(fromPosition.id, stockMovements.fromPositionId))
+    .leftJoin(toPosition, eq(toPosition.id, stockMovements.toPositionId))
+    .where(where)
+    .orderBy(desc(stockMovements.createdAt), desc(stockMovements.id))
+    .limit(MOVEMENTS_PAGE_SIZE)
+    .offset((current - 1) * MOVEMENTS_PAGE_SIZE);
+
+  return { rows, total, page: current, pageCount, pageSize: MOVEMENTS_PAGE_SIZE };
+}
+
+/** Opções dos filtros: só quem realmente aparece nas movimentações. */
+export async function getMovementFilterOptions() {
+  const [medicationOptions, userOptions] = await Promise.all([
+    db
+      .selectDistinct({ id: medications.id, name: medications.name, code: medications.code })
+      .from(medications)
+      .innerJoin(batches, eq(batches.medicationId, medications.id))
+      .innerJoin(stockMovements, eq(stockMovements.batchId, batches.id))
+      .orderBy(asc(sql`${medications.name} collate nocase`)),
+    db
+      .selectDistinct({ id: users.id, name: users.name })
+      .from(users)
+      .innerJoin(stockMovements, eq(stockMovements.userId, users.id))
+      .orderBy(asc(sql`${users.name} collate nocase`)),
+  ]);
+  return { medicationOptions, userOptions };
+}

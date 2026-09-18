@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+/*
+ * Identidade CEDIMED Estoque
+ * piso de concreto · aço das estantes · amarelo de demarcação de piso
+ */
+@theme {
+  --color-floor: #e8ebee;
+  --color-floor-deep: #dde2e6;
+  --color-surface: #ffffff;
+  --color-ink: #15212c;
+  --color-ink-soft: #2a3844;
+  --color-steel: #56656f;
+  --color-line: #cfd6dc;
+  --color-signal: #f2b400;
+  --color-signal-soft: #fff4cc;
+  --color-stock: #1d6b50;
+  --color-stock-soft: #dcefe6;
+
+  /* Validade: cada nível mais forte que o anterior (fill = preenchimento, ink = texto). */
+  --color-attention: #e0b100;
+  --color-attention-ink: #7a5c00;
+  --color-attention-soft: #fcf2cc;
+  --color-warning: #e87400;
+  --color-warning-ink: #a04d00;
+  --color-warning-soft: #fde4c8;
+  --color-critical: #d92d20;
+  --color-critical-ink: #b42318;
+  --color-critical-soft: #fbd9d4;
+  --color-expired: #6e0f0f;
+  --color-expired-ink: #6e0f0f;
+  --color-expired-soft: #efd2d2;
+
+  /* Erros de formulário e ações destrutivas (não confundir com validade). */
+  --color-danger: #b3261e;
+  --color-danger-soft: #f8dcd9;
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-slot: 3px;
+  --radius-panel: 6px;
+
+  /* Entrada em um nível mais detalhado do mapa (corredor → andar → posição). */
+  --animate-zoom-in: zoom-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Posição encontrada pela pesquisa: o anel pulsa duas vezes e permanece. */
+  --animate-locate: locate 900ms ease-out 2;
+
+  @keyframes zoom-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+
+  @keyframes locate {
+    0% {
+      box-shadow: 0 0 0 0 rgb(242 180 0 / 0.9);
+    }
+    100% {
+      box-shadow: 0 0 0 14px rgb(242 180 0 / 0);
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background: var(--color-floor);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-signal);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Títulos com a largura estreita da sinalização industrial. */
+@utility font-signage {
+  font-stretch: 82%;
+  letter-spacing: -0.01em;
+}
+
+/* Faixa de demarcação de piso usada entre corredores. */
+@utility floor-marking {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--color-signal) 0 18px,
+    transparent 18px 30px
+  );
+}
+
+/* Posição bloqueada: listras de interdição. */
+@utility slot-blocked {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-floor-deep) 0 4px,
+    var(--color-surface) 4px 8px
+  );
+}

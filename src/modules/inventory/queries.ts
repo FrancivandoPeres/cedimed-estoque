@@ -1,0 +1,188 @@
+import "server-only";
+import { type AnyColumn, and, asc, eq, gt, inArray, or, type SQL, sql } from "drizzle-orm";
+import { db } from "@/db/client";
+import {
+  batches,
+  corridors,
+  levels,
+  medications,
+  positions,
+  releaseRequests,
+  stockItems,
+  users,
+  warehouses,
+} from "@/db/schema";
+import { type ExpiryState, getExpiryState } from "./expiry";
+
+export interface StockLine {
+  stockItemId: string;
+  medicationId: string;
+  medicationName: string;
+  medicationCode: string;
+  batchNumber: string;
+  expiryDate: string;
+  expiry: ExpiryState;
+  quantity: number;
+  status: (typeof stockItems.$inferSelect)["status"];
+  notes: string | null;
+  location: {
+    positionCode: string;
+    corridor: number;
+    level: number;
+    position: number;
+  };
+}
+
+const LIKE_ESCAPE = "\\";
+
+function containsPattern(term: string) {
+  const escaped = term.replace(/[\\%_]/g, (c) => `${LIKE_ESCAPE}${c}`);
+  return `%${escaped}%`;
+}
+
+function like(column: AnyColumn, pattern: string) {
+  return sql`${column} like ${pattern} escape ${LIKE_ESCAPE}`;
+}
+
+const byName = sql`${medications.name} collate nocase`;
+
+function stockLineQuery(where: SQL | undefined) {
+  return db
+    .select({
+      stockItemId: stockItems.id,
+      medicationId: medications.id,
+      medicationName: medications.name,
+      medicationCode: medications.code,
+      batchNumber: batches.batchNumber,
+      expiryDate: batches.expiryDate,
+      quantity: stockItems.quantity,
+      status: stockItems.status,
+      notes: stockItems.notes,
+      positionCode: positions.code,
+      corridor: corridors.number,
+      level: levels.number,
+      position: positions.number,
+    })
+    .from(stockItems)
+    .innerJoin(batches, eq(batches.id, stockItems.batchId))
+    .innerJoin(medications, eq(medications.id, batches.medicationId))
+    .innerJoin(positions, eq(positions.id, stockItems.positionId))
+    .innerJoin(levels, eq(levels.id, positions.levelId))
+    .innerJoin(corridors, eq(corridors.id, levels.corridorId))
+    .where(and(gt(stockItems.quantity, 0), where))
+    .orderBy(asc(byName), asc(batches.expiryDate), asc(positions.code));
+}
+
+function toStockLine(row: Awaited<ReturnType<typeof stockLineQuery>>[number], now: Date): StockLine {
+  const { positionCode, corridor, level, position, ...rest } = row;
+  return {
+    ...rest,
+    expiry: getExpiryState(row.expiryDate, now),
+    location: { positionCode, corridor, level, position },
+  };
+}
+
+/**
+ * Busca linhas de estoque por nome ou código do medicamento, lote ou código da posição.
+ * Sem termo, lista tudo. Resultado sempre em ordem alfabética do medicamento.
+ */
+export async function searchStock(term = "", limit = 200): Promise<StockLine[]> {
+  const q = term.trim();
+  const pattern = containsPattern(q);
+  const filter = q
+    ? or(
+        like(medications.name, pattern),
+        like(medications.code, pattern),
+        like(batches.batchNumber, pattern),
+        like(positions.code, pattern),
+      )
+    : undefined;
+
+  const rows = await stockLineQuery(filter).limit(limit);
+  const now = new Date();
+  return rows.map((row) => toStockLine(row, now));
+}
+
+/**
+ * Todas as posições que têm estoque deste medicamento, com lote, validade e saldo.
+ * Usada na saída: o usuário escolhe manualmente de qual posição retirar.
+ */
+export async function getMedicationStock(medicationId: string): Promise<StockLine[]> {
+  const now = new Date();
+  const rows = await stockLineQuery(eq(batches.medicationId, medicationId));
+  return rows.map((row) => toStockLine(row, now));
+}
+
+export interface StockLineWithRelease extends StockLine {
+  /** Pedido de liberação aguardando decisão, quando existe. */
+  pendingRelease: { requestedBy: string; createdAt: Date } | null;
+}
+
+export interface PositionDetail {
+  id: string;
+  code: string;
+  sector: string | null;
+  number: number;
+  status: (typeof positions.$inferSelect)["status"];
+  corridor: number;
+  level: number;
+  warehouseName: string;
+  items: StockLineWithRelease[];
+}
+
+export async function getPositionDetail(code: string): Promise<PositionDetail | null> {
+  const [position] = await db
+    .select({
+      id: positions.id,
+      code: positions.code,
+      sector: positions.sector,
+      number: positions.number,
+      status: positions.status,
+      corridor: corridors.number,
+      level: levels.number,
+      warehouseName: warehouses.name,
+    })
+    .from(positions)
+    .innerJoin(levels, eq(levels.id, positions.levelId))
+    .innerJoin(corridors, eq(corridors.id, levels.corridorId))
+    .innerJoin(warehouses, eq(warehouses.id, corridors.warehouseId))
+    .where(eq(positions.code, code.trim().toUpperCase()))
+    .limit(1);
+  if (!position) return null;
+
+  const now = new Date();
+  const rows = await stockLineQuery(eq(stockItems.positionId, position.id));
+  const items = rows.map((row) => toStockLine(row, now));
+
+  const pending = await db
+    .select({
+      stockItemId: releaseRequests.stockItemId,
+      requestedBy: users.name,
+      createdAt: releaseRequests.createdAt,
+    })
+    .from(releaseRequests)
+    .innerJoin(users, eq(users.id, releaseRequests.requestedBy))
+    .where(
+      and(
+        eq(releaseRequests.status, "PENDING"),
+        inArray(
+          releaseRequests.stockItemId,
+          items.map((item) => item.stockItemId),
+        ),
+      ),
+    );
+  const byItem = new Map(pending.map((row) => [row.stockItemId, row]));
+
+  return {
+    ...position,
+    items: items.map((item) => {
+      const request = byItem.get(item.stockItemId);
+      return {
+        ...item,
+        pendingRelease: request
+          ? { requestedBy: request.requestedBy, createdAt: request.createdAt }
+          : null,
+      };
+    }),
+  };
+}
