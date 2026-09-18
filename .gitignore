@@ -46,3 +46,8 @@ next-env.d.ts
 
 # artefatos de verificação no navegador
 /.playwright-mcp/
+
+# documentação de skills instalada pela CLI da Vercel (regenerável)
+.agents/
+.claude/
+skills-lock.json
