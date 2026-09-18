@@ -1,7 +1,8 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, lte, type SQL, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/sqlite-core";
+import { and, asc, count, desc, eq, gte, lte, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
+import { alphabetical } from "@/db/sql";
 import {
   batches,
   medications,
@@ -128,17 +129,21 @@ export async function listMovements(filters: MovementFilters = {}): Promise<Move
 /** Opções dos filtros: só quem realmente aparece nas movimentações. */
 export async function getMovementFilterOptions() {
   const [medicationOptions, userOptions] = await Promise.all([
+    // groupBy no lugar de selectDistinct: o Postgres exige que a chave de
+    // ordenação esteja entre as colunas selecionadas/agrupadas.
     db
-      .selectDistinct({ id: medications.id, name: medications.name, code: medications.code })
+      .select({ id: medications.id, name: medications.name, code: medications.code })
       .from(medications)
       .innerJoin(batches, eq(batches.medicationId, medications.id))
       .innerJoin(stockMovements, eq(stockMovements.batchId, batches.id))
-      .orderBy(asc(sql`${medications.name} collate nocase`)),
+      .groupBy(medications.id, medications.name, medications.code)
+      .orderBy(asc(alphabetical(medications.name))),
     db
-      .selectDistinct({ id: users.id, name: users.name })
+      .select({ id: users.id, name: users.name })
       .from(users)
       .innerJoin(stockMovements, eq(stockMovements.userId, users.id))
-      .orderBy(asc(sql`${users.name} collate nocase`)),
+      .groupBy(users.id, users.name)
+      .orderBy(asc(alphabetical(users.name))),
   ]);
   return { medicationOptions, userOptions };
 }

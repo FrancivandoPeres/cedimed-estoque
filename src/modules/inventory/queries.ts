@@ -1,6 +1,7 @@
 import "server-only";
-import { type AnyColumn, and, asc, eq, gt, inArray, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, or, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
+import { alphabetical, contains } from "@/db/sql";
 import {
   batches,
   corridors,
@@ -33,18 +34,7 @@ export interface StockLine {
   };
 }
 
-const LIKE_ESCAPE = "\\";
-
-function containsPattern(term: string) {
-  const escaped = term.replace(/[\\%_]/g, (c) => `${LIKE_ESCAPE}${c}`);
-  return `%${escaped}%`;
-}
-
-function like(column: AnyColumn, pattern: string) {
-  return sql`${column} like ${pattern} escape ${LIKE_ESCAPE}`;
-}
-
-const byName = sql`${medications.name} collate nocase`;
+const byName = alphabetical(medications.name);
 
 function stockLineQuery(where: SQL | undefined) {
   return db
@@ -88,13 +78,12 @@ function toStockLine(row: Awaited<ReturnType<typeof stockLineQuery>>[number], no
  */
 export async function searchStock(term = "", limit = 200): Promise<StockLine[]> {
   const q = term.trim();
-  const pattern = containsPattern(q);
   const filter = q
     ? or(
-        like(medications.name, pattern),
-        like(medications.code, pattern),
-        like(batches.batchNumber, pattern),
-        like(positions.code, pattern),
+        contains(medications.name, q),
+        contains(medications.code, q),
+        contains(batches.batchNumber, q),
+        contains(positions.code, q),
       )
     : undefined;
 

@@ -1,47 +1,19 @@
 {
   "version": "7",
-  "dialect": "sqlite",
+  "dialect": "postgresql",
   "entries": [
     {
       "idx": 0,
-      "version": "6",
-      "when": 1789564664932,
-      "tag": "0000_heavy_jasper_sitwell",
+      "version": "7",
+      "when": 1789748964332,
+      "tag": "0000_init",
       "breakpoints": true
     },
     {
       "idx": 1,
-      "version": "6",
-      "when": 1789579247785,
-      "tag": "0001_medication_search_name",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1789595390424,
-      "tag": "0002_movement_balance",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1789597968724,
-      "tag": "0003_movement_filters",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "6",
-      "when": 1789694402624,
-      "tag": "0004_position_sector",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "6",
-      "when": 1789697802909,
-      "tag": "0005_release_requests",
+      "version": "7",
+      "when": 1789749481146,
+      "tag": "0001_login_attempts",
       "breakpoints": true
     }
   ]

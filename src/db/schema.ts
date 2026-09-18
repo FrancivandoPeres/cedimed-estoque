@@ -1,12 +1,14 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
-  sqliteTable,
+  pgTable,
   text,
+  timestamp,
   uniqueIndex,
-} from "drizzle-orm/sqlite-core";
+} from "drizzle-orm/pg-core";
 
 const id = () =>
   text("id")
@@ -14,10 +16,10 @@ const id = () =>
     .$defaultFn(() => crypto.randomUUID());
 
 const timestamps = {
-  createdAt: integer("created_at", { mode: "timestamp" })
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
     .notNull()
     .$defaultFn(() => new Date()),
-  updatedAt: integer("updated_at", { mode: "timestamp" })
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
     .notNull()
     .$defaultFn(() => new Date())
     .$onUpdateFn(() => new Date()),
@@ -28,13 +30,13 @@ const timestamps = {
 export const USER_ROLES = ["OWNER", "ADMIN", "MANAGER", "SUPERVISOR", "EMPLOYEE"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
-export const users = sqliteTable("users", {
+export const users = pgTable("users", {
   id: id(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   role: text("role", { enum: USER_ROLES }).notNull(),
-  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  active: boolean("active").notNull().default(true),
   ...timestamps,
 });
 
@@ -43,17 +45,17 @@ export const users = sqliteTable("users", {
 export const WAREHOUSE_TYPES = ["GENERAL", "REFRIGERATED", "CONTROLLED"] as const;
 export type WarehouseType = (typeof WAREHOUSE_TYPES)[number];
 
-export const warehouses = sqliteTable("warehouses", {
+export const warehouses = pgTable("warehouses", {
   id: id(),
   code: text("code").notNull().unique(),
   name: text("name").notNull(),
   type: text("type", { enum: WAREHOUSE_TYPES }).notNull().default("GENERAL"),
   codePrefix: text("code_prefix"),
-  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  active: boolean("active").notNull().default(true),
   ...timestamps,
 });
 
-export const corridors = sqliteTable(
+export const corridors = pgTable(
   "corridors",
   {
     id: id(),
@@ -70,7 +72,7 @@ export const corridors = sqliteTable(
   ],
 );
 
-export const levels = sqliteTable(
+export const levels = pgTable(
   "levels",
   {
     id: id(),
@@ -89,7 +91,7 @@ export const levels = sqliteTable(
 export const POSITION_STATUSES = ["ACTIVE", "BLOCKED", "INACTIVE"] as const;
 export type PositionStatus = (typeof POSITION_STATUSES)[number];
 
-export const positions = sqliteTable(
+export const positions = pgTable(
   "positions",
   {
     id: id(),
@@ -113,7 +115,7 @@ export const positions = sqliteTable(
 
 // ─── Catálogo: MEDICAMENTO → LOTE ──────────────────────────────────────────
 
-export const medications = sqliteTable(
+export const medications = pgTable(
   "medications",
   {
     id: id(),
@@ -124,7 +126,7 @@ export const medications = sqliteTable(
     searchName: text("search_name"),
     /** Estoque mínimo próprio; nulo usa INVENTORY_RULES.defaultMinStock. */
     minStock: integer("min_stock"),
-    active: integer("active", { mode: "boolean" }).notNull().default(true),
+    active: boolean("active").notNull().default(true),
     ...timestamps,
   },
   (t) => [
@@ -133,7 +135,7 @@ export const medications = sqliteTable(
   ],
 );
 
-export const batches = sqliteTable(
+export const batches = pgTable(
   "batches",
   {
     id: id(),
@@ -156,7 +158,7 @@ export const batches = sqliteTable(
 export const STOCK_ITEM_STATUSES = ["AVAILABLE", "QUARANTINE", "BLOCKED"] as const;
 export type StockItemStatus = (typeof STOCK_ITEM_STATUSES)[number];
 
-export const stockItems = sqliteTable(
+export const stockItems = pgTable(
   "stock_items",
   {
     id: id(),
@@ -190,7 +192,7 @@ export const STOCK_MOVEMENT_TYPES = [
 ] as const;
 export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
 
-export const stockMovements = sqliteTable(
+export const stockMovements = pgTable(
   "stock_movements",
   {
     id: id(),
@@ -229,7 +231,7 @@ export const stockMovements = sqliteTable(
 export const RELEASE_REQUEST_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
 export type ReleaseRequestStatus = (typeof RELEASE_REQUEST_STATUSES)[number];
 
-export const releaseRequests = sqliteTable(
+export const releaseRequests = pgTable(
   "release_requests",
   {
     id: id(),
@@ -246,7 +248,7 @@ export const releaseRequests = sqliteTable(
     status: text("status", { enum: RELEASE_REQUEST_STATUSES }).notNull().default("PENDING"),
     /** Quem aprovou ou recusou, e o que escreveu. */
     decidedBy: text("decided_by").references(() => users.id, { onDelete: "restrict" }),
-    decidedAt: integer("decided_at", { mode: "timestamp" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true, mode: "date" }),
     decisionNote: text("decision_note"),
     ...timestamps,
   },
@@ -255,3 +257,21 @@ export const releaseRequests = sqliteTable(
     index("release_requests_item_idx").on(t.stockItemId),
   ],
 );
+
+// ─── Tentativas de login (trava contra ataque de força bruta) ──────────────
+
+/**
+ * Contador de tentativas erradas por chave (e-mail ou endereço de origem).
+ * Fica no banco, e não na memória, porque a Vercel roda várias instâncias:
+ * um contador em memória seria zerado a cada nova instância.
+ */
+export const loginAttempts = pgTable("login_attempts", {
+  /** "email:fulano@..." ou "ip:200.0.0.1". */
+  key: text("key").primaryKey(),
+  failures: integer("failures").notNull().default(0),
+  /** Até quando a chave está travada; nulo = liberada. */
+  blockedUntil: timestamp("blocked_until", { withTimezone: true, mode: "date" }),
+  lastFailureAt: timestamp("last_failure_at", { withTimezone: true, mode: "date" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});

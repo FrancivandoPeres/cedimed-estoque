@@ -14,8 +14,9 @@ sobrescrever dados. O projeto foi iniciado do zero.
 | --- | --- | --- |
 | Framework | Next.js 16 (App Router) + React 19 | Server Components e Server Actions: sem API separada para manter nesta fase |
 | Linguagem | TypeScript estrito | Tipagem de ponta a ponta (schema → consultas → UI) |
-| Banco | SQLite via libSQL (`@libsql/client`) | Zero infraestrutura local; mesmo driver funciona com Turso em produção |
-| ORM | Drizzle ORM + drizzle-kit | Schema tipado, migrações SQL versionadas e legíveis; troca para PostgreSQL é mudança de dialeto |
+| Banco | Postgres do Supabase (driver `postgres-js`) | Banco gerenciado, com backup; a Vercel não guarda arquivo entre uma requisição e outra |
+| ORM | Drizzle ORM + drizzle-kit | Schema tipado, migrações SQL versionadas e legíveis |
+| Banco nos testes | PGlite (`@electric-sql/pglite`) | É o próprio Postgres rodando dentro do processo: o teste exercita o mesmo SQL da produção, sem precisar de servidor |
 | Validação | Zod 4 | Mesmas regras no servidor e nos formulários |
 | Sessão | JWT assinado (jose) em cookie httpOnly + senha com bcrypt | Simples para 1 usuário, sem prender a um provedor |
 | UI | Tailwind CSS 4 com tokens próprios | Identidade visual própria, sem kit genérico |
@@ -224,4 +225,34 @@ npm run dev
 ```
 
 Alterou o schema? `npm run db:generate` gera a nova migração; revise o SQL e rode
-`db:migrate`. **Nunca** use `drizzle-kit push` nem apague o arquivo do banco.
+`db:migrate`. **Nunca** use `drizzle-kit push` nem apague o banco.
+
+**A migração vem sempre antes do código novo.** Subir uma tela que usa uma tabela
+que ainda não existe derruba a página para todo mundo.
+
+## 8. Segurança
+
+| Frente | Como está resolvido |
+| --- | --- |
+| Autorização | Toda página e toda ação chamam `requirePermission(...)`; o código verifica capacidades, nunca papéis |
+| Sessão | JWT assinado (HS256) em cookie httpOnly, `secure` e `sameSite=lax`; a DAL reconfere o usuário no banco a cada requisição |
+| Senha | bcrypt com custo 12; ao errar o e-mail, comparamos contra um hash falso para o tempo de resposta não entregar quais contas existem |
+| Força bruta | `modules/auth/rate-limit.ts`: 5 erros travam por 15 minutos, contando por e-mail **e** por endereço de origem. O contador fica no banco porque a Vercel roda várias instâncias |
+| Injeção de SQL | Drizzle sempre parametriza; não existe SQL montado com texto do usuário |
+| Entrada | Zod valida tudo no servidor, mesmo o que o formulário já validou |
+| Cabeçalhos | `next.config.ts` (HSTS, nosniff, anti-clickjacking, referrer, permissões) e CSP com nonce por requisição em `src/proxy.ts` |
+
+## 9. Do SQLite para o Postgres (setembro/2026)
+
+O sistema nasceu em SQLite, que é um arquivo em disco — e a Vercel descarta o
+disco a cada requisição. A troca para o Postgres do Supabase exigiu:
+
+- `sqlite-core` → `pg-core`: datas viraram `timestamptz` e os sim/não viraram `boolean`
+- busca: `like` do SQLite ignora maiúsculas, o do Postgres não → `ilike`, centralizado em `src/db/sql.ts`
+- ordenação: `collate nocase` não existe no Postgres → `lower(...)`
+- `group by`: o Postgres exige uma chave por tabela e não aceita ordenar um
+  `select distinct` por coluna que não está na lista
+- dentro de um `sql` cru o driver não converte `Date`; use a coluna tipada ou texto ISO
+
+Os dados foram copiados por `npm run db:import-sqlite`, que não altera o arquivo
+SQLite e se recusa a rodar se o Postgres já tiver dados.

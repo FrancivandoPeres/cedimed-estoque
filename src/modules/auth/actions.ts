@@ -1,11 +1,13 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import * as z from "zod";
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
 import { hashPassword, verifyPassword } from "./password";
+import { checkLoginBlock, clearLoginFailures, registerLoginFailure } from "./rate-limit";
 import { createSession, deleteSession } from "./session";
 
 const LoginSchema = z.object({
@@ -33,15 +35,42 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
   }
 
   const { email, password } = parsed.data;
+  const ip = await requestIp();
+
+  // Trava antes de conferir a senha: nada de testar senha sem limite.
+  const blocked = await checkLoginBlock(db, email, ip);
+  if (blocked) {
+    return { message: blockMessage(blocked.minutesLeft), email };
+  }
+
   const user = await db.query.users.findFirst({ where: eq(users.email, email) });
   const valid = await verifyPassword(password, user?.passwordHash ?? (await dummyHash));
 
   if (!user || !valid || !user.active) {
-    return { message: "E-mail ou senha incorretos.", email };
+    const nowBlocked = await registerLoginFailure(db, email, ip);
+    return {
+      message: nowBlocked
+        ? blockMessage(nowBlocked.minutesLeft)
+        : "E-mail ou senha incorretos.",
+      email,
+    };
   }
 
+  await clearLoginFailures(db, email, ip);
   await createSession({ userId: user.id, role: user.role });
   redirect("/");
+}
+
+function blockMessage(minutes: number) {
+  return `Muitas tentativas. Tente de novo em ${minutes} ${minutes === 1 ? "minuto" : "minutos"}.`;
+}
+
+/** Endereço de origem informado pela Vercel; nulo quando não dá para saber. */
+async function requestIp(): Promise<string | null> {
+  const header = await headers();
+  const forwarded = header.get("x-forwarded-for");
+  const ip = forwarded?.split(",")[0]?.trim() || header.get("x-real-ip")?.trim();
+  return ip || null;
 }
 
 export async function logout() {

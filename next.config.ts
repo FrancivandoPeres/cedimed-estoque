@@ -1,7 +1,29 @@
 import type { NextConfig } from "next";
 
+/**
+ * Cabeçalhos de segurança aplicados a todas as páginas.
+ * A política de conteúdo (CSP) é montada em `src/proxy.ts`, porque depende de
+ * um nonce diferente a cada requisição.
+ */
+const securityHeaders = [
+  // Só HTTPS, inclusive nos subdomínios, pelos próximos dois anos.
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+  // O navegador respeita o tipo declarado e não "adivinha" o conteúdo.
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // O sistema não pode ser embutido em outro site (clickjacking).
+  { key: "X-Frame-Options", value: "DENY" },
+  // Não vaza o endereço interno ao sair para outro site.
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // Nenhuma página precisa de câmera, microfone ou localização.
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Não anuncia qual servidor está por trás.
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
 };
 
 export default nextConfig;

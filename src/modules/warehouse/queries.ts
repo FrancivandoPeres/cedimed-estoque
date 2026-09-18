@@ -56,7 +56,9 @@ export async function getWarehouseMap(warehouseId?: string): Promise<WarehouseMa
     )
     .leftJoin(batches, eq(batches.id, stockItems.batchId))
     .where(eq(corridors.warehouseId, warehouse.id))
-    .groupBy(positions.id)
+    // Uma chave por tabela: o Postgres só deduz as demais colunas a partir da
+    // chave primária da própria tabela.
+    .groupBy(corridors.id, levels.id, positions.id)
     .orderBy(asc(corridors.number), asc(levels.number), asc(positions.number));
 
   const now = new Date();

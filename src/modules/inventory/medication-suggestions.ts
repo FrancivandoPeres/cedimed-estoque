@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gt, inArray, like, or, sql } from "drizzle-orm";
 import { INVENTORY_RULES } from "@/config/inventory";
 import { db } from "@/db/client";
 import { batches, medications, positions, stockItems } from "@/db/schema";
+import { alphabetical, contains, startsWith } from "@/db/sql";
 import { medicationSearchName, nextMedicationCode } from "./medication-name";
 
 /** Produto já cadastrado, com o que ajuda a registrar uma nova remessa dele. */
@@ -22,16 +23,10 @@ export interface MedicationSuggestion {
 const MAX_SUGGESTIONS = 8;
 const MAX_LOTS = 10;
 
-function escapeLike(value: string) {
-  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
-}
-
 /** Busca produtos pelo nome (sem acento/caixa) ou pelo código. */
 export async function suggestMedications(term: string): Promise<MedicationSuggestion[]> {
   const key = medicationSearchName(term);
   if (!key) return [];
-  const keyPattern = `%${escapeLike(key)}%`;
-  const codePattern = `%${escapeLike(term.trim().toUpperCase())}%`;
 
   const products = await db
     .select({
@@ -42,16 +37,13 @@ export async function suggestMedications(term: string): Promise<MedicationSugges
     })
     .from(medications)
     .where(
-      or(
-        sql`${medications.searchName} like ${keyPattern} escape '\\'`,
-        sql`${medications.code} like ${codePattern} escape '\\'`,
-      ),
+      or(contains(medications.searchName, key), contains(medications.code, term.trim())),
     )
     .orderBy(
       // Quem começa com o que foi digitado aparece primeiro.
-      sql`case when ${medications.searchName} like ${`${escapeLike(key)}%`} escape '\\' then 0 else 1 end`,
+      sql`case when ${startsWith(medications.searchName, key)} then 0 else 1 end`,
       desc(medications.active),
-      asc(sql`${medications.name} collate nocase`),
+      asc(alphabetical(medications.name)),
     )
     .limit(MAX_SUGGESTIONS);
 

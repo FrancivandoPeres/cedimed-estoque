@@ -1,5 +1,5 @@
 import "server-only";
-import { alias } from "drizzle-orm/sqlite-core";
+import { alias } from "drizzle-orm/pg-core";
 import { asc, count, desc, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import {

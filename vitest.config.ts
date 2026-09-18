@@ -7,5 +7,8 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
+    // Subir o Postgres em processo (PGlite) leva alguns segundos na primeira vez.
+    hookTimeout: 30_000,
+    testTimeout: 30_000,
   },
 });
