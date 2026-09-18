@@ -14,7 +14,7 @@ sobrescrever dados. O projeto foi iniciado do zero.
 | --- | --- | --- |
 | Framework | Next.js 16 (App Router) + React 19 | Server Components e Server Actions: sem API separada para manter nesta fase |
 | Linguagem | TypeScript estrito | Tipagem de ponta a ponta (schema → consultas → UI) |
-| Banco | Postgres do Supabase (driver `postgres-js`) | Banco gerenciado, com backup; a Vercel não guarda arquivo entre uma requisição e outra |
+| Banco | Postgres do Supabase (driver `pg`) | Banco gerenciado, com backup; a Vercel não guarda arquivo entre uma requisição e outra |
 | ORM | Drizzle ORM + drizzle-kit | Schema tipado, migrações SQL versionadas e legíveis |
 | Banco nos testes | PGlite (`@electric-sql/pglite`) | É o próprio Postgres rodando dentro do processo: o teste exercita o mesmo SQL da produção, sem precisar de servidor |
 | Validação | Zod 4 | Mesmas regras no servidor e nos formulários |
@@ -256,3 +256,27 @@ disco a cada requisição. A troca para o Postgres do Supabase exigiu:
 
 Os dados foram copiados por `npm run db:import-sqlite`, que não altera o arquivo
 SQLite e se recusa a rodar se o Postgres já tiver dados.
+
+### Por que o driver é o `pg`, e não o `postgres-js`
+
+A primeira versão usava `postgres-js`. Em produção o painel travava e o banco
+cancelava até uma busca por chave primária ("canceling statement due to
+statement timeout"). O `postgres-js` manda várias consultas simultâneas pela
+mesma conexão (*pipelining*); o pooler de transação do Supabase entrega uma
+conexão do servidor por transação, então as consultas se atropelam e a conexão
+trava. Medido contra o banco real:
+
+| Driver | Cenário | Resultado |
+| --- | --- | --- |
+| postgres-js | 6 consultas em sequência, 1 conexão | OK |
+| postgres-js | 6 consultas simultâneas, 1 conexão | trava |
+| postgres-js | pool de 5, 20 simultâneas | trava (pool maior só adia) |
+| pg | pool de 5, 60 simultâneas | OK em 655 ms |
+
+O `pg` enfileira: cada conexão carrega uma consulta por vez. **Nunca reduza
+`DATABASE_POOL_MAX` para 1** — foi isso que fez o problema aparecer logo no
+primeiro acesso.
+
+O certificado do pooler não é assinado por autoridade pública, então a conexão
+vai criptografada mas sem conferir o certificado do servidor
+(`rejectUnauthorized: false`), que é o arranjo padrão de Supabase com Vercel.
