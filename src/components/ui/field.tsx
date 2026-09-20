@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 
-export const inputClasses =
-  "block h-11 w-full rounded-[var(--radius-panel)] border border-line bg-surface px-3 text-ink placeholder:text-steel/70 hover:border-steel aria-[invalid=true]:border-danger";
+const inputBase =
+  "block w-full rounded-[var(--radius-panel)] border border-line bg-surface text-ink placeholder:text-steel/70 hover:border-steel aria-[invalid=true]:border-danger";
+
+export const inputClasses = `${inputBase} h-11 px-3`;
+
+/** Alvo maior, para telas em que se digita com o polegar. */
+export const inputClassesLarge = `${inputBase} h-12 px-3.5`;
 
 export function Field({
   label,

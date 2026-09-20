@@ -59,7 +59,7 @@ export function CorridorSwitcher({
             className={cn(
               "tabular inline-flex h-9 items-center rounded-[var(--radius-panel)] border px-3 text-sm font-semibold",
               active
-                ? "border-ink bg-ink text-white"
+                ? "border-ink bg-ink text-on-ink"
                 : "border-line bg-surface text-ink-soft hover:border-steel",
             )}
           >

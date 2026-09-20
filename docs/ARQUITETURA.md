@@ -216,6 +216,32 @@ Mapa geral (4 corredores em elevação de estante)
 | 5 | Pesquisa global + "Ver no mapa" | Concluída (16/09/2026) |
 | 6 | Validações, UX, responsividade, testes | — |
 
+## 6b. Tema claro e escuro
+
+A escolha fica num cookie comum (`cedimed_tema`), por aparelho — alguém pode
+querer escuro no celular e claro no computador. O **servidor** lê o cookie e
+escreve `data-theme` no `<html>`, então a página já nasce na cor certa e nunca
+pisca branco antes de escurecer. Sem cookie, o tema é o claro.
+
+Os componentes não sabem que existe tema: só os **valores dos tokens** mudam em
+`:root[data-theme="escuro"]`. Por isso quase toda a interface acompanhou sem
+precisar de alteração.
+
+Quatro tokens existem justamente para o que **não** pode inverter:
+
+| Token | Para quê |
+| --- | --- |
+| `rail` / `rail-ink` | O menu lateral, que é escuro nos dois temas |
+| `on-ink` | Texto sobre `bg-ink` — o botão principal inverte junto com o fundo |
+| `on-signal` | Texto sobre o amarelo, que continua amarelo nos dois temas |
+| `on-danger` | Texto sobre o vermelho sólido do botão de excluir |
+| `scrim` | Véu atrás dos diálogos, escuro nos dois temas |
+
+**Ao criar um componente, use tokens — nunca `text-white` ou um hex.** Um branco
+fixo fica invisível quando o fundo inverte. Os 19 pares de cor do sistema foram
+medidos e passam no mínimo de contraste (WCAG AA) nos dois temas; se mexer numa
+cor, meça de novo.
+
 ## 7. Operação
 
 ```bash

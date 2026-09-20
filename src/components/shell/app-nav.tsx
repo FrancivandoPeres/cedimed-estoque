@@ -38,7 +38,7 @@ export function AppNav({
                 <span
                   aria-disabled="true"
                   title={`Disponível na fase ${item.availableInPhase}`}
-                  className="flex h-10 cursor-not-allowed items-center gap-3 whitespace-nowrap rounded-[var(--radius-panel)] px-3 text-sm text-white/35"
+                  className="flex h-10 cursor-not-allowed items-center gap-3 whitespace-nowrap rounded-[var(--radius-panel)] px-3 text-sm text-rail-ink/35"
                 >
                   <NavIcon name={item.icon} />
                   <span>{item.label}</span>
@@ -57,8 +57,8 @@ export function AppNav({
                 className={cn(
                   "relative flex h-10 items-center gap-3 whitespace-nowrap rounded-[var(--radius-panel)] px-3 text-sm transition-colors",
                   active
-                    ? "bg-white/10 font-semibold text-white"
-                    : "text-white/75 hover:bg-white/5 hover:text-white",
+                    ? "bg-rail-ink/10 font-semibold text-rail-ink"
+                    : "text-rail-ink/75 hover:bg-rail-ink/5 hover:text-rail-ink",
                 )}
               >
                 {active && (

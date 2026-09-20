@@ -17,6 +17,20 @@
   --color-stock: #1d6b50;
   --color-stock-soft: #dcefe6;
 
+  /*
+   * Tokens que existem para o tema escuro funcionar sem inverter o que não
+   * deve inverter:
+   *   rail      menu lateral — escuro nos dois temas
+   *   on-ink    texto em cima de `bg-ink` (o botão principal inverte junto)
+   *   on-signal texto em cima do amarelo, que continua amarelo nos dois temas
+   *   scrim     véu atrás dos diálogos — escuro nos dois temas
+   */
+  --color-rail: #15212c;
+  --color-rail-ink: #ffffff;
+  --color-on-ink: #ffffff;
+  --color-on-signal: #15212c;
+  --color-scrim: #15212c;
+
   /* Validade: cada nível mais forte que o anterior (fill = preenchimento, ink = texto). */
   --color-attention: #e0b100;
   --color-attention-ink: #7a5c00;
@@ -34,6 +48,7 @@
   /* Erros de formulário e ações destrutivas (não confundir com validade). */
   --color-danger: #b3261e;
   --color-danger-soft: #f8dcd9;
+  --color-on-danger: #ffffff;
 
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 
@@ -54,15 +69,66 @@
 
   @keyframes locate {
     0% {
-      box-shadow: 0 0 0 0 rgb(242 180 0 / 0.9);
+      box-shadow: 0 0 0 0 var(--color-signal);
     }
     100% {
-      box-shadow: 0 0 0 14px rgb(242 180 0 / 0);
+      box-shadow: 0 0 0 14px transparent;
     }
   }
 }
 
 @layer base {
+  /*
+   * Tema escuro: o turno da noite no galpão. O piso de concreto vira carvão, o
+   * aço reflete menos, e o amarelo de demarcação continua sendo a única coisa
+   * que salta sob a luz de trabalho.
+   *
+   * Só os valores dos tokens mudam — os componentes não sabem que existe tema.
+   * O `data-theme` é escrito pelo servidor a partir do cookie, então a página
+   * já nasce na cor certa: nunca pisca branco antes de escurecer.
+   */
+  :root[data-theme="escuro"] {
+    color-scheme: dark;
+
+    --color-floor: #11161b;
+    --color-floor-deep: #0b0f13;
+    --color-surface: #1a212a;
+    --color-ink: #e7edf3;
+    --color-ink-soft: #c2ccd6;
+    --color-steel: #8d9aa6;
+    --color-line: #38444f;
+    --color-signal: #ffc42e;
+    --color-signal-soft: #40310a;
+    --color-stock: #46bd8c;
+    --color-stock-soft: #12352a;
+
+    /* Validade: mesma escada de urgência, calibrada para fundo escuro. */
+    --color-attention: #e8bc1f;
+    --color-attention-ink: #f2d264;
+    --color-attention-soft: #3a2e05;
+    --color-warning: #ff8c26;
+    --color-warning-ink: #ffab63;
+    --color-warning-soft: #43270b;
+    --color-critical: #f4584b;
+    --color-critical-ink: #ff8a80;
+    --color-critical-soft: #45171a;
+    --color-expired: #d05a52;
+    --color-expired-ink: #e79a95;
+    --color-expired-soft: #3b1618;
+
+    /* Claro o bastante para ler como texto; o botão usa on-danger por cima. */
+    --color-danger: #ff8a80;
+    --color-danger-soft: #45171a;
+    --color-on-danger: #2a0d0c;
+
+    /* O menu fica mais escuro que o conteúdo, para continuar sendo uma faixa. */
+    --color-rail: #0c1117;
+    --color-rail-ink: #e7edf3;
+    /* O botão principal inverte: fundo claro, texto escuro. */
+    --color-on-ink: #11161b;
+    --color-scrim: #05080b;
+  }
+
   html {
     color-scheme: light;
   }

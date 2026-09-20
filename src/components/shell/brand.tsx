@@ -1,7 +1,15 @@
-export function Brand({ tone = "light" }: { tone?: "light" | "dark" }) {
-  const text = tone === "light" ? "text-white" : "text-ink";
+import { cn } from "@/lib/cn";
+
+export function Brand({
+  tone = "light",
+  className,
+}: {
+  tone?: "light" | "dark";
+  className?: string;
+}) {
+  const text = tone === "light" ? "text-rail-ink" : "text-ink";
   return (
-    <span className={`flex items-center gap-2.5 ${text}`}>
+    <span className={cn("flex items-center gap-2.5", text, className)}>
       {/* Marca: módulo de estante com uma posição sinalizada. */}
       <svg viewBox="0 0 28 28" className="size-7 shrink-0" aria-hidden="true">
         <rect x="1" y="1" width="26" height="26" rx="4" fill="currentColor" opacity="0.12" />

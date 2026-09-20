@@ -27,7 +27,7 @@ export function SearchForm({
         name="search"
         className={cn(
           "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2",
-          dark ? "text-white/60" : "text-steel",
+          dark ? "text-rail-ink/60" : "text-steel",
         )}
       />
       <input
@@ -41,7 +41,7 @@ export function SearchForm({
         className={cn(
           "block w-full rounded-[var(--radius-panel)] pl-9 pr-3",
           dark
-            ? "h-10 border border-white/15 bg-white/5 text-sm text-white placeholder:text-white/50 hover:border-white/30"
+            ? "h-10 border border-rail-ink/15 bg-rail-ink/5 text-sm text-rail-ink placeholder:text-rail-ink/50 hover:border-rail-ink/30"
             : "h-12 border border-line bg-surface text-base text-ink placeholder:text-steel/70 hover:border-steel",
         )}
       />

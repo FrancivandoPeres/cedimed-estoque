@@ -42,7 +42,7 @@ export function SectorLabelsDialog({
         ref={dialogRef}
         aria-labelledby={`setores-${level.id}`}
         onClose={() => setIsOpen(false)}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-ink/60"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-scrim/60"
       >
         {isOpen && (
           <SectorForm

@@ -59,7 +59,7 @@ export function StockStatusButton({ className, ...props }: Props) {
         ref={dialogRef}
         aria-labelledby={`situacao-${props.stockItemId}`}
         onClose={() => setIsOpen(false)}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-ink/60"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-scrim/60"
       >
         {isOpen && <StatusForm {...props} onClose={() => dialogRef.current?.close()} />}
       </dialog>
