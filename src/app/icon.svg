@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="CEDIMED Estoque">
+  <!--
+    A marca do menu — módulo de estante com uma posição sinalizada — redesenhada
+    para tamanho de favicon: duas prateleiras em vez de três e barras mais
+    grossas, porque a 16px o desenho original vira um borrão.
+
+    O fundo escuro é fixo, e não `currentColor`, para o ícone se ver tanto numa
+    aba clara quanto numa escura. O favicon.ico ao lado traz o mesmo desenho
+    para os navegadores que não usam SVG.
+  -->
+  <rect width="32" height="32" rx="6" fill="#15212c" />
+  <rect x="13" y="8.5" width="9" height="6" fill="#f2b400" />
+  <g fill="#ffffff">
+    <rect x="5" y="4.5" width="3" height="23" />
+    <rect x="24" y="4.5" width="3" height="23" />
+    <rect x="5" y="16.5" width="22" height="3" />
+    <rect x="5" y="24.5" width="22" height="3" />
+  </g>
+</svg>
