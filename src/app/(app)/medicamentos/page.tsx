@@ -36,7 +36,7 @@ export default async function MedicationsPage({ searchParams }: PageProps<"/medi
       />
 
       <div className="mb-4 max-w-md">
-        <SearchForm action="/medicamentos" defaultValue={term} label="Filtrar medicamentos" />
+        <SearchForm action="/medicamentos" defaultValue={term} label="Filtrar medicamentos" live />
       </div>
 
       <Panel>

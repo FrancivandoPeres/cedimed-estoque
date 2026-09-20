@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SearchForm } from "@/components/inventory/search-form";
 import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
 import { ButtonLink } from "@/components/ui/button";
@@ -12,23 +13,67 @@ import { mapUrl } from "@/modules/warehouse/map-url";
 
 export const metadata: Metadata = { title: "Pesquisar" };
 
+/** O que existe hoje no estoque, para quem abre a pesquisa sem saber o que procurar. */
+async function listarProdutosEmEstoque() {
+  const linhas = await searchStock("", 200);
+  const porProduto = new Map<string, { nome: string; codigo: string; unidades: number }>();
+  for (const linha of linhas) {
+    const atual = porProduto.get(linha.medicationId);
+    if (atual) atual.unidades += linha.quantity;
+    else
+      porProduto.set(linha.medicationId, {
+        nome: linha.medicationName,
+        codigo: linha.medicationCode,
+        unidades: linha.quantity,
+      });
+  }
+  return [...porProduto.values()];
+}
+
 export default async function SearchPage({ searchParams }: PageProps<"/pesquisa">) {
   await requirePermission("stock:read");
   const { q } = await searchParams;
   const term = typeof q === "string" ? q.trim() : "";
   const results = term ? await searchStock(term, 100) : [];
+  const produtos = term ? [] : await listarProdutosEmEstoque();
 
   return (
     <>
       <PageHeader title="Pesquisar" description="Encontre onde cada medicamento está guardado." />
 
       <div className="max-w-2xl">
-        <SearchForm action="/pesquisa" defaultValue={term} autoFocus={!term} />
+        <SearchForm action="/pesquisa" defaultValue={term} autoFocus={!term} live />
       </div>
 
       <div className="mt-6">
         {!term ? (
-          <p className="text-steel">Digite o nome, o código, o lote ou o código da posição (ex.: C3-A2-P07).</p>
+          <div className="max-w-2xl">
+            <p className="text-steel">
+              Os resultados aparecem enquanto você digita. Procure pelo nome, pelo código, pelo
+              lote ou pelo código da posição (ex.: C3-A2-P07).
+            </p>
+
+            {produtos.length > 0 && (
+              <>
+                <h2 className="mt-7 text-sm font-semibold text-ink">No estoque agora</h2>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {produtos.map((produto) => (
+                    <li key={produto.codigo}>
+                      <Link
+                        href={`/pesquisa?q=${encodeURIComponent(produto.nome)}`}
+                        className="flex items-baseline gap-2 rounded-[var(--radius-panel)] border border-line bg-surface px-3 py-2 text-sm hover:border-steel"
+                      >
+                        <span className="font-semibold text-ink">{produto.nome}</span>
+                        <span className="tabular text-xs text-steel">
+                          {formatNumber(produto.unidades)} un.
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
         ) : results.length === 0 ? (
           <Panel className="max-w-2xl">
             <EmptyState title={`Nenhum medicamento encontrado para "${term}"`}>

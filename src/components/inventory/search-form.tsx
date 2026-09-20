@@ -1,7 +1,21 @@
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import { type FormEvent, useEffect, useState, useTransition } from "react";
 import { NavIcon } from "@/components/shell/nav-icon";
 import { cn } from "@/lib/cn";
 
-/** Formulário GET: a busca fica na URL e pode ser compartilhada ou recarregada. */
+/** Quanto tempo esperar a pessoa parar de digitar antes de buscar. */
+const ESPERA_MS = 250;
+
+/**
+ * Campo de busca.
+ *
+ * `live` faz a lista da própria página se atualizar enquanto a pessoa digita,
+ * sem precisar apertar Enter. A busca continua na URL, então o resultado pode
+ * ser recarregado ou mandado para alguém — e, sem JavaScript, o formulário
+ * ainda funciona do jeito antigo.
+ */
 export function SearchForm({
   action,
   defaultValue,
@@ -9,6 +23,7 @@ export function SearchForm({
   label = "Pesquisar medicamento",
   tone = "light",
   autoFocus,
+  live = false,
 }: {
   action: string;
   defaultValue?: string;
@@ -16,25 +31,71 @@ export function SearchForm({
   label?: string;
   tone?: "light" | "dark";
   autoFocus?: boolean;
+  live?: boolean;
 }) {
   const dark = tone === "dark";
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [termo, setTermo] = useState(defaultValue ?? "");
+  const [buscando, iniciarBusca] = useTransition();
+
+  const atual = searchParams.get("q") ?? "";
+  const [urlAnterior, setUrlAnterior] = useState(atual);
+
+  // A URL mudou por fora (atalho clicado, botão voltar): o campo acompanha.
+  // Quando é a própria digitação que muda a URL, os dois já são iguais.
+  if (atual !== urlAnterior) {
+    setUrlAnterior(atual);
+    if (atual !== termo.trim()) setTermo(atual);
+  }
+
+  useEffect(() => {
+    if (!live) return;
+    const limpo = termo.trim();
+    if (limpo === atual) return;
+
+    const relogio = setTimeout(() => {
+      const params = new URLSearchParams(searchParams);
+      if (limpo) params.set("q", limpo);
+      else params.delete("q");
+      const query = params.toString();
+      // replace, e não push: digitar não deve encher o botão de voltar.
+      iniciarBusca(() => router.replace(query ? `${action}?${query}` : action, { scroll: false }));
+    }, ESPERA_MS);
+
+    return () => clearTimeout(relogio);
+  }, [termo, atual, live, action, router, searchParams]);
+
+  // Com busca ao vivo o Enter não precisa recarregar a página.
+  function aoEnviar(evento: FormEvent<HTMLFormElement>) {
+    if (live) evento.preventDefault();
+  }
+
   return (
-    <form action={action} role="search" className="relative">
+    <form action={action} role="search" className="relative" onSubmit={aoEnviar}>
       <label htmlFor={`busca-${action}`} className="sr-only">
         {label}
       </label>
-      <NavIcon
-        name="search"
-        className={cn(
-          "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2",
-          dark ? "text-rail-ink/60" : "text-steel",
-        )}
-      />
+
+      {buscando ? (
+        <Girando className={cn("absolute left-3 top-1/2 size-4 -translate-y-1/2", dark ? "text-rail-ink/60" : "text-steel")} />
+      ) : (
+        <NavIcon
+          name="search"
+          className={cn(
+            "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2",
+            dark ? "text-rail-ink/60" : "text-steel",
+          )}
+        />
+      )}
+
       <input
         id={`busca-${action}`}
         name="q"
         type="search"
-        defaultValue={defaultValue}
+        value={live ? termo : undefined}
+        defaultValue={live ? undefined : defaultValue}
+        onChange={live ? (evento) => setTermo(evento.target.value) : undefined}
         placeholder={placeholder}
         autoFocus={autoFocus}
         autoComplete="off"
@@ -46,5 +107,15 @@ export function SearchForm({
         )}
       />
     </form>
+  );
+}
+
+/** Mostra que a busca está em andamento, no lugar da lupa. */
+function Girando({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("animate-spin", className)} fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" opacity="0.25" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
   );
 }
