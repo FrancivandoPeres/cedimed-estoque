@@ -241,6 +241,31 @@ que ainda não existe derruba a página para todo mundo.
 | Injeção de SQL | Drizzle sempre parametriza; não existe SQL montado com texto do usuário |
 | Entrada | Zod valida tudo no servidor, mesmo o que o formulário já validou |
 | Cabeçalhos | `next.config.ts` (HSTS, nosniff, anti-clickjacking, referrer, permissões) e CSP com nonce por requisição em `src/proxy.ts` |
+| API pública do Supabase | Fechada na migração `0002`: RLS ligado em todas as tabelas e permissões dos papéis `anon`/`authenticated` revogadas |
+
+### A armadilha da API pública do Supabase
+
+O Supabase publica uma API REST na internet e entrega uma chave `anon` que vai
+no navegador de qualquer visitante. **Toda tabela criada no schema `public`
+nasce com `SELECT, INSERT, UPDATE, DELETE, TRUNCATE` liberados para `anon` e
+`authenticated`.** Sem proteção por linha, isso é uma porta dos fundos que
+ignora completamente a tela de login: em 19/09/2026 a auditoria confirmou que
+era possível ler os hashes das senhas e todo o estoque com um único `curl`.
+
+A migração `0002_fecha_api_publica.sql` liga RLS em todas as tabelas, revoga as
+permissões dos papéis públicos e ajusta as permissões padrão para que **tabelas
+novas já nasçam fechadas**. O sistema não é afetado porque fala com o banco pelo
+papel `postgres`, que ignora RLS.
+
+**Ao criar uma tabela nova, confira depois da migração:**
+
+```sql
+select c.relname, c.relrowsecurity from pg_class c
+join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity;
+```
+
+Se a consulta devolver alguma linha, ligue o RLS nela.
 
 ## 9. Do SQLite para o Postgres (setembro/2026)
 
