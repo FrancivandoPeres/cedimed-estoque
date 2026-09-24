@@ -6,12 +6,12 @@ import { NavIcon } from "@/components/shell/nav-icon";
 import { NAV_ITEMS } from "@/components/shell/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { EmptyState, Panel, PanelMore } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";
 import { formatLongToday, formatNumber } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/dal";
 import { can } from "@/modules/auth/permissions";
-import { getDashboardSummary } from "@/modules/dashboard/queries";
+import { DASHBOARD_LIST_LIMIT, getDashboardSummary } from "@/modules/dashboard/queries";
 import { EXPIRY_STYLE } from "@/components/inventory/expiry-style";
 import { ExpiryText } from "@/components/inventory/stock-badges";
 import { EXPIRY_ALERT_STATES, getExpiryState } from "@/modules/inventory/expiry";
@@ -50,6 +50,7 @@ export default async function DashboardPage() {
       label: "Medicamentos com estoque baixo",
       value: formatNumber(summary.lowStock.count),
       tone: summary.lowStock.count > 0 ? "text-warning-ink" : undefined,
+      href: summary.lowStock.count > 0 ? "/estoque-baixo" : undefined,
     },
   ];
 
@@ -222,7 +223,20 @@ export default async function DashboardPage() {
             })}
           </dl>
         </Panel>
-        <Panel title="Próximos do vencimento">
+        <Panel
+          title="Próximos do vencimento"
+          titleHref="/vencimentos"
+          count={summary.expiry.total}
+          footer={
+            summary.expiry.total > DASHBOARD_LIST_LIMIT && (
+              <PanelMore
+                href="/vencimentos"
+                hidden={summary.expiry.total - DASHBOARD_LIST_LIMIT}
+                label={`os ${formatNumber(summary.expiry.total)} lotes`}
+              />
+            )
+          }
+        >
           {summary.expiry.next.length === 0 ? (
             <EmptyState title="Nenhum lote vence nos próximos meses">
               Lotes com validade em até {summary.rules.expiryLevels.attentionDays} dias aparecem aqui.
@@ -250,7 +264,20 @@ export default async function DashboardPage() {
           )}
         </Panel>
 
-        <Panel title="Estoque baixo">
+        <Panel
+          title="Estoque baixo"
+          titleHref="/estoque-baixo"
+          count={summary.lowStock.count}
+          footer={
+            summary.lowStock.count > DASHBOARD_LIST_LIMIT && (
+              <PanelMore
+                href="/estoque-baixo"
+                hidden={summary.lowStock.count - DASHBOARD_LIST_LIMIT}
+                label={`os ${formatNumber(summary.lowStock.count)} medicamentos`}
+              />
+            )
+          }
+        >
           {summary.lowStock.items.length === 0 ? (
             <EmptyState title="Nenhum medicamento abaixo do mínimo">
               O mínimo padrão é de {summary.rules.defaultMinStock} unidades por medicamento.
