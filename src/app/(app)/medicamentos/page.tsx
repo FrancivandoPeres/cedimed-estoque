@@ -20,8 +20,8 @@ export default async function MedicationsPage({ searchParams }: PageProps<"/medi
   const { q } = await searchParams;
   const term = typeof q === "string" ? q : "";
   const lines = await searchStock(term, 500);
-  const canDelete = can(user.role, "stock:delete");
-  const canWithdraw = can(user.role, "stock:move");
+  const canDelete = can(user, "stock:delete");
+  const canWithdraw = can(user, "stock:move");
 
   return (
     <>
@@ -29,7 +29,7 @@ export default async function MedicationsPage({ searchParams }: PageProps<"/medi
         title="Medicamentos"
         description={`${plural(lines.length, "registro", "registros")} em estoque, em ordem alfabética.`}
         actions={
-          can(user.role, "stock:write") && (
+          can(user, "stock:write") && (
             <ButtonLink href="/medicamentos/novo">Cadastrar medicamento</ButtonLink>
           )
         }

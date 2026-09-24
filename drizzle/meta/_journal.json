@@ -22,6 +22,13 @@
       "when": 1789864719206,
       "tag": "0002_fecha_api_publica",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790276174861,
+      "tag": "0003_acessos_e_auditoria",
+      "breakpoints": true
     }
   ]
 }

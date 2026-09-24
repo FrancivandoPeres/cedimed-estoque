@@ -1,35 +1,130 @@
 import { describe, expect, it } from "vitest";
 import { USER_ROLES } from "@/db/schema";
-import { can, PERMISSIONS, ROLE_LABELS, ROLE_PERMISSIONS } from "./permissions";
+import {
+  type AccessHolder,
+  can,
+  effectivePermissions,
+  overridesFor,
+  PERMISSIONS,
+  ROLE_LABELS,
+  ROLE_PERMISSIONS,
+  ROLE_RANK,
+  roleCan,
+} from "./permissions";
 
-describe("permissões", () => {
+/** Atalho: alguém com exatamente o que o papel dá, sem ajuste nenhum. */
+const holder = (role: (typeof USER_ROLES)[number]): AccessHolder => ({
+  role,
+  permissions: effectivePermissions(role),
+});
+
+describe("permissões do papel", () => {
   it("OWNER possui todas as capacidades", () => {
-    for (const permission of PERMISSIONS) expect(can("OWNER", permission)).toBe(true);
+    for (const permission of PERMISSIONS) expect(roleCan("OWNER", permission)).toBe(true);
+  });
+
+  it("Gugu / TI possui todas as capacidades, inclusive gerenciar acessos", () => {
+    for (const permission of PERMISSIONS) expect(roleCan("TI_ADMIN", permission)).toBe(true);
+    expect(can(holder("TI_ADMIN"), "users:manage")).toBe(true);
   });
 
   it("todo papel enxerga o histórico de movimentações", () => {
-    for (const role of USER_ROLES) expect(can(role, "reports:read")).toBe(true);
+    for (const role of USER_ROLES) expect(roleCan(role, "reports:read")).toBe(true);
   });
 
   it("FUNCIONÁRIO não gerencia estrutura nem usuários", () => {
-    expect(can("EMPLOYEE", "structure:manage")).toBe(false);
-    expect(can("EMPLOYEE", "users:manage")).toBe(false);
-    expect(can("EMPLOYEE", "stock:delete")).toBe(false);
+    expect(roleCan("EMPLOYEE", "structure:manage")).toBe(false);
+    expect(roleCan("EMPLOYEE", "users:manage")).toBe(false);
+    expect(roleCan("EMPLOYEE", "stock:delete")).toBe(false);
   });
 
-  it("SUPERVISOR opera o estoque e aprova, mas não vê movimentações", () => {
-    expect(can("SUPERVISOR", "stock:write")).toBe(true);
-    expect(can("SUPERVISOR", "stock:move")).toBe(true);
-    expect(can("SUPERVISOR", "stock:delete")).toBe(true);
-    expect(can("SUPERVISOR", "status:approve")).toBe(true);
-    expect(can("SUPERVISOR", "reports:read")).toBe(true);
-    expect(can("SUPERVISOR", "users:manage")).toBe(false);
+  it("SUPERVISOR opera o estoque e aprova, mas não mexe em acessos", () => {
+    expect(roleCan("SUPERVISOR", "stock:write")).toBe(true);
+    expect(roleCan("SUPERVISOR", "stock:move")).toBe(true);
+    expect(roleCan("SUPERVISOR", "stock:delete")).toBe(true);
+    expect(roleCan("SUPERVISOR", "status:approve")).toBe(true);
+    expect(roleCan("SUPERVISOR", "reports:read")).toBe(true);
+    expect(roleCan("SUPERVISOR", "users:manage")).toBe(false);
   });
 
-  it("todo papel tem permissões e rótulo definidos", () => {
+  it("ADMIN administra o sistema mas não é o único a gerenciar acesso", () => {
+    // ADMIN mantém o que já tinha: a chegada da TI não tirou nada de ninguém.
+    expect(ROLE_PERMISSIONS.ADMIN).toEqual(PERMISSIONS);
+  });
+
+  it("todo papel tem permissões, rótulo e degrau definidos", () => {
     for (const role of USER_ROLES) {
       expect(ROLE_PERMISSIONS[role]).toBeDefined();
       expect(ROLE_LABELS[role]).toBeTruthy();
+      expect(ROLE_RANK[role]).toBeGreaterThan(0);
     }
+  });
+
+  it("a hierarquia põe o CEO no topo e a TI logo abaixo", () => {
+    expect(ROLE_RANK.OWNER).toBeGreaterThan(ROLE_RANK.TI_ADMIN);
+    expect(ROLE_RANK.TI_ADMIN).toBeGreaterThan(ROLE_RANK.ADMIN);
+    expect(ROLE_RANK.ADMIN).toBeGreaterThan(ROLE_RANK.EMPLOYEE);
+  });
+});
+
+describe("permissões efetivas (papel + ajustes individuais)", () => {
+  it("sem ajuste, vale exatamente o papel", () => {
+    expect(effectivePermissions("EMPLOYEE")).toEqual([...ROLE_PERMISSIONS.EMPLOYEE]);
+  });
+
+  it("um ajuste concede uma capacidade que o papel não dá", () => {
+    const permissions = effectivePermissions("EMPLOYEE", [
+      { permission: "stock:write", granted: true },
+    ]);
+    expect(permissions).toContain("stock:write");
+    expect(permissions).toContain("stock:read");
+  });
+
+  it("um ajuste retira uma capacidade que o papel dá", () => {
+    const permissions = effectivePermissions("MANAGER", [
+      { permission: "stock:delete", granted: false },
+    ]);
+    expect(permissions).not.toContain("stock:delete");
+    expect(permissions).toContain("stock:write");
+  });
+
+  it("ajuste de capacidade inexistente é ignorado em vez de quebrar", () => {
+    const permissions = effectivePermissions("EMPLOYEE", [
+      { permission: "algo:inventado" as never, granted: true },
+    ]);
+    expect(permissions).toEqual([...ROLE_PERMISSIONS.EMPLOYEE]);
+  });
+
+  it("`can` olha as capacidades efetivas, nunca o papel puro", () => {
+    const funcionarioComRelatorio: AccessHolder = {
+      role: "EMPLOYEE",
+      permissions: effectivePermissions("EMPLOYEE", [
+        { permission: "users:manage", granted: true },
+      ]),
+    };
+    expect(can(funcionarioComRelatorio, "users:manage")).toBe(true);
+    expect(roleCan("EMPLOYEE", "users:manage")).toBe(false);
+  });
+});
+
+describe("overridesFor", () => {
+  it("não grava ajuste para o que o papel já entrega", () => {
+    expect(overridesFor("MANAGER", ROLE_PERMISSIONS.MANAGER)).toEqual([]);
+  });
+
+  it("grava só a diferença em relação ao papel", () => {
+    const desired = [...ROLE_PERMISSIONS.EMPLOYEE, "stock:write" as const];
+    expect(overridesFor("EMPLOYEE", desired)).toEqual([
+      { permission: "stock:write", granted: true },
+    ]);
+  });
+
+  it("subir de papel apaga o ajuste que virou padrão", () => {
+    // A pessoa tinha stock:write como ajuste; virando MANAGER, o papel já dá.
+    const desired = effectivePermissions("EMPLOYEE", [
+      { permission: "stock:write", granted: true },
+    ]);
+    const asManager = overridesFor("MANAGER", [...desired, "stock:delete", "status:approve"]);
+    expect(asManager.find((o) => o.permission === "stock:write")).toBeUndefined();
   });
 });

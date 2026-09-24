@@ -7,7 +7,7 @@ import { getMedicationStock } from "@/modules/inventory/queries";
 export async function GET(_request: NextRequest, { params }: RouteContext<"/api/medicamentos/[id]/estoque">) {
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: "Sessão expirada." }, { status: 401 });
-  if (!can(user.role, "stock:read")) {
+  if (!can(user, "stock:read")) {
     return Response.json({ error: "Sem permissão." }, { status: 403 });
   }
 

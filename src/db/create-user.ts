@@ -5,8 +5,11 @@ import { loadScriptEnv } from "./load-env";
  *
  *   npm run user:create -- --nome "Francivalter" --email pessoa@cedimed.local --senha "..." --papel EMPLOYEE
  *
- * Papéis: OWNER, ADMIN, MANAGER, EMPLOYEE. A senha é gravada com bcrypt.
- * Nunca sobrescreve um usuário existente.
+ * Os papéis aceitos são os de `USER_ROLES` (o erro os lista quando você erra).
+ * A senha é gravada com bcrypt. Nunca sobrescreve um usuário existente.
+ *
+ * Depois que existe alguém com `users:manage`, o caminho normal é a tela
+ * /usuarios — este script é a porta de entrada e o resgate, não o dia a dia.
  */
 function arg(name: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`);

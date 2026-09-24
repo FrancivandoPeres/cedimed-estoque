@@ -25,7 +25,7 @@ export default async function DashboardPage() {
   const user = await requirePermission("stock:read");
   const [summary, map] = await Promise.all([getDashboardSummary(), getWarehouseMap()]);
   const shortcuts = SHORTCUT_HREFS.map((href) => NAV_ITEMS.find((i) => i.href === href)!).filter(
-    (item) => can(user.role, item.permission),
+    (item) => can(user, item.permission),
   );
 
   // Unidades liberadas = tudo menos o que está retido.

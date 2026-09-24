@@ -95,7 +95,7 @@ export default async function MapPage({ searchParams }: PageProps<"/mapa">) {
         <CorridorView
           key={corridor.id}
           corridor={corridor}
-          canEditSectors={can(user.role, "stock:write")}
+          canEditSectors={can(user, "stock:write")}
         />
         <MapLegend className="mt-5" />
       </>
@@ -148,11 +148,11 @@ export default async function MapPage({ searchParams }: PageProps<"/mapa">) {
             key={position.id}
             detail={position}
             highlightItemId={params.registeredItemId}
-            canWrite={can(user.role, "stock:write")}
-            canDelete={can(user.role, "stock:delete")}
-            canWithdraw={can(user.role, "stock:move")}
-            canChangeStatus={can(user.role, "status:request")}
-            canApproveStatus={can(user.role, "status:approve")}
+            canWrite={can(user, "stock:write")}
+            canDelete={can(user, "stock:delete")}
+            canWithdraw={can(user, "stock:move")}
+            canChangeStatus={can(user, "status:request")}
+            canApproveStatus={can(user, "status:approve")}
             className="order-first lg:order-none"
           />
         ) : (

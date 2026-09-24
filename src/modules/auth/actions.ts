@@ -57,6 +57,8 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
   }
 
   await clearLoginFailures(db, email, ip);
+  // Carimbo do último acesso: quem gerencia acessos precisa ver quem ainda usa o sistema.
+  await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
   await createSession({ userId: user.id, role: user.role });
   redirect("/");
 }

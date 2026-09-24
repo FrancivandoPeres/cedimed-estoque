@@ -7,7 +7,7 @@ import { suggestMedications } from "@/modules/inventory/medication-suggestions";
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: "Sessão expirada." }, { status: 401 });
-  if (!can(user.role, "stock:read")) return Response.json({ error: "Sem permissão." }, { status: 403 });
+  if (!can(user, "stock:read")) return Response.json({ error: "Sem permissão." }, { status: 403 });
 
   const term = (request.nextUrl.searchParams.get("q") ?? "").slice(0, 80);
   const suggestions = await suggestMedications(term);

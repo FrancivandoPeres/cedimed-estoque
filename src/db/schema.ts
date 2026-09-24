@@ -27,7 +27,15 @@ const timestamps = {
 
 // ─── Usuários ──────────────────────────────────────────────────────────────
 
-export const USER_ROLES = ["OWNER", "ADMIN", "MANAGER", "SUPERVISOR", "EMPLOYEE"] as const;
+/** `TI_ADMIN` é o "Gugu / TI": administra o sistema e cuida dos acessos da equipe. */
+export const USER_ROLES = [
+  "OWNER",
+  "TI_ADMIN",
+  "ADMIN",
+  "MANAGER",
+  "SUPERVISOR",
+  "EMPLOYEE",
+] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 export const users = pgTable("users", {
@@ -37,8 +45,77 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   role: text("role", { enum: USER_ROLES }).notNull(),
   active: boolean("active").notNull().default(true),
+  /** Carimbado a cada login bem-sucedido; nulo em quem nunca entrou. */
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true, mode: "date" }),
   ...timestamps,
 });
+
+/**
+ * Ajuste de acesso de uma pessoa específica, por cima do que o papel já dá.
+ * `granted: true` concede uma capacidade que o papel não tem; `false` retira
+ * uma que ele tem. Sem linha aqui, vale o papel — é o caso da maioria.
+ */
+export const userPermissions = pgTable(
+  "user_permissions",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Capacidade de `PERMISSIONS` (ex.: "reports:read"). */
+    permission: text("permission").notNull(),
+    granted: boolean("granted").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("user_permissions_user_permission_uq").on(t.userId, t.permission),
+    index("user_permissions_user_idx").on(t.userId),
+  ],
+);
+
+// ─── Auditoria de acesso (livro-razão, somente inserção) ───────────────────
+
+export const ACCESS_AUDIT_ACTIONS = [
+  "ROLE_CHANGED",
+  "PERMISSION_GRANTED",
+  "PERMISSION_REVOKED",
+  /** Ajuste individual apagado: a pessoa volta a seguir o papel. */
+  "PERMISSION_RESET",
+  "USER_ACTIVATED",
+  "USER_DEACTIVATED",
+] as const;
+export type AccessAuditAction = (typeof ACCESS_AUDIT_ACTIONS)[number];
+
+/**
+ * Quem mexeu no acesso de quem, quando e por quê. Nunca é alterado nem
+ * apagado: é a prova de que a mudança foi pedida e por quem foi feita.
+ */
+export const accessAuditLog = pgTable(
+  "access_audit_log",
+  {
+    id: id(),
+    actorId: text("actor_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    targetUserId: text("target_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    action: text("action", { enum: ACCESS_AUDIT_ACTIONS }).notNull(),
+    /** Capacidade afetada, quando a ação é sobre uma permissão. */
+    permission: text("permission"),
+    /** Valor antes e depois, em texto, para o registro se explicar sozinho. */
+    previousValue: text("previous_value"),
+    newValue: text("new_value"),
+    /** Justificativa escrita por quem alterou (obrigatória). */
+    reason: text("reason").notNull(),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [
+    index("access_audit_target_idx").on(t.targetUserId, t.createdAt),
+    index("access_audit_created_idx").on(t.createdAt),
+    index("access_audit_actor_idx").on(t.actorId),
+  ],
+);
 
 // ─── Estrutura física: ESTOQUE → CORREDOR → ANDAR → POSIÇÃO ────────────────
 

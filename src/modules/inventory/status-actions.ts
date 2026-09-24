@@ -41,7 +41,7 @@ export async function changeStockStatusAction(
   if (!parsed.success) return { error: firstError(parsed.error) };
 
   const liberar = parsed.data.toStatus === "AVAILABLE";
-  if (liberar && !can(user.role, "status:approve")) {
+  if (liberar && !can(user, "status:approve")) {
     return { error: "Só um supervisor, gerente, administrador ou o CEO pode liberar um lote." };
   }
 

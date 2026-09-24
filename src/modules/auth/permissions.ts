@@ -21,8 +21,14 @@ export const PERMISSIONS = [
 
 export type Permission = (typeof PERMISSIONS)[number];
 
+export function isPermission(value: unknown): value is Permission {
+  return typeof value === "string" && (PERMISSIONS as readonly string[]).includes(value);
+}
+
 export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   OWNER: PERMISSIONS,
+  /** Gugu / TI: administra o sistema e, sozinho com o CEO, os acessos da equipe. */
+  TI_ADMIN: PERMISSIONS,
   ADMIN: PERMISSIONS,
   MANAGER: [
     "stock:read",
@@ -48,12 +54,95 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   OWNER: "CEO",
+  TI_ADMIN: "Gugu / TI",
   ADMIN: "Administrador",
   MANAGER: "Gerente",
   SUPERVISOR: "Supervisor do estoque",
   EMPLOYEE: "Funcionário",
 };
 
-export function can(role: UserRole, permission: Permission): boolean {
+export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
+  OWNER: "Dono do sistema. Só ele pode mexer no acesso da TI.",
+  TI_ADMIN:
+    "Administra o sistema inteiro e cuida dos acessos da equipe: concede, ajusta e retira permissões conforme a empresa pedir.",
+  ADMIN: "Administra o sistema, mas não mexe nos acessos de ninguém.",
+  MANAGER: "Opera o estoque e decide os pedidos de liberação.",
+  SUPERVISOR: "Opera o estoque e decide os pedidos de liberação.",
+  EMPLOYEE: "Consulta o estoque, movimenta e pede liberação de lote retido.",
+};
+
+/**
+ * Altura do papel na hierarquia. Ninguém mexe no acesso de quem está no mesmo
+ * degrau ou acima — é o que impede a TI de rebaixar o CEO, de rebaixar outro
+ * colega da TI ou de se promover. Quem cuida do acesso do CEO é o script
+ * `npm run user:create` / o banco, nunca a tela.
+ */
+export const ROLE_RANK: Record<UserRole, number> = {
+  OWNER: 100,
+  TI_ADMIN: 90,
+  ADMIN: 80,
+  MANAGER: 60,
+  SUPERVISOR: 40,
+  EMPLOYEE: 20,
+};
+
+/** Ordem de exibição: do mais alto ao mais baixo. */
+export const ROLES_BY_RANK: UserRole[] = (Object.keys(ROLE_RANK) as UserRole[]).sort(
+  (a, b) => ROLE_RANK[b] - ROLE_RANK[a],
+);
+
+/** Ajuste individual gravado por cima do papel (concede ou retira uma capacidade). */
+export interface PermissionOverride {
+  permission: Permission;
+  granted: boolean;
+}
+
+/**
+ * Quem o sistema considera na hora de autorizar: o papel dá a base e os ajustes
+ * individuais escrevem por cima. Sempre use `permissions`, nunca o papel puro.
+ */
+export interface AccessHolder {
+  role: UserRole;
+  permissions: readonly Permission[];
+}
+
+/** O que o papel dá por padrão, sem ajuste individual nenhum. */
+export function roleCan(role: UserRole, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role].includes(permission);
+}
+
+/**
+ * Capacidades que a pessoa realmente tem: base do papel, mais as concedidas,
+ * menos as retiradas. A ordem da lista acompanha PERMISSIONS, para o resultado
+ * ser estável e fácil de comparar.
+ */
+export function effectivePermissions(
+  role: UserRole,
+  overrides: readonly PermissionOverride[] = [],
+): Permission[] {
+  const effective = new Set<Permission>(ROLE_PERMISSIONS[role]);
+  for (const { permission, granted } of overrides) {
+    if (!isPermission(permission)) continue;
+    if (granted) effective.add(permission);
+    else effective.delete(permission);
+  }
+  return PERMISSIONS.filter((permission) => effective.has(permission));
+}
+
+/** A pergunta que o sistema faz antes de deixar alguém entrar ou agir. */
+export function can(user: AccessHolder, permission: Permission): boolean {
+  return user.permissions.includes(permission);
+}
+
+/**
+ * Ajustes que sobraram depois de comparar o que a pessoa deve ter com o que o
+ * papel já dá: o que o papel entrega não vira ajuste, para a tabela não encher
+ * de linha redundante quando o papel muda.
+ */
+export function overridesFor(
+  role: UserRole,
+  desired: readonly Permission[],
+): PermissionOverride[] {
+  return PERMISSIONS.filter((permission) => desired.includes(permission) !== roleCan(role, permission))
+    .map((permission) => ({ permission, granted: desired.includes(permission) }));
 }

@@ -15,10 +15,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
   const escolhido = (await cookies()).get(THEME_COOKIE)?.value;
   const theme = isTheme(escolhido) ? escolhido : DEFAULT_THEME;
-  const items = NAV_ITEMS.filter((item) => can(user.role, item.permission));
+  const items = NAV_ITEMS.filter((item) => can(user, item.permission));
   // Aviso no menu: pedidos de liberação esperando quem pode aprovar.
   const [pendingReleases, heldTotals] = await Promise.all([
-    can(user.role, "status:approve") ? countPendingReleaseRequests() : 0,
+    can(user, "status:approve") ? countPendingReleaseRequests() : 0,
     getHeldStockTotals(),
   ]);
 

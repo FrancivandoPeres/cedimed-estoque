@@ -57,6 +57,14 @@ const paths: Record<NavIconName, ReactNode> = {
       <path d="m20 20-3.5-3.5" />
     </>
   ),
+  // Duas pessoas: a área de usuários e acessos.
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+      <path d="M16 5.2a3.5 3.5 0 0 1 0 5.6M18 20a6.5 6.5 0 0 0-2.6-5.2" />
+    </>
+  ),
 };
 
 export function NavIcon({ name, className }: { name: NavIconName; className?: string }) {

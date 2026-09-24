@@ -29,7 +29,7 @@ export default async function LowStockPage() {
             : `O mínimo padrão é de ${INVENTORY_RULES.defaultMinStock} unidades por medicamento.`
         }
         actions={
-          can(user.role, "stock:write") && (
+          can(user, "stock:write") && (
             <ButtonLink href="/medicamentos/novo">Cadastrar entrada</ButtonLink>
           )
         }

@@ -1,6 +1,15 @@
 import type { Permission } from "@/modules/auth/permissions";
 
-export type NavIcon = "panel" | "map" | "hold" | "list" | "add" | "search" | "history" | "check";
+export type NavIcon =
+  | "panel"
+  | "map"
+  | "hold"
+  | "list"
+  | "add"
+  | "search"
+  | "history"
+  | "check"
+  | "users";
 
 export interface NavItem {
   label: string;
@@ -20,4 +29,5 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Pesquisar", href: "/pesquisa", icon: "search", permission: "stock:read" },
   { label: "Liberações", href: "/liberacoes", icon: "check", permission: "status:approve" },
   { label: "Movimentações", href: "/movimentacoes", icon: "history", permission: "reports:read" },
+  { label: "Usuários e acessos", href: "/usuarios", icon: "users", permission: "users:manage" },
 ];
