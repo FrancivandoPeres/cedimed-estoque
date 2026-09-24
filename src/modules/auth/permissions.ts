@@ -61,6 +61,21 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   EMPLOYEE: "Funcionário",
 };
 
+/**
+ * Forma curta, para quando o perfil aparece logo abaixo ou ao lado do nome da
+ * pessoa. "Gugu" com "Gugu / TI" embaixo repete o nome sem informar nada; ali
+ * basta "TI". O rótulo cheio continua valendo onde o assunto é o perfil em si —
+ * a escolha de perfil, a auditoria, os avisos de hierarquia.
+ */
+export const ROLE_SHORT_LABELS: Record<UserRole, string> = {
+  OWNER: "CEO",
+  TI_ADMIN: "TI",
+  ADMIN: "Administrador",
+  MANAGER: "Gerente",
+  SUPERVISOR: "Supervisor do estoque",
+  EMPLOYEE: "Funcionário",
+};
+
 export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
   OWNER: "Dono do sistema. Só ele pode mexer no acesso da TI.",
   TI_ADMIN:

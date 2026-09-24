@@ -13,7 +13,7 @@ import {
 import { getManagedUser, listAccessAudit } from "@/modules/access/queries";
 import { assignableRoles, canManageUser, grantablePermissions } from "@/modules/access/rules";
 import { requirePermission } from "@/modules/auth/dal";
-import { ROLE_LABELS } from "@/modules/auth/permissions";
+import { ROLE_LABELS, ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
 import { AccessForm } from "./access-form";
 
 export const metadata: Metadata = { title: "Gestão de acesso" };
@@ -48,7 +48,7 @@ export default async function UserAccessPage({ params }: PageProps<"/usuarios/[i
               <span className="truncate">{target.email}</span>
               <span aria-hidden="true">·</span>
               <span className="rounded-full bg-floor-deep px-2 py-0.5 text-xs font-semibold text-ink-soft">
-                {ROLE_LABELS[target.role]}
+                {ROLE_SHORT_LABELS[target.role]}
               </span>
               <span
                 className={cn(

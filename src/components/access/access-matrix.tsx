@@ -4,7 +4,7 @@ import { NAV_ITEMS } from "@/components/shell/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/cn";
 import type { ManagedUser } from "@/modules/access/queries";
-import { ROLE_LABELS } from "@/modules/auth/permissions";
+import { ROLE_LABELS, ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
 
 /**
  * Quem alcança qual tela, tudo de uma vez.
@@ -87,7 +87,7 @@ export function AccessMatrix({ rows }: { rows: MatrixRow[] }) {
                           )}
                         </span>
                         <span className="block text-xs text-steel">
-                          {ROLE_LABELS[person.role]}
+                          {ROLE_SHORT_LABELS[person.role]}
                           {person.overrideCount > 0 && (
                             <span className="text-attention-ink">
                               {" "}
@@ -157,7 +157,7 @@ export function AccessMatrix({ rows }: { rows: MatrixRow[] }) {
                     )}
                   </p>
                   <p className="text-xs text-steel">
-                    {ROLE_LABELS[person.role]} · {allowed.length} de {SCREENS.length} telas
+                    {ROLE_SHORT_LABELS[person.role]} · {allowed.length} de {SCREENS.length} telas
                   </p>
                 </div>
                 <ManageLink person={person} />

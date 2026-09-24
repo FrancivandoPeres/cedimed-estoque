@@ -12,7 +12,7 @@ import {
 } from "@/modules/access/labels";
 import { listAccessAudit, listManagedUsers } from "@/modules/access/queries";
 import { requirePermission } from "@/modules/auth/dal";
-import { ROLE_LABELS } from "@/modules/auth/permissions";
+import { ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
 
 export const metadata: Metadata = { title: "Auditoria de acessos" };
 
@@ -105,7 +105,7 @@ export default async function AccessAuditPage({ searchParams }: PageProps<"/usua
 
                   <p className="mt-1.5 text-sm">
                     <span className="font-semibold text-ink">{entry.actorName}</span>
-                    <span className="text-steel"> ({ROLE_LABELS[entry.actorRole]}) alterou </span>
+                    <span className="text-steel"> ({ROLE_SHORT_LABELS[entry.actorRole]}) alterou </span>
                     <Link
                       href={`/usuarios/${entry.targetId}`}
                       className="font-semibold text-ink underline-offset-4 hover:underline"
