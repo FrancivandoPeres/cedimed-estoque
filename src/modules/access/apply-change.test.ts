@@ -170,7 +170,7 @@ describe("applyAccessChange", () => {
     ).rejects.toMatchObject({ code: "NOT_A_MANAGER" });
   });
 
-  it("ninguém altera o próprio acesso, nem chamando direto", async () => {
+  it("nem a própria TI mexe no acesso dela, nem chamando direto", async () => {
     await expect(
       applyAccessChange(t.db, gugu(), guguId, {
         role: "ADMIN",
@@ -180,6 +180,60 @@ describe("applyAccessChange", () => {
         confirmation: "gugu@cedimed.local",
       }),
     ).rejects.toMatchObject({ code: "SELF_MANAGEMENT" });
+  });
+
+  it("o CEO não tira acesso da TI, nem chamando a ação direto", async () => {
+    const ceo = { id: t.userId, role: "OWNER" as const, permissions: effectivePermissions("OWNER") };
+
+    await expect(
+      applyAccessChange(t.db, ceo, guguId, {
+        role: "EMPLOYEE",
+        permissions: effectivePermissions("EMPLOYEE"),
+        active: false,
+        reason: "tentativa do CEO de rebaixar a TI",
+        confirmation: "gugu@cedimed.local",
+      }),
+    ).rejects.toMatchObject({ code: "OUTRANKED" });
+
+    // Nada mudou: a TI continua de pé.
+    const alvo = await loadTarget(t.db, guguId);
+    expect(alvo.role).toBe("TI_ADMIN");
+    expect(alvo.active).toBe(true);
+  });
+
+  it("ninguém altera o próprio acesso, nem chamando direto", async () => {
+    const ceo = { id: t.userId, role: "OWNER" as const, permissions: effectivePermissions("OWNER") };
+
+    await expect(
+      applyAccessChange(t.db, ceo, t.userId, {
+        role: "ADMIN",
+        permissions: effectivePermissions("ADMIN"),
+        active: true,
+        reason: "tentativa de mexer no próprio acesso",
+        confirmation: "t@t.local",
+      }),
+    ).rejects.toMatchObject({ code: "SELF_MANAGEMENT" });
+  });
+
+  it("a TI altera o acesso do CEO", async () => {
+    const semExcluir = effectivePermissions("OWNER").filter((p) => p !== "stock:delete");
+
+    const result = await applyAccessChange(t.db, gugu(), t.userId, {
+      role: "OWNER",
+      permissions: semExcluir,
+      active: true,
+      reason: "a diretoria pediu para tirar a exclusão de registro do CEO",
+      confirmation: "t@t.local",
+    });
+
+    expect(result.changes[0]).toMatchObject({
+      action: "PERMISSION_REVOKED",
+      permission: "stock:delete",
+    });
+
+    const ceo = await loadTarget(t.db, t.userId);
+    expect(ceo.permissions).not.toContain("stock:delete");
+    expect(ceo.role).toBe("OWNER");
   });
 
   it("desativar corta o acesso e fica registrado", async () => {

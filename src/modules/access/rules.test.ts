@@ -57,32 +57,44 @@ function expectRule(code: string, run: () => unknown) {
 }
 
 describe("quem pode mexer em quem", () => {
-  it("Gugu / TI gerencia quem está abaixo dele", () => {
+  it("Gugu / TI gerencia todo mundo, inclusive o CEO", () => {
     const gugu = actor("TI_ADMIN");
-    for (const role of ["ADMIN", "MANAGER", "SUPERVISOR", "EMPLOYEE"] as UserRole[]) {
+    for (const role of ["OWNER", "ADMIN", "MANAGER", "SUPERVISOR", "EMPLOYEE"] as UserRole[]) {
       expect(canManageUser(gugu, target(role))).toBe(true);
     }
   });
 
-  it("Gugu / TI não mexe no CEO", () => {
-    expect(canManageUser(actor("TI_ADMIN"), target("OWNER"))).toBe(false);
-    expectRule("OUTRANKED", () => assertCanManageUser(actor("TI_ADMIN"), target("OWNER")));
+  // ── A trava: o CEO não tira acesso da TI ─────────────────────────────────
+
+  it("o CEO NÃO mexe no acesso da TI", () => {
+    expect(canManageUser(actor("OWNER"), target("TI_ADMIN"))).toBe(false);
+    expectRule("OUTRANKED", () => assertCanManageUser(actor("OWNER"), target("TI_ADMIN")));
   });
 
-  it("Gugu / TI não mexe em outro Gugu / TI", () => {
+  it("ninguém, de nenhum perfil, alcança a TI", () => {
+    for (const role of ["OWNER", "TI_ADMIN", "ADMIN", "MANAGER", "EMPLOYEE"] as UserRole[]) {
+      expect(canManageUser(actor(role), target("TI_ADMIN"))).toBe(false);
+    }
+  });
+
+  it("um Gugu / TI não mexe em outro Gugu / TI", () => {
     expect(canManageUser(actor("TI_ADMIN"), target("TI_ADMIN"))).toBe(false);
   });
 
-  it("ninguém mexe no próprio acesso", () => {
+  it("a TI não mexe nem no próprio acesso", () => {
     const gugu = actor("TI_ADMIN", "mesmo-id");
     expect(canManageUser(gugu, target("TI_ADMIN", { id: "mesmo-id" }))).toBe(false);
+  });
+
+  it("ninguém mexe no próprio acesso", () => {
+    const ceo = actor("OWNER", "mesmo-id");
     expectRule("SELF_MANAGEMENT", () =>
-      assertCanManageUser(gugu, target("EMPLOYEE", { id: "mesmo-id" })),
+      assertCanManageUser(ceo, target("EMPLOYEE", { id: "mesmo-id" })),
     );
   });
 
-  it("o CEO gerencia até a TI", () => {
-    expect(canManageUser(actor("OWNER"), target("TI_ADMIN"))).toBe(true);
+  it("o CEO não mexe em outro CEO", () => {
+    expect(canManageUser(actor("OWNER"), target("OWNER"))).toBe(false);
   });
 
   it("quem não tem users:manage não gerencia ninguém", () => {
@@ -103,16 +115,26 @@ describe("quem pode mexer em quem", () => {
 });
 
 describe("papéis e capacidades que cada um pode entregar", () => {
-  it("Gugu / TI atribui do ADMIN para baixo, nunca OWNER nem TI_ADMIN", () => {
+  it("Gugu / TI atribui até o perfil de CEO, mas nunca o da própria TI", () => {
     const roles = assignableRoles(actor("TI_ADMIN"));
+    expect(roles).toContain("OWNER");
     expect(roles).toContain("ADMIN");
     expect(roles).toContain("EMPLOYEE");
-    expect(roles).not.toContain("OWNER");
+    // Ninguém atribui o próprio degrau: sairia um par, não um subordinado.
     expect(roles).not.toContain("TI_ADMIN");
   });
 
-  it("o CEO pode atribuir o perfil da TI", () => {
-    expect(assignableRoles(actor("OWNER"))).toContain("TI_ADMIN");
+  it("ninguém atribui o perfil da TI pela tela", () => {
+    for (const role of ["OWNER", "TI_ADMIN", "ADMIN"] as UserRole[]) {
+      expect(assignableRoles(actor(role))).not.toContain("TI_ADMIN");
+    }
+  });
+
+  it("o CEO atribui do ADMIN para baixo", () => {
+    const roles = assignableRoles(actor("OWNER"));
+    expect(roles).toContain("ADMIN");
+    expect(roles).not.toContain("OWNER");
+    expect(roles).not.toContain("TI_ADMIN");
   });
 
   it("só se concede o que se tem", () => {
@@ -250,7 +272,7 @@ describe("a porteira: assertChangeAllowed", () => {
 
   // ── Escalada de privilégio ───────────────────────────────────────────────
 
-  it("não deixa atribuir um perfil no seu nível ou acima", () => {
+  it("não deixa promover ninguém ao perfil da própria TI", () => {
     expectRule("ROLE_TOO_HIGH", () =>
       assertChangeAllowed(
         gugu,
@@ -259,14 +281,34 @@ describe("a porteira: assertChangeAllowed", () => {
         context,
       ),
     );
+  });
+
+  it("não deixa atribuir um perfil no seu nível ou acima", () => {
+    // O CEO não pode promover alguém a CEO: empataria com ele.
+    const ceo = actor("OWNER");
     expectRule("ROLE_TOO_HIGH", () =>
       assertChangeAllowed(
-        gugu,
+        ceo,
         funcionario,
         change({ role: "OWNER", permissions: effectivePermissions("OWNER"), confirmation }),
         context,
       ),
     );
+  });
+
+  it("a TI altera o acesso do CEO", () => {
+    const ceo = target("OWNER");
+    const changes = assertChangeAllowed(
+      gugu,
+      ceo,
+      change({
+        role: "OWNER",
+        permissions: effectivePermissions("OWNER").filter((p) => p !== "stock:delete"),
+        confirmation: ceo.email,
+      }),
+      context,
+    );
+    expect(changes.some((c) => c.permission === "stock:delete")).toBe(true);
   });
 
   it("não deixa conceder uma capacidade que quem altera não tem", () => {

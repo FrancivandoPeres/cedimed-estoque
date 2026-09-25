@@ -20,8 +20,8 @@ import {
  * 1. Ninguém mexe no próprio acesso — nem para se promover, nem para se travar
  *    de fora por engano.
  * 2. Só se mexe em quem está abaixo na hierarquia (ROLE_RANK), nunca em quem
- *    está no mesmo degrau ou acima. É o que protege o CEO e impede um colega da
- *    TI de derrubar o outro.
+ *    está no mesmo degrau ou acima. Com a TI no topo, é esta regra — e não uma
+ *    exceção escrita à parte — que impede o CEO de tirar acesso da TI.
  * 3. Só se concede ou retira uma capacidade que a própria pessoa tem. Ninguém
  *    cria poder que não possui.
  * 4. O sistema nunca fica sem alguém ativo capaz de gerenciar acessos.

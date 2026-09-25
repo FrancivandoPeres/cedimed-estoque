@@ -239,17 +239,18 @@ function ManageLink({ person }: { person: MatrixRow }) {
       </Link>
     );
   }
+
   return (
     <span
       title={
         person.self
           ? "Ninguém altera o próprio acesso."
-          : `${ROLE_LABELS[person.role]} está no seu nível ou acima.`
+          : `${ROLE_LABELS[person.role]} está no seu nível ou acima na hierarquia.`
       }
       className="inline-flex items-center gap-1.5 text-sm text-steel/70"
     >
       <Lock className="size-3.5" />
-      {person.self ? "Você" : "Protegido"}
+      {person.self ? "Você" : "Fora do alcance"}
     </span>
   );
 }
@@ -277,7 +278,7 @@ function Legend() {
         <dt className="text-steel/70">
           <Lock className="size-3.5" />
         </dt>
-        <dd>fora do seu alcance na hierarquia</dd>
+        <dd>fora do seu alcance — você mesmo ou alguém do seu nível para cima</dd>
       </div>
     </dl>
   );

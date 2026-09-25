@@ -36,6 +36,20 @@ export default async function UserAccessPage({ params }: PageProps<"/usuarios/[i
   const editable = canManageUser(actor, target);
   const history = await listAccessAudit({ targetUserId: target.id, limit: 20 });
 
+  /** Por que esta tela abriu só para leitura. */
+  const blocked =
+    target.id === actor.id
+      ? {
+          title: "Este é o seu próprio acesso.",
+          explanation:
+            "Ninguém altera o próprio acesso — nem para se promover, nem para se trancar para fora por engano. Peça a quem está acima de você na hierarquia.",
+        }
+      : {
+          title: `${ROLE_LABELS[target.role]} está no seu nível ou acima.`,
+          explanation:
+            "Você só altera o acesso de quem está abaixo de você na hierarquia. Nada aqui pode ser concedido nem retirado por você.",
+        };
+
   return (
     <>
       {/* Cabeçalho próprio: a identidade da pessoa vem antes de qualquer escolha. */}
@@ -108,16 +122,8 @@ export default async function UserAccessPage({ params }: PageProps<"/usuarios/[i
       ) : (
         <Panel>
           <div className="px-5 py-6">
-            <p className="font-semibold text-ink">
-              {target.id === actor.id
-                ? "Este é o seu próprio acesso."
-                : `${ROLE_LABELS[target.role]} está no seu nível ou acima.`}
-            </p>
-            <p className="mt-1 max-w-prose text-sm text-steel">
-              {target.id === actor.id
-                ? "Ninguém altera o próprio acesso — nem para se promover, nem para se trancar para fora por engano. Peça a quem está acima de você na hierarquia."
-                : "Você só altera o acesso de quem está abaixo de você. Quem cuida deste acesso é o CEO."}
-            </p>
+            <p className="font-semibold text-ink">{blocked.title}</p>
+            <p className="mt-1 max-w-prose text-sm text-steel">{blocked.explanation}</p>
           </div>
         </Panel>
       )}

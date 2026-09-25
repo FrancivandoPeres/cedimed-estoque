@@ -87,14 +87,21 @@ export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
 };
 
 /**
- * Altura do papel na hierarquia. Ninguém mexe no acesso de quem está no mesmo
- * degrau ou acima — é o que impede a TI de rebaixar o CEO, de rebaixar outro
- * colega da TI ou de se promover. Quem cuida do acesso do CEO é o script
- * `npm run user:create` / o banco, nunca a tela.
+ * Altura do papel na hierarquia, e a ordem em que as pessoas são listadas.
+ *
+ * Uma regra só governa tudo: ninguém mexe no acesso de quem está no mesmo
+ * degrau ou acima. Ela impede alguém de se promover, de rebaixar um colega de
+ * mesmo nível — e, com a TI no topo, é ela que garante que o CEO não tire
+ * acesso nenhum da TI. Não existe exceção escrita em lugar nenhum: a TI fica
+ * fora do alcance dele porque está acima, e é só isso.
+ *
+ * Como ninguém atribui um papel que não seja abaixo do seu, também segue daí
+ * que nem o CEO nem a própria TI criam uma TI nova pela tela — isso é trabalho
+ * de banco, com `npm run user:create`.
  */
 export const ROLE_RANK: Record<UserRole, number> = {
+  TI_ADMIN: 110,
   OWNER: 100,
-  TI_ADMIN: 90,
   ADMIN: 80,
   MANAGER: 60,
   SUPERVISOR: 40,
@@ -105,6 +112,7 @@ export const ROLE_RANK: Record<UserRole, number> = {
 export const ROLES_BY_RANK: UserRole[] = (Object.keys(ROLE_RANK) as UserRole[]).sort(
   (a, b) => ROLE_RANK[b] - ROLE_RANK[a],
 );
+
 
 /** Ajuste individual gravado por cima do papel (concede ou retira uma capacidade). */
 export interface PermissionOverride {

@@ -60,10 +60,17 @@ describe("permissões do papel", () => {
     }
   });
 
-  it("a hierarquia põe o CEO no topo e a TI logo abaixo", () => {
-    expect(ROLE_RANK.OWNER).toBeGreaterThan(ROLE_RANK.TI_ADMIN);
-    expect(ROLE_RANK.TI_ADMIN).toBeGreaterThan(ROLE_RANK.ADMIN);
+  it("a hierarquia põe a TI no topo, acima do CEO", () => {
+    expect(ROLE_RANK.TI_ADMIN).toBeGreaterThan(ROLE_RANK.OWNER);
+    expect(ROLE_RANK.OWNER).toBeGreaterThan(ROLE_RANK.ADMIN);
     expect(ROLE_RANK.ADMIN).toBeGreaterThan(ROLE_RANK.EMPLOYEE);
+  });
+
+  it("a TI no topo é o que põe o acesso dela fora do alcance do CEO", () => {
+    // Não existe exceção escrita: é só a hierarquia, e ela basta.
+    for (const role of USER_ROLES) {
+      expect(ROLE_RANK[role]).toBeLessThanOrEqual(ROLE_RANK.TI_ADMIN);
+    }
   });
 });
 
