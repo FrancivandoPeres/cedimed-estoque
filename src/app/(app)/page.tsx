@@ -12,9 +12,8 @@ import { formatLongToday, formatNumber } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/dal";
 import { can } from "@/modules/auth/permissions";
 import { DASHBOARD_LIST_LIMIT, getDashboardSummary } from "@/modules/dashboard/queries";
-import { EXPIRY_STYLE } from "@/components/inventory/expiry-style";
 import { ExpiryText } from "@/components/inventory/stock-badges";
-import { EXPIRY_ALERT_STATES, getExpiryState } from "@/modules/inventory/expiry";
+import { getExpiryState } from "@/modules/inventory/expiry";
 import { getWarehouseMap } from "@/modules/warehouse/queries";
 
 export const metadata: Metadata = { title: "Painel" };
@@ -202,27 +201,8 @@ export default async function DashboardPage() {
               </div>
             ))}
           </dl>
-          <h3 className="border-y border-line bg-floor/60 px-5 py-2 text-sm font-semibold text-ink-soft">
-            Validade dos lotes em estoque
-          </h3>
-          <dl className="tabular divide-y divide-line">
-            {EXPIRY_ALERT_STATES.map((state) => {
-              const style = EXPIRY_STYLE[state];
-              const value = summary.expiry.counts[state];
-              return (
-                <div key={state} className="flex items-center justify-between gap-4 px-5 py-3">
-                  <dt className="flex items-center gap-2.5 text-sm text-steel">
-                    <span aria-hidden="true" className={cn("h-3.5 w-5 rounded-[var(--radius-slot)]", style.fill)} />
-                    <span>
-                      <span className="font-semibold text-ink">{style.label}</span> ({style.range})
-                    </span>
-                  </dt>
-                  <dd className={cn("text-lg font-bold", value > 0 && style.ink)}>{formatNumber(value)}</dd>
-                </div>
-              );
-            })}
-          </dl>
         </Panel>
+
         <Panel
           title="Próximos do vencimento"
           titleHref="/vencimentos"

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, countDistinct, eq, gt, sql } from "drizzle-orm";
+import { and, count, countDistinct, eq, gt, lte, sql } from "drizzle-orm";
 import { INVENTORY_RULES } from "@/config/inventory";
 import { db } from "@/db/client";
 import { batches, medications, positions, stockItems } from "@/db/schema";
@@ -9,15 +9,15 @@ import {
   listLowStock,
   type LowStockAlert,
 } from "@/modules/inventory/alert-queries";
-import { type ExpiryAlertState, expiryThresholds } from "@/modules/inventory/expiry";
+import { expiryThresholds } from "@/modules/inventory/expiry";
 import { getHeldStockTotals, type HeldStockTotals } from "@/modules/inventory/held-queries";
 
 export interface DashboardSummary {
   medications: number;
   units: number;
   positions: { total: number; occupied: number; available: number };
-  /** Linhas de estoque (lote × posição) em cada nível de validade. */
-  expiry: { counts: Record<ExpiryAlertState, number>; total: number; next: ExpiringStock[] };
+  /** Lotes em estoque já dentro da faixa de atenção da validade. */
+  expiry: { total: number; next: ExpiringStock[] };
   lowStock: { count: number; items: LowStockAlert[] };
   /** Lotes retidos: todo mundo precisa enxergar o que está parado. */
   /** Totais dos lotes retidos (a lista fica na tela própria). */
@@ -33,19 +33,15 @@ export interface DashboardSummary {
 export const DASHBOARD_LIST_LIMIT = 7;
 
 export async function getDashboardSummary(now: Date = new Date()): Promise<DashboardSummary> {
-  const { today, criticalLimit, warningLimit, attentionLimit } = expiryThresholds(now);
+  const { attentionLimit } = expiryThresholds(now);
   const inStock = gt(stockItems.quantity, 0);
-
-  const countWhen = (condition: ReturnType<typeof sql>) =>
-    sql<number>`coalesce(sum(case when ${condition} then 1 else 0 end), 0)`;
-  const expiry = batches.expiryDate;
 
   const [
     [medicationCount],
     [unitRow],
     [positionCount],
     [occupiedCount],
-    [expiryCounts],
+    [expiryCount],
     nextExpiring,
     lowStock,
   ] = await Promise.all([
@@ -59,16 +55,13 @@ export async function getDashboardSummary(now: Date = new Date()): Promise<Dashb
       .from(stockItems)
       .innerJoin(positions, eq(positions.id, stockItems.positionId))
       .where(and(inStock, eq(positions.status, "ACTIVE"))),
+    // Quantos lotes em estoque já entraram na faixa de atenção — é o número
+    // ao lado do título do painel, e o mesmo que /vencimentos lista.
     db
-      .select({
-        EXPIRED: countWhen(sql`${expiry} < ${today}`),
-        CRITICAL: countWhen(sql`${expiry} >= ${today} and ${expiry} <= ${criticalLimit}`),
-        WARNING: countWhen(sql`${expiry} > ${criticalLimit} and ${expiry} <= ${warningLimit}`),
-        ATTENTION: countWhen(sql`${expiry} > ${warningLimit} and ${expiry} <= ${attentionLimit}`),
-      })
+      .select({ value: count() })
       .from(stockItems)
       .innerJoin(batches, eq(batches.id, stockItems.batchId))
-      .where(inStock),
+      .where(and(inStock, lte(batches.expiryDate, attentionLimit))),
     listExpiringStock(DASHBOARD_LIST_LIMIT, now),
     listLowStock(DASHBOARD_LIST_LIMIT),
   ]);
@@ -77,23 +70,12 @@ export async function getDashboardSummary(now: Date = new Date()): Promise<Dashb
 
   const totalPositions = positionCount.value;
   const occupied = occupiedCount.value;
-  const counts = {
-    ATTENTION: Number(expiryCounts.ATTENTION),
-    WARNING: Number(expiryCounts.WARNING),
-    CRITICAL: Number(expiryCounts.CRITICAL),
-    EXPIRED: Number(expiryCounts.EXPIRED),
-  };
 
   return {
     medications: medicationCount.value,
     units: Number(unitRow.value),
     positions: { total: totalPositions, occupied, available: totalPositions - occupied },
-    expiry: {
-      counts,
-      // Os quatro níveis somados são exatamente as linhas listadas em /vencimentos.
-      total: counts.ATTENTION + counts.WARNING + counts.CRITICAL + counts.EXPIRED,
-      next: nextExpiring,
-    },
+    expiry: { total: Number(expiryCount.value), next: nextExpiring },
     lowStock: { count: lowStock.total, items: lowStock.items },
     held,
     rules: INVENTORY_RULES,
