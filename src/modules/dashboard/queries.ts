@@ -2,7 +2,7 @@ import "server-only";
 import { and, count, countDistinct, eq, gt, lte, sql } from "drizzle-orm";
 import { INVENTORY_RULES } from "@/config/inventory";
 import { db } from "@/db/client";
-import { batches, medications, positions, stockItems } from "@/db/schema";
+import { batches, positions, stockItems } from "@/db/schema";
 import {
   type ExpiringStock,
   listExpiringStock,
@@ -13,9 +13,8 @@ import { expiryThresholds } from "@/modules/inventory/expiry";
 import { getHeldStockTotals, type HeldStockTotals } from "@/modules/inventory/held-queries";
 
 export interface DashboardSummary {
-  medications: number;
   units: number;
-  positions: { total: number; occupied: number; available: number };
+  positions: { total: number; occupied: number };
   /** Lotes em estoque já dentro da faixa de atenção da validade. */
   expiry: { total: number; next: ExpiringStock[] };
   lowStock: { count: number; items: LowStockAlert[] };
@@ -37,7 +36,6 @@ export async function getDashboardSummary(now: Date = new Date()): Promise<Dashb
   const inStock = gt(stockItems.quantity, 0);
 
   const [
-    [medicationCount],
     [unitRow],
     [positionCount],
     [occupiedCount],
@@ -45,7 +43,6 @@ export async function getDashboardSummary(now: Date = new Date()): Promise<Dashb
     nextExpiring,
     lowStock,
   ] = await Promise.all([
-    db.select({ value: count() }).from(medications).where(eq(medications.active, true)),
     db
       .select({ value: sql<number>`coalesce(sum(${stockItems.quantity}), 0)` })
       .from(stockItems),
@@ -72,9 +69,8 @@ export async function getDashboardSummary(now: Date = new Date()): Promise<Dashb
   const occupied = occupiedCount.value;
 
   return {
-    medications: medicationCount.value,
     units: Number(unitRow.value),
-    positions: { total: totalPositions, occupied, available: totalPositions - occupied },
+    positions: { total: totalPositions, occupied },
     expiry: { total: Number(expiryCount.value), next: nextExpiring },
     lowStock: { count: lowStock.total, items: lowStock.items },
     held,

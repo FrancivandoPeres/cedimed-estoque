@@ -7,7 +7,6 @@ import { NAV_ITEMS } from "@/components/shell/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel, PanelMore } from "@/components/ui/panel";
-import { cn } from "@/lib/cn";
 import { formatLongToday, formatNumber } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/dal";
 import { can } from "@/modules/auth/permissions";
@@ -31,27 +30,6 @@ export default async function DashboardPage() {
   const availableUnits = summary.units - summary.held.units;
   const share = (value: number) =>
     summary.units > 0 ? Math.round((value / summary.units) * 100) : 0;
-
-  const indicators = [
-    { label: "Medicamentos cadastrados", value: formatNumber(summary.medications) },
-    {
-      label: "Posições ocupadas",
-      value: `${formatNumber(summary.positions.occupied)} de ${formatNumber(summary.positions.total)}`,
-    },
-    { label: "Posições disponíveis", value: formatNumber(summary.positions.available) },
-    {
-      label: "Lotes retidos (quarentena ou bloqueio)",
-      value: formatNumber(summary.held.count),
-      tone: summary.held.count > 0 ? "text-danger" : undefined,
-      href: summary.held.count > 0 ? "/lotes-retidos" : undefined,
-    },
-    {
-      label: "Medicamentos com estoque baixo",
-      value: formatNumber(summary.lowStock.count),
-      tone: summary.lowStock.count > 0 ? "text-warning-ink" : undefined,
-      href: summary.lowStock.count > 0 ? "/estoque-baixo" : undefined,
-    },
-  ];
 
   return (
     <>
@@ -186,20 +164,13 @@ export default async function DashboardPage() {
           </div>
 
           <dl className="tabular divide-y divide-line">
-            {indicators.map((item) => (
-              <div key={item.label} className="flex items-baseline justify-between gap-4 px-5 py-3">
-                <dt className="text-sm text-steel">{item.label}</dt>
-                <dd className={cn("text-lg font-bold", item.tone)}>
-                  {item.href ? (
-                    <Link href={item.href} className="underline-offset-4 hover:underline">
-                      {item.value}
-                    </Link>
-                  ) : (
-                    item.value
-                  )}
-                </dd>
-              </div>
-            ))}
+            <div className="flex items-baseline justify-between gap-4 px-5 py-3">
+              <dt className="text-sm text-steel">Posições ocupadas</dt>
+              <dd className="text-lg font-bold">
+                {formatNumber(summary.positions.occupied)} de{" "}
+                {formatNumber(summary.positions.total)}
+              </dd>
+            </div>
           </dl>
         </Panel>
 
