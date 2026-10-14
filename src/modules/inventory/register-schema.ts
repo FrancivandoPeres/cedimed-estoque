@@ -17,7 +17,9 @@ function isRealDate(value: string) {
  */
 function invoiceField(ausente: string, maximo: number) {
   return z
-    .string()
+    // A mensagem no construtor cobre o campo que nem chega (`undefined`), e não
+    // só o campo vazio: sem ela o Zod responde em inglês a quem cadastra.
+    .string({ error: ausente })
     .trim()
     .min(1, { error: ausente })
     // Campo vazio já é cobrado acima; conferir o formato aqui repetiria o aviso.
@@ -55,12 +57,12 @@ export const RegisterStockSchema = z.object({
    * id aqui. Obrigatório: entrada sem origem não fecha a rastreabilidade.
    */
   supplierName: z
-    .string()
+    .string({ error: "Informe o nome do fornecedor." })
     .trim()
     .min(2, { error: "Informe o nome do fornecedor." })
     .max(120, { error: "Use no máximo 120 caracteres." }),
   supplierCnpj: z
-    .string()
+    .string({ error: "Informe o CNPJ do fornecedor." })
     .trim()
     .min(1, { error: "Informe o CNPJ do fornecedor." })
     // Campo vazio já é cobrado acima; conferir os dígitos aqui repetiria o aviso.

@@ -48,6 +48,26 @@ describe("RegisterStockSchema", () => {
     ]);
   });
 
+  /**
+   * Campo removido do formulário chega como `undefined`, não como texto vazio.
+   * Sem mensagem própria, o Zod responde em inglês na cara de quem cadastra.
+   */
+  it("fala português quando o campo nem chega", () => {
+    const semNada = {
+      ...valid,
+      invoiceNumber: undefined,
+      invoiceSeries: undefined,
+      supplierName: undefined,
+      supplierCnpj: undefined,
+    };
+    expect(errorsFor(semNada)).toMatchObject({
+      invoiceNumber: ["Informe o número."],
+      invoiceSeries: ["Informe a série."],
+      supplierName: ["Informe o nome do fornecedor."],
+      supplierCnpj: ["Informe o CNPJ do fornecedor."],
+    });
+  });
+
   it("aceita só dígitos no número e na série", () => {
     expect(errorsFor({ ...valid, invoiceNumber: "12A449" }).invoiceNumber).toEqual([
       "Use só números, como está impresso na nota.",
