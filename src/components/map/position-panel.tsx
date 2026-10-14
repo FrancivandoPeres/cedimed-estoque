@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { formatNumber, plural } from "@/lib/format";
 import { worstExpiryState } from "@/modules/inventory/expiry";
 import type { PositionDetail, StockLineWithRelease } from "@/modules/inventory/queries";
+import { formatCnpj } from "@/modules/suppliers/cnpj";
 import { formatPositionLabel } from "@/modules/warehouse/position-code";
 
 interface MedicationGroup {
@@ -176,6 +177,16 @@ export function PositionPanel({
                             <ExpiryText date={lot.expiryDate} state={lot.expiry} inline />
                           </dd>
                         </div>
+                        {/*
+                         * Linha inteira: espremido num terço da largura, nome de
+                         * distribuidora vira "Farmácia Com…" e não serve para nada.
+                         */}
+                        {lot.supplier && (
+                          <div className="col-span-3">
+                            <dt className="text-xs text-steel">Fornecedor</dt>
+                            <dd className="text-sm">{lot.supplier.name}</dd>
+                          </div>
+                        )}
                       </dl>
                       {lot.notes && <p className="mt-1.5 text-xs text-steel">{lot.notes}</p>}
                       <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -259,7 +270,18 @@ export function PositionPanel({
                     key={lot.stockItemId}
                     className={cn("align-top", lot.stockItemId === highlightItemId && "bg-signal-soft")}
                   >
-                    <td className="tabular px-6 py-2.5 font-semibold">{lot.batchNumber}</td>
+                    {/* O fornecedor é contexto do lote, não coluna própria: a tabela já tem seis. */}
+                    <td className="tabular px-6 py-2.5 font-semibold">
+                      {lot.batchNumber}
+                      {lot.supplier && (
+                        <span
+                          title={formatCnpj(lot.supplier.cnpj)}
+                          className="mt-0.5 block text-xs font-normal text-steel"
+                        >
+                          {lot.supplier.name}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5">
                       <ExpiryText date={lot.expiryDate} state={lot.expiry} inline />
                     </td>

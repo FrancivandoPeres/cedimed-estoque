@@ -21,6 +21,10 @@ let approverId: string;
 const entry = (overrides: Partial<RegisterStockInput> = {}): RegisterStockInput => ({
   name: "Paracetamol 500mg",
   medicationId: undefined,
+  invoiceNumber: "128449",
+  invoiceSeries: "1",
+  supplierName: "Dimed S/A Distribuidora",
+  supplierCnpj: "92665611000177",
   batchNumber: "L001",
   quantity: 50,
   expiryDate: "2027-10-01",

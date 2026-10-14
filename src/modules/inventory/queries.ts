@@ -10,6 +10,7 @@ import {
   positions,
   releaseRequests,
   stockItems,
+  suppliers,
   users,
   warehouses,
 } from "@/db/schema";
@@ -26,6 +27,8 @@ export interface StockLine {
   quantity: number;
   status: (typeof stockItems.$inferSelect)["status"];
   notes: string | null;
+  /** De quem a remessa veio; nulo nos lotes cadastrados antes do fornecedor existir. */
+  supplier: { name: string; cnpj: string } | null;
   location: {
     positionCode: string;
     corridor: number;
@@ -48,6 +51,8 @@ function stockLineQuery(where: SQL | undefined) {
       quantity: stockItems.quantity,
       status: stockItems.status,
       notes: stockItems.notes,
+      supplierName: suppliers.name,
+      supplierCnpj: suppliers.cnpj,
       positionCode: positions.code,
       corridor: corridors.number,
       level: levels.number,
@@ -55,6 +60,8 @@ function stockLineQuery(where: SQL | undefined) {
     })
     .from(stockItems)
     .innerJoin(batches, eq(batches.id, stockItems.batchId))
+    // À esquerda: lote antigo, sem fornecedor registrado, não pode sumir da lista.
+    .leftJoin(suppliers, eq(suppliers.id, batches.supplierId))
     .innerJoin(medications, eq(medications.id, batches.medicationId))
     .innerJoin(positions, eq(positions.id, stockItems.positionId))
     .innerJoin(levels, eq(levels.id, positions.levelId))
@@ -64,10 +71,11 @@ function stockLineQuery(where: SQL | undefined) {
 }
 
 function toStockLine(row: Awaited<ReturnType<typeof stockLineQuery>>[number], now: Date): StockLine {
-  const { positionCode, corridor, level, position, ...rest } = row;
+  const { positionCode, corridor, level, position, supplierName, supplierCnpj, ...rest } = row;
   return {
     ...rest,
     expiry: getExpiryState(row.expiryDate, now),
+    supplier: supplierName && supplierCnpj ? { name: supplierName, cnpj: supplierCnpj } : null,
     location: { positionCode, corridor, level, position },
   };
 }

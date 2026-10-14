@@ -4,6 +4,10 @@ import { RegisterStockSchema } from "./register-schema";
 
 const valid = {
   name: " Paracetamol 500mg ",
+  invoiceNumber: " 128449 ",
+  invoiceSeries: " 1 ",
+  supplierName: " Dimed S/A Distribuidora ",
+  supplierCnpj: "92.665.611/0001-77",
   batchNumber: "l2401",
   quantity: "120",
   expiryDate: "2027-05-10",
@@ -22,6 +26,10 @@ describe("RegisterStockSchema", () => {
     expect(RegisterStockSchema.parse(valid)).toEqual({
       name: "Paracetamol 500mg",
       medicationId: undefined,
+      invoiceNumber: "128449",
+      invoiceSeries: "1",
+      supplierName: "Dimed S/A Distribuidora",
+      supplierCnpj: "92665611000177",
       batchNumber: "L2401",
       quantity: 120,
       expiryDate: "2027-05-10",
@@ -29,6 +37,52 @@ describe("RegisterStockSchema", () => {
       status: "AVAILABLE",
       notes: null,
     });
+  });
+
+  it("exige a nota fiscal: sem ela não entra remessa", () => {
+    expect(errorsFor({ ...valid, invoiceNumber: "" }).invoiceNumber).toEqual([
+      "Informe o número.",
+    ]);
+    expect(errorsFor({ ...valid, invoiceSeries: "" }).invoiceSeries).toEqual([
+      "Informe a série.",
+    ]);
+  });
+
+  it("aceita só dígitos no número e na série", () => {
+    expect(errorsFor({ ...valid, invoiceNumber: "12A449" }).invoiceNumber).toEqual([
+      "Use só números, como está impresso na nota.",
+    ]);
+    expect(errorsFor({ ...valid, invoiceSeries: "s1" }).invoiceSeries).toEqual([
+      "Use só números, como está impresso na nota.",
+    ]);
+  });
+
+  it("tira os zeros à esquerda: 000128449 e 128449 são a mesma nota", () => {
+    const parsed = RegisterStockSchema.parse({
+      ...valid,
+      invoiceNumber: "000128449",
+      invoiceSeries: "001",
+    });
+    expect(parsed.invoiceNumber).toBe("128449");
+    expect(parsed.invoiceSeries).toBe("1");
+  });
+
+  it("exige o fornecedor: sem ele não entra remessa", () => {
+    expect(errorsFor({ ...valid, supplierName: "" }).supplierName).toEqual([
+      "Informe o nome do fornecedor.",
+    ]);
+    expect(errorsFor({ ...valid, supplierCnpj: "" }).supplierCnpj).toEqual([
+      "Informe o CNPJ do fornecedor.",
+    ]);
+  });
+
+  it("recusa CNPJ que não fecha os dígitos verificadores", () => {
+    expect(errorsFor({ ...valid, supplierCnpj: "92.665.611/0001-78" }).supplierCnpj).toEqual([
+      "CNPJ inválido. Confira os dígitos impressos na nota.",
+    ]);
+    expect(errorsFor({ ...valid, supplierCnpj: "00.000.000/0000-00" }).supplierCnpj).toEqual([
+      "CNPJ inválido. Confira os dígitos impressos na nota.",
+    ]);
   });
 
   it("pede a quantidade quando o campo está vazio", () => {

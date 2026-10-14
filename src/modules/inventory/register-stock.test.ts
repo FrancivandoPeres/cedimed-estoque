@@ -15,6 +15,11 @@ afterAll(() => t.cleanup());
 const input = (overrides: Partial<RegisterStockInput> = {}): RegisterStockInput => ({
   name: "Paracetamol 500mg",
   medicationId: undefined,
+  // Já normalizado: o schema entrega o CNPJ só com os dígitos e a nota sem zeros.
+  invoiceNumber: "128449",
+  invoiceSeries: "1",
+  supplierName: "Dimed S/A Distribuidora",
+  supplierCnpj: "92665611000177",
   batchNumber: "L1",
   quantity: 100,
   expiryDate: "2027-05-10",
@@ -118,5 +123,65 @@ describe("registerStock", () => {
       registerStock(t.db, input({ name: "Produto novo", positionId: blocked }), t.userId),
     ).rejects.toMatchObject({ field: "positionId" });
     expect(await t.db.$count(schema.medications)).toBe(before);
+  });
+
+  it("junta na mesma nota os vários medicamentos de uma remessa", async () => {
+    const nota = { invoiceNumber: "777001", invoiceSeries: "2" };
+    await registerStock(t.db, input({ batchNumber: "NF1", ...nota }), t.userId);
+    await registerStock(
+      t.db,
+      input({ batchNumber: "NF2", name: "Outro produto", ...nota }),
+      t.userId,
+    );
+
+    const notas = await t.db
+      .select()
+      .from(schema.invoices)
+      .where(eq(schema.invoices.number, "777001"));
+    expect(notas).toHaveLength(1);
+
+    const lotes = await t.db
+      .select({ invoiceId: schema.batches.invoiceId, numero: schema.batches.batchNumber })
+      .from(schema.batches);
+    const daNota = lotes.filter((l) => l.invoiceId === notas[0].id).map((l) => l.numero);
+    expect(daNota.sort()).toEqual(["NF1", "NF2"]);
+  });
+
+  it("mesmo número de nota de fornecedores diferentes são notas diferentes", async () => {
+    const nota = { invoiceNumber: "555000", invoiceSeries: "1" };
+    await registerStock(t.db, input({ batchNumber: "NF3", ...nota }), t.userId);
+    await registerStock(
+      t.db,
+      input({
+        batchNumber: "NF4",
+        ...nota,
+        supplierCnpj: "11444777000161",
+        supplierName: "Outra Distribuidora",
+      }),
+      t.userId,
+    );
+
+    const notas = await t.db
+      .select()
+      .from(schema.invoices)
+      .where(eq(schema.invoices.number, "555000"));
+    expect(notas).toHaveLength(2);
+  });
+
+  it("guarda de quem veio a remessa e reaproveita o fornecedor pelo CNPJ", async () => {
+    const origem = { supplierCnpj: "11222333000181", supplierName: "Pharma Distribuidora" };
+    await registerStock(t.db, input({ batchNumber: "LF1", ...origem }), t.userId);
+    await registerStock(t.db, input({ batchNumber: "LF2", ...origem }), t.userId);
+
+    const fornecedores = await t.db
+      .select()
+      .from(schema.suppliers)
+      .where(eq(schema.suppliers.cnpj, "11222333000181"));
+    expect(fornecedores).toHaveLength(1);
+
+    const lote = await t.db.query.batches.findFirst({
+      where: eq(schema.batches.batchNumber, "LF2"),
+    });
+    expect(lote?.supplierId).toBe(fornecedores[0].id);
   });
 });

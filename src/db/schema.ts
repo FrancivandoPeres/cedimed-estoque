@@ -212,6 +212,58 @@ export const medications = pgTable(
   ],
 );
 
+/**
+ * Fornecedor: de quem a remessa veio. Fica em cadastro próprio, e não como
+ * texto no lote, porque são sempre os mesmos distribuidores — digitado a cada
+ * entrada, o mesmo fornecedor viraria várias empresas escritas de jeitos
+ * diferentes, e o CNPJ perderia o valor de identificar alguém.
+ */
+export const suppliers = pgTable(
+  "suppliers",
+  {
+    id: id(),
+    /** Só os catorze dígitos; a máscara é da tela (ver modules/suppliers/cnpj.ts). */
+    cnpj: text("cnpj").notNull().unique(),
+    name: text("name").notNull(),
+    /** Chave de comparação (sem acento/caixa/espaços extras), como em medications. */
+    searchName: text("search_name"),
+    active: boolean("active").notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [
+    index("suppliers_name_idx").on(t.name),
+    index("suppliers_search_name_idx").on(t.searchName),
+  ],
+);
+
+/**
+ * Nota fiscal de entrada. Uma nota traz vários medicamentos, então ela é um
+ * registro próprio: o segundo item da mesma remessa encontra a nota que já
+ * existe em vez de criar uma repetida. É isso que permite perguntar depois
+ * "o que veio na nota 128449?" — e é onde o XML da NF-e vai se pendurar,
+ * quando o financeiro entrar.
+ *
+ * Identidade: número + série dentro do mesmo fornecedor. Duas distribuidoras
+ * emitem notas com o mesmo número sem nenhum conflito entre elas.
+ */
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: id(),
+    supplierId: text("supplier_id")
+      .notNull()
+      .references(() => suppliers.id, { onDelete: "restrict" }),
+    /** Só dígitos, sem zero à esquerda (ver RegisterStockSchema). */
+    number: text("number").notNull(),
+    series: text("series").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("invoices_supplier_number_series_uq").on(t.supplierId, t.number, t.series),
+    index("invoices_supplier_idx").on(t.supplierId),
+  ],
+);
+
 export const batches = pgTable(
   "batches",
   {
@@ -222,11 +274,21 @@ export const batches = pgTable(
     batchNumber: text("batch_number").notNull(),
     /** Data ISO (AAAA-MM-DD), sem fuso horário. */
     expiryDate: text("expiry_date").notNull(),
+    /**
+     * De quem esta remessa veio. Aceita nulo no banco por causa dos lotes
+     * cadastrados antes de o fornecedor existir; para entrada nova, o
+     * formulário exige (ver RegisterStockSchema).
+     */
+    supplierId: text("supplier_id").references(() => suppliers.id, { onDelete: "restrict" }),
+    /** Em qual nota esta remessa chegou. Nulo nos lotes anteriores à nota fiscal. */
+    invoiceId: text("invoice_id").references(() => invoices.id, { onDelete: "restrict" }),
     ...timestamps,
   },
   (t) => [
     uniqueIndex("batches_medication_number_uq").on(t.medicationId, t.batchNumber),
     index("batches_expiry_idx").on(t.expiryDate),
+    index("batches_supplier_idx").on(t.supplierId),
+    index("batches_invoice_idx").on(t.invoiceId),
   ],
 );
 

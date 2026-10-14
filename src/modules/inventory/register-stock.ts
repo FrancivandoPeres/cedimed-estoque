@@ -1,6 +1,15 @@
 import { and, asc, eq, like } from "drizzle-orm";
 import type { db as Database } from "@/db/client";
-import { batches, medications, positions, stockItems, stockMovements } from "@/db/schema";
+import {
+  batches,
+  invoices,
+  medications,
+  positions,
+  stockItems,
+  stockMovements,
+  suppliers,
+} from "@/db/schema";
+import { cleanSupplierName, supplierSearchName } from "@/modules/suppliers/name";
 import { formatIsoDate } from "@/lib/format";
 import { INVENTORY_RULES } from "@/config/inventory";
 import { cleanMedicationName, medicationSearchName, nextMedicationCode } from "./medication-name";
@@ -52,6 +61,8 @@ export async function registerStock(
     }
 
     const medication = await resolveMedication(tx, input);
+    const supplier = await resolveSupplier(tx, input);
+    const invoice = await resolveInvoice(tx, input, supplier.id);
 
     let batch = await tx.query.batches.findFirst({
       where: and(
@@ -72,8 +83,19 @@ export async function registerStock(
           medicationId: medication.id,
           batchNumber: input.batchNumber,
           expiryDate: input.expiryDate,
+          supplierId: supplier.id,
+          invoiceId: invoice.id,
         })
         .returning();
+    } else if (!batch.supplierId || !batch.invoiceId) {
+      // Lote cadastrado antes da origem existir: a entrada de agora diz de onde veio.
+      await tx
+        .update(batches)
+        .set({
+          supplierId: batch.supplierId ?? supplier.id,
+          invoiceId: batch.invoiceId ?? invoice.id,
+        })
+        .where(eq(batches.id, batch.id));
     }
 
     const existing = await tx.query.stockItems.findFirst({
@@ -124,6 +146,61 @@ export async function registerStock(
 }
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/**
+ * Fornecedor da remessa. O CNPJ é a identidade: encontra o cadastro existente
+ * ou cria um novo. O nome do cadastro não é sobrescrito — quem já está no
+ * sistema continua com a grafia registrada, e uma digitação diferente na
+ * entrada de hoje não renomeia a empresa para trás no histórico.
+ */
+async function resolveSupplier(tx: Tx, input: RegisterStockInput) {
+  const existing = await tx.query.suppliers.findFirst({
+    where: eq(suppliers.cnpj, input.supplierCnpj),
+  });
+  if (existing) {
+    if (!existing.active) {
+      await tx.update(suppliers).set({ active: true }).where(eq(suppliers.id, existing.id));
+    }
+    return existing;
+  }
+
+  const [created] = await tx
+    .insert(suppliers)
+    .values({
+      cnpj: input.supplierCnpj,
+      name: cleanSupplierName(input.supplierName),
+      searchName: supplierSearchName(input.supplierName),
+    })
+    .returning();
+  return created;
+}
+
+/**
+ * Nota fiscal da remessa. Uma nota traz vários medicamentos: o segundo item
+ * encontra a nota que já existe em vez de criar uma repetida. A identidade é
+ * número + série dentro do fornecedor — duas distribuidoras emitem notas com o
+ * mesmo número sem conflito.
+ */
+async function resolveInvoice(tx: Tx, input: RegisterStockInput, supplierId: string) {
+  const existing = await tx.query.invoices.findFirst({
+    where: and(
+      eq(invoices.supplierId, supplierId),
+      eq(invoices.number, input.invoiceNumber),
+      eq(invoices.series, input.invoiceSeries),
+    ),
+  });
+  if (existing) return existing;
+
+  const [created] = await tx
+    .insert(invoices)
+    .values({
+      supplierId,
+      number: input.invoiceNumber,
+      series: input.invoiceSeries,
+    })
+    .returning();
+  return created;
+}
 
 /**
  * Produto do cadastro, sem nunca duplicar:

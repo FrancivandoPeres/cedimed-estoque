@@ -131,6 +131,11 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                       <div>
                         <dt className="text-xs text-steel">Lote</dt>
                         <dd className="font-semibold">{row.batchNumber}</dd>
+                        {row.type === "ENTRY" && row.supplierName && (
+                          <dd className="mt-0.5 truncate text-xs font-normal text-steel">
+                            {row.supplierName}
+                          </dd>
+                        )}
                       </div>
                       <div>
                         <dt className="text-xs text-steel">Saldo</dt>
@@ -207,7 +212,13 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                         {row.type === "ENTRY" ? "+" : row.type === "EXIT" ? "−" : ""}
                         {formatNumber(row.quantity)}
                       </td>
-                      <td className="tabular px-4 py-3">{row.batchNumber}</td>
+                      {/* Só na entrada: numa transferência, de onde o lote veio é ruído. */}
+                      <td className="tabular px-4 py-3">
+                        {row.batchNumber}
+                        {row.type === "ENTRY" && row.supplierName && (
+                          <span className="mt-0.5 block text-xs text-steel">{row.supplierName}</span>
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         <ExpiryText date={row.expiryDate} state={getExpiryState(row.expiryDate)} inline />
                       </td>

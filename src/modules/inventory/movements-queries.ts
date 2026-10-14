@@ -9,6 +9,7 @@ import {
   positions,
   type StockMovementType,
   stockMovements,
+  suppliers,
   users,
 } from "@/db/schema";
 
@@ -32,6 +33,8 @@ export interface MovementRow {
   medicationCode: string;
   batchNumber: string;
   expiryDate: string;
+  /** De quem o lote veio; nulo nos lotes anteriores ao cadastro de fornecedor. */
+  supplierName: string | null;
   quantity: number;
   quantityBefore: number | null;
   quantityAfter: number | null;
@@ -104,6 +107,7 @@ export async function listMovements(filters: MovementFilters = {}): Promise<Move
       medicationCode: medications.code,
       batchNumber: batches.batchNumber,
       expiryDate: batches.expiryDate,
+      supplierName: suppliers.name,
       quantity: stockMovements.quantity,
       quantityBefore: stockMovements.quantityBefore,
       quantityAfter: stockMovements.quantityAfter,
@@ -114,6 +118,8 @@ export async function listMovements(filters: MovementFilters = {}): Promise<Move
     })
     .from(stockMovements)
     .innerJoin(batches, eq(batches.id, stockMovements.batchId))
+    // À esquerda: movimentação de lote antigo, sem fornecedor, não some do histórico.
+    .leftJoin(suppliers, eq(suppliers.id, batches.supplierId))
     .innerJoin(medications, eq(medications.id, batches.medicationId))
     .innerJoin(users, eq(users.id, stockMovements.userId))
     .leftJoin(fromPosition, eq(fromPosition.id, stockMovements.fromPositionId))

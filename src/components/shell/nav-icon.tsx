@@ -18,6 +18,15 @@ const paths: Record<NavIconName, ReactNode> = {
       <path d="M8 5.5h3M13 11.5h3M8 17.5h5" />
     </>
   ),
+  // Caminhão de entrega: de onde a remessa veio.
+  truck: (
+    <>
+      <path d="M3 7h10v9H3z" />
+      <path d="M13 10h4l3 3v3h-7z" />
+      <circle cx="7" cy="18" r="1.6" />
+      <circle cx="16.5" cy="18" r="1.6" />
+    </>
+  ),
   // Cadeado: lote retido, não pode sair.
   hold: (
     <>

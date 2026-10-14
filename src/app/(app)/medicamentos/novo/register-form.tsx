@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { LocationPicker } from "@/components/inventory/location-picker";
 import { MedicationCombobox } from "@/components/inventory/medication-combobox";
+import { SupplierCombobox } from "@/components/inventory/supplier-combobox";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, inputClasses } from "@/components/ui/field";
 import { formatIsoDate, formatNumber } from "@/lib/format";
@@ -135,6 +136,67 @@ export function RegisterForm({
             é um produto novo e recebe o código <span className="font-semibold text-ink">{nextCode}</span>.
           </p>
         )}
+      </section>
+
+      {/*
+       * A nota e o fornecedor entram entre o produto e o lote: é a ordem em que
+       * a nota fiscal é lida na conferência.
+       *
+       * Os campos da nota são curtos de propósito — número tem poucos dígitos, e
+       * campo largo só convida a olhar o vazio.
+       */}
+      <section aria-label="Nota fiscal" className="flex flex-wrap gap-x-12 gap-y-5">
+        <div className="w-40">
+          <Field
+            label="Número da nota"
+            htmlFor="invoiceNumber"
+            errors={error("invoiceNumber")}
+            hint="Como está impresso na nota."
+          >
+            <input
+              id="invoiceNumber"
+              name="invoiceNumber"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={12}
+              placeholder="128449"
+              defaultValue={value("invoiceNumber")}
+              aria-invalid={Boolean(error("invoiceNumber"))}
+              aria-describedby={error("invoiceNumber") ? "invoiceNumber-erro" : undefined}
+              className={`${inputClasses} tabular`}
+            />
+          </Field>
+        </div>
+        <div className="w-24">
+          <Field
+            label="Série"
+            htmlFor="invoiceSeries"
+            errors={error("invoiceSeries")}
+            hint="Só o número."
+          >
+            <input
+              id="invoiceSeries"
+              name="invoiceSeries"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={4}
+              placeholder="1"
+              defaultValue={value("invoiceSeries")}
+              aria-invalid={Boolean(error("invoiceSeries"))}
+              aria-describedby={error("invoiceSeries") ? "invoiceSeries-erro" : undefined}
+              className={`${inputClasses} tabular`}
+            />
+          </Field>
+        </div>
+      </section>
+
+      <section aria-label="Fornecedor">
+        <SupplierCombobox
+          defaultName={value("supplierName")}
+          defaultCnpj={value("supplierCnpj")}
+          nameError={error("supplierName")?.[0]}
+          cnpjError={error("supplierCnpj")?.[0]}
+        />
       </section>
 
       <section className="grid gap-5 sm:grid-cols-3" aria-label="Lote">

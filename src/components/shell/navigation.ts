@@ -9,6 +9,7 @@ export type NavIcon =
   | "search"
   | "history"
   | "check"
+  | "truck"
   | "users";
 
 export interface NavItem {
@@ -28,6 +29,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Cadastrar medicamento", href: "/medicamentos/novo", icon: "add", permission: "stock:write" },
   { label: "Pesquisar", href: "/pesquisa", icon: "search", permission: "stock:read" },
   { label: "Liberações", href: "/liberacoes", icon: "check", permission: "status:approve" },
+  { label: "Fornecedores", href: "/fornecedores", icon: "truck", permission: "stock:read" },
   { label: "Movimentações", href: "/movimentacoes", icon: "history", permission: "reports:read" },
   { label: "Usuários e acessos", href: "/usuarios", icon: "users", permission: "users:manage" },
 ];

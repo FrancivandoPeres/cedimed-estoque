@@ -16,6 +16,10 @@ afterAll(() => t.cleanup());
 const input = (overrides: Partial<RegisterStockInput> = {}): RegisterStockInput => ({
   name: "Paracetamol 500mg",
   medicationId: undefined,
+  invoiceNumber: "128449",
+  invoiceSeries: "1",
+  supplierName: "Dimed S/A Distribuidora",
+  supplierCnpj: "92665611000177",
   batchNumber: "12",
   quantity: 200,
   expiryDate: "2027-02-28",
