@@ -10,7 +10,18 @@ export function formatIsoDate(iso: string) {
   return `${d}/${m}/${y}`;
 }
 
-const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
+/**
+ * Fuso do galpão, fixo. As páginas são montadas no servidor, e o servidor da
+ * Vercel roda em UTC: sem isto, uma entrada das 20h14 aparece como 23h14 para
+ * quem está conferindo a remessa — e perto da meia-noite muda até o dia.
+ */
+const TIMEZONE = "America/Sao_Paulo";
+
+const dateTime = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "short",
+  timeStyle: "short",
+  timeZone: TIMEZONE,
+});
 
 /** Dia e hora lado a lado (14/10/2026, 20:58) — quando "quando" é a pergunta. */
 export function formatDateTime(date: Date) {
@@ -18,7 +29,7 @@ export function formatDateTime(date: Date) {
 }
 
 export function formatLongToday(now: Date = new Date()) {
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "full" }).format(now);
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "full", timeZone: TIMEZONE }).format(now);
 }
 
 export function plural(count: number, singular: string, pluralForm: string) {
