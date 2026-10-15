@@ -3,15 +3,16 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { db } from "@/db/client";
-import { formatNumber } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/dal";
 import { formatCnpj } from "@/modules/suppliers/cnpj";
 import { getSupplierTotals, listSuppliers } from "@/modules/suppliers/queries";
 
 export const metadata: Metadata = { title: "Fornecedores" };
 
+/** Dia e hora juntos: saber que entrou hoje às 20h58 é diferente de saber que entrou hoje. */
 function formatDate(date: Date | null) {
-  return date ? date.toLocaleDateString("pt-BR") : "—";
+  return date ? formatDateTime(date) : "—";
 }
 
 export default async function SuppliersPage() {

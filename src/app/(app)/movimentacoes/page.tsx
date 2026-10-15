@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { STOCK_MOVEMENT_TYPES, type StockMovementType } from "@/db/schema";
 import { cn } from "@/lib/cn";
-import { formatIsoDate, formatNumber, plural } from "@/lib/format";
+import { formatDateTime, formatIsoDate, formatNumber, plural } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/dal";
 import { getExpiryState } from "@/modules/inventory/expiry";
 import { MOVEMENT_TYPE_CLASSES, MOVEMENT_TYPE_LABELS } from "@/modules/inventory/movement-labels";
@@ -19,8 +19,6 @@ import { mapUrl } from "@/modules/warehouse/map-url";
 import { MovementFiltersForm } from "./filters-form";
 
 export const metadata: Metadata = { title: "Movimentações de estoque" };
-
-const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 function readFilters(params: Record<string, string | string[] | undefined>): MovementFilters {
   const one = (key: string) => {
@@ -107,7 +105,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                       <div className="min-w-0">
                         <p className="font-semibold text-ink">{row.medicationName}</p>
                         <p className="tabular text-xs text-steel">
-                          {row.medicationCode} · {dateTime.format(row.createdAt)}
+                          {row.medicationCode} · {formatDateTime(row.createdAt)}
                         </p>
                       </div>
                       <span
@@ -191,7 +189,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                   return (
                     <tr key={row.id} className="align-top hover:bg-floor/60">
                       <td className="tabular whitespace-nowrap px-5 py-3">
-                        {dateTime.format(row.createdAt)}
+                        {formatDateTime(row.createdAt)}
                       </td>
                       <td className="px-4 py-3">
                         <p className="font-semibold text-ink">{row.medicationName}</p>

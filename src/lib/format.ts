@@ -10,6 +10,13 @@ export function formatIsoDate(iso: string) {
   return `${d}/${m}/${y}`;
 }
 
+const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+/** Dia e hora lado a lado (14/10/2026, 20:58) — quando "quando" é a pergunta. */
+export function formatDateTime(date: Date) {
+  return dateTime.format(date);
+}
+
 export function formatLongToday(now: Date = new Date()) {
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "full" }).format(now);
 }

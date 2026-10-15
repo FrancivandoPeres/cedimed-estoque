@@ -5,7 +5,7 @@ import { ExpiryText } from "@/components/inventory/stock-badges";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { db } from "@/db/client";
-import { formatNumber } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/dal";
 import { getExpiryState } from "@/modules/inventory/expiry";
 import { formatCnpj } from "@/modules/suppliers/cnpj";
@@ -33,8 +33,7 @@ export default async function SupplierPage({ params }: PageProps<"/fornecedores/
         title={supplier.name}
         description={
           <span className="tabular">
-            CNPJ {formatCnpj(supplier.cnpj)} · cadastrado em{" "}
-            {supplier.createdAt.toLocaleDateString("pt-BR")}
+            CNPJ {formatCnpj(supplier.cnpj)} · cadastrado em {formatDateTime(supplier.createdAt)}
           </span>
         }
       />
@@ -66,7 +65,7 @@ export default async function SupplierPage({ params }: PageProps<"/fornecedores/
                 </h2>
                 <p className="text-xs text-steel">
                   {invoice.number
-                    ? `Entrada em ${invoice.entryAt.toLocaleDateString("pt-BR")} · ${invoice.items.length} ${invoice.items.length === 1 ? "medicamento" : "medicamentos"}`
+                    ? `Entrada em ${formatDateTime(invoice.entryAt)} · ${invoice.items.length} ${invoice.items.length === 1 ? "medicamento" : "medicamentos"}`
                     : "Lotes cadastrados antes de a nota fiscal ser exigida"}
                 </p>
               </header>
