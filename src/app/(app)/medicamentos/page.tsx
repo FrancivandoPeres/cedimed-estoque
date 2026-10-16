@@ -91,7 +91,7 @@ export default async function MedicationsPage({ searchParams }: PageProps<"/medi
                   <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
                     <StockStatusBadge status={line.status} />
                     <span className="ml-auto flex items-center gap-5">
-                      {canWithdraw && (
+                      {canWithdraw && line.status === "AVAILABLE" && (
                         <WithdrawStockButton
                           medicationId={line.medicationId}
                           medicationName={line.medicationName}
@@ -156,7 +156,7 @@ export default async function MedicationsPage({ searchParams }: PageProps<"/medi
                         >
                           Ver no mapa
                         </Link>
-                        {canWithdraw && (
+                        {canWithdraw && line.status === "AVAILABLE" && (
                           <WithdrawStockButton
                             medicationId={line.medicationId}
                             medicationName={line.medicationName}

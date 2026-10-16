@@ -197,7 +197,7 @@ export function PositionPanel({
                           </span>
                         )}
                         <span className="ml-auto flex items-center gap-5 text-sm">
-                          {canWithdraw && (
+                          {canWithdraw && lot.status === "AVAILABLE" && (
                             <WithdrawStockButton
                               medicationId={lot.medicationId}
                               medicationName={lot.medicationName}
@@ -299,7 +299,7 @@ export function PositionPanel({
                     <td className="max-w-56 px-4 py-2.5 text-ink-soft">{lot.notes ?? "—"}</td>
                     <td className="px-6 py-2.5">
                       <div className="flex justify-end gap-4">
-                        {canWithdraw && (
+                        {canWithdraw && lot.status === "AVAILABLE" && (
                           <WithdrawStockButton
                             medicationId={lot.medicationId}
                             medicationName={lot.medicationName}
