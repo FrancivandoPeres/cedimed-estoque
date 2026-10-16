@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MapLegend } from "@/components/map/map-legend";
 import { WarehouseOverview } from "@/components/map/warehouse-overview";
 import { NavIcon } from "@/components/shell/nav-icon";
+import { WelcomeOverlay } from "@/components/shell/welcome-overlay";
 import { NAV_ITEMS } from "@/components/shell/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -20,10 +21,12 @@ export const metadata: Metadata = { title: "Painel" };
 
 const SHORTCUT_HREFS = ["/mapa", "/medicamentos/novo", "/medicamentos", "/pesquisa"];
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const user = await requirePermission("stock:read");
   // Um instante só, para a saudação, a frase e a data não discordarem entre si.
   const agora = new Date();
+  // Só quem acabou de entrar é recebido; quem volta do mapa, não.
+  const recemChegado = "entrou" in (await searchParams);
   const [summary, map] = await Promise.all([getDashboardSummary(), getWarehouseMap()]);
   const shortcuts = SHORTCUT_HREFS.map((href) => NAV_ITEMS.find((i) => i.href === href)!).filter(
     (item) => can(user, item.permission),
@@ -36,21 +39,18 @@ export default async function DashboardPage() {
 
   return (
     <>
-      {/*
-       * A saudação ocupa o lugar do título "Painel": o menu ao lado já diz
-       * onde a pessoa está, e quem chega merece ser recebido por nome. A frase
-       * muda a cada dia e é diferente para cada pessoa.
-       */}
+      {recemChegado && (
+        <WelcomeOverlay
+          greeting={greetingFor(agora)}
+          name={user.name}
+          phrase={phraseFor(user.id, agora)}
+          today={formatLongToday(agora)}
+        />
+      )}
+
       <PageHeader
-        title={`${greetingFor(agora)}, ${user.name}`}
-        description={
-          <>
-            <span className="block text-ink-soft">{phraseFor(user.id, agora)}</span>
-            <span className="mt-1 block text-sm first-letter:uppercase">
-              {formatLongToday(agora)}
-            </span>
-          </>
-        }
+        title="Painel"
+        description={<span className="first-letter:uppercase">{formatLongToday(agora)}</span>}
         actions={<ButtonLink href="/mapa">Abrir mapa do estoque</ButtonLink>}
       />
 

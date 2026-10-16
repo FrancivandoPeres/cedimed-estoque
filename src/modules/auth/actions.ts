@@ -60,7 +60,8 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
   // Carimbo do último acesso: quem gerencia acessos precisa ver quem ainda usa o sistema.
   await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
   await createSession({ userId: user.id, role: user.role });
-  redirect("/");
+  // O aviso no endereço faz o painel receber a pessoa; some no primeiro clique.
+  redirect("/?entrou=1");
 }
 
 function blockMessage(minutes: number) {
