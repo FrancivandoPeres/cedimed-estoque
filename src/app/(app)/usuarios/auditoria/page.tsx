@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";
-import { plural } from "@/lib/format";
+import { formatDateTime, plural } from "@/lib/format";
 import {
   AUDIT_ACTION_LABELS,
   AUDIT_ACTION_TONES,
@@ -15,8 +15,6 @@ import { requirePermission } from "@/modules/auth/dal";
 import { ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
 
 export const metadata: Metadata = { title: "Auditoria de acessos" };
-
-const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 export default async function AccessAuditPage({ searchParams }: PageProps<"/usuarios/auditoria">) {
   await requirePermission("users:manage");
@@ -99,7 +97,7 @@ export default async function AccessAuditPage({ searchParams }: PageProps<"/usua
                       </span>
                     )}
                     <span className="tabular text-xs text-steel">
-                      {dateTime.format(entry.createdAt)}
+                      {formatDateTime(entry.createdAt)}
                     </span>
                   </div>
 

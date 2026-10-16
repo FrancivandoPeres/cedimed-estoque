@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, formatIsoDate, formatNumber, plural } from "./format";
+import { formatDate, formatDateTime, formatIsoDate, formatNumber, plural } from "./format";
 
 describe("formatDateTime", () => {
   /**
@@ -19,6 +19,14 @@ describe("formatDateTime", () => {
     expect(formatDateTime(new Date("2026-10-15T03:30:00Z"))).toBe("15/10/2026, 00:30");
     // 15/10 01:00 UTC ainda é 14/10 22:00 no galpão.
     expect(formatDateTime(new Date("2026-10-15T01:00:00Z"))).toBe("14/10/2026, 22:00");
+  });
+});
+
+describe("formatDate", () => {
+  it("usa o fuso do galpão também quando mostra só o dia", () => {
+    // 15/10 01:00 UTC ainda é dia 14 em Brasília.
+    expect(formatDate(new Date("2026-10-15T01:00:00Z"))).toBe("14/10/2026");
+    expect(formatDate(new Date("2026-10-15T03:30:00Z"))).toBe("15/10/2026");
   });
 });
 

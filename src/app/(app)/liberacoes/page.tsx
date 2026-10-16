@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
-import { formatNumber, plural } from "@/lib/format";
+import { formatDateTime, formatNumber, plural } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/dal";
 import { getExpiryState } from "@/modules/inventory/expiry";
 import {
@@ -14,8 +14,6 @@ import { mapUrl } from "@/modules/warehouse/map-url";
 import { DecideReleaseForm } from "./decide-form";
 
 export const metadata: Metadata = { title: "Liberações" };
-
-const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 export default async function ReleasesPage() {
   await requirePermission("status:approve");
@@ -73,7 +71,7 @@ export default async function ReleasesPage() {
                   </div>
                   <p className="tabular shrink-0 text-right text-xs text-steel">
                     Pedido por <span className="font-semibold text-ink">{request.requestedBy}</span>
-                    <span className="block">{dateTime.format(request.createdAt)}</span>
+                    <span className="block">{formatDateTime(request.createdAt)}</span>
                   </p>
                 </div>
 
@@ -118,12 +116,12 @@ export default async function ReleasesPage() {
                   {/* Quem pediu e quem decidiu, lado a lado: a rastreabilidade completa. */}
                   <p>
                     Pedido por <span className="font-semibold text-ink">{request.requestedBy}</span>,{" "}
-                    {dateTime.format(request.createdAt)}
+                    {formatDateTime(request.createdAt)}
                   </p>
                   <p>
                     {request.status === "APPROVED" ? "Aprovado" : "Recusado"} por{" "}
                     <span className="font-semibold text-ink">{request.decidedBy ?? "—"}</span>
-                    {request.decidedAt ? `, ${dateTime.format(request.decidedAt)}` : ""}
+                    {request.decidedAt ? `, ${formatDateTime(request.decidedAt)}` : ""}
                   </p>
                 </div>
               </li>

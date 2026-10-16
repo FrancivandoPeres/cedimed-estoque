@@ -4,7 +4,7 @@ import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badge
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";
-import { formatNumber, plural } from "@/lib/format";
+import { formatDateTime, formatNumber, plural } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/dal";
 import { getExpiryState } from "@/modules/inventory/expiry";
 import { getHeldStockTotals, listHeldStock } from "@/modules/inventory/held-queries";
@@ -12,8 +12,6 @@ import { STOCK_STATUS_DESCRIPTIONS } from "@/modules/inventory/labels";
 import { mapUrl } from "@/modules/warehouse/map-url";
 
 export const metadata: Metadata = { title: "Lotes retidos" };
-
-const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 export default async function HeldStockPage() {
   await requirePermission("stock:read");
@@ -112,7 +110,7 @@ export default async function HeldStockPage() {
                   {item.pendingRequestBy ? (
                     <span className="font-semibold text-attention-ink">
                       Liberação pedida por {item.pendingRequestBy}
-                      {item.pendingRequestAt ? `, ${dateTime.format(item.pendingRequestAt)}` : ""} —
+                      {item.pendingRequestAt ? `, ${formatDateTime(item.pendingRequestAt)}` : ""} —
                       aguardando aprovação
                     </span>
                   ) : (

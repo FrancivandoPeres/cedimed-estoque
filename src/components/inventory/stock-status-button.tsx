@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/field";
 import type { StockItemStatus } from "@/db/schema";
 import { cn } from "@/lib/cn";
+import { formatDateTime } from "@/lib/format";
 import {
   changeStockStatusAction,
   requestReleaseAction,
@@ -26,8 +27,6 @@ interface Props {
   pendingRequest: { requestedBy: string; createdAt: Date } | null;
   className?: string;
 }
-
-const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 /** Mudar a situação do lote: reter, liberar ou pedir liberação — sempre com motivo. */
 export function StockStatusButton({ className, ...props }: Props) {
@@ -128,7 +127,7 @@ function StatusForm({
         <div className="mt-4 rounded-[var(--radius-panel)] border border-line bg-floor px-4 py-3 text-sm">
           <p className="font-semibold text-ink">Já existe um pedido aguardando aprovação</p>
           <p className="mt-1 text-steel">
-            Pedido por {pendingRequest.requestedBy} em {dateTime.format(pendingRequest.createdAt)}.
+            Pedido por {pendingRequest.requestedBy} em {formatDateTime(pendingRequest.createdAt)}.
             {canApprove
               ? " Você pode aprovar na tela de Liberações."
               : " Assim que um supervisor aprovar, o lote fica disponível."}

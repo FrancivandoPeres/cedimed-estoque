@@ -28,6 +28,13 @@ export function formatDateTime(date: Date) {
   return dateTime.format(date);
 }
 
+const dateOnly = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: TIMEZONE });
+
+/** Só o dia (14/10/2026), no fuso do galpão. */
+export function formatDate(date: Date) {
+  return dateOnly.format(date);
+}
+
 export function formatLongToday(now: Date = new Date()) {
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "full", timeZone: TIMEZONE }).format(now);
 }

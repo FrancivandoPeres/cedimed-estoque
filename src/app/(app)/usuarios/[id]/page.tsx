@@ -4,22 +4,14 @@ import { notFound } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";
-import {
-  AUDIT_ACTION_LABELS,
-  AUDIT_ACTION_TONES,
-  describeAuditValue,
-  permissionLabel,
-} from "@/modules/access/labels";
-import { getManagedUser, listAccessAudit } from "@/modules/access/queries";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { getManagedUser } from "@/modules/access/queries";
 import { assignableRoles, canManageUser, grantablePermissions } from "@/modules/access/rules";
 import { requirePermission } from "@/modules/auth/dal";
 import { ROLE_LABELS, ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
 import { AccessForm } from "./access-form";
 
 export const metadata: Metadata = { title: "Gestão de acesso" };
-
-const dateOnly = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
-const dateTime = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 export default async function UserAccessPage({ params }: PageProps<"/usuarios/[id]">) {
   const actor = await requirePermission("users:manage");
@@ -34,7 +26,6 @@ export default async function UserAccessPage({ params }: PageProps<"/usuarios/[i
    * recusa só apareceria na hora de salvar, tarde demais.
    */
   const editable = canManageUser(actor, target);
-  const history = await listAccessAudit({ targetUserId: target.id, limit: 20 });
 
   /** Por que esta tela abriu só para leitura. */
   const blocked =
@@ -112,8 +103,8 @@ export default async function UserAccessPage({ params }: PageProps<"/usuarios/[i
             permissions: target.permissions,
           }}
           identity={{
-            createdAt: dateOnly.format(target.createdAt),
-            lastLogin: target.lastLoginAt ? dateTime.format(target.lastLoginAt) : "nunca entrou",
+            createdAt: formatDate(target.createdAt),
+            lastLogin: target.lastLoginAt ? formatDateTime(target.lastLoginAt) : "nunca entrou",
             overrideCount: target.overrideCount,
           }}
           assignableRoles={assignableRoles(actor)}
@@ -127,58 +118,6 @@ export default async function UserAccessPage({ params }: PageProps<"/usuarios/[i
           </div>
         </Panel>
       )}
-
-      <Panel
-        title="Histórico deste acesso"
-        className="mt-6"
-        action={
-          <Link
-            href={`/usuarios/auditoria?usuario=${target.id}`}
-            className="text-sm font-semibold text-ink underline-offset-4 hover:underline"
-          >
-            Ver tudo
-          </Link>
-        }
-      >
-        {history.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-steel">
-            Nenhuma alteração de acesso registrada para esta pessoa.
-          </p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {history.map((entry) => (
-              <li key={entry.id} className="px-5 py-3">
-                <p className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-xs font-semibold",
-                      AUDIT_ACTION_TONES[entry.action],
-                    )}
-                  >
-                    {AUDIT_ACTION_LABELS[entry.action]}
-                  </span>
-                  {entry.permission && (
-                    <span className="rounded bg-floor-deep px-1.5 py-0.5 text-xs text-ink-soft">
-                      {permissionLabel(entry.permission)}
-                    </span>
-                  )}
-                  <span className="tabular text-xs text-steel">
-                    {dateTime.format(entry.createdAt)} · por {entry.actorName}
-                  </span>
-                </p>
-                <p className="mt-0.5 text-sm text-steel">
-                  {entry.previousValue && (
-                    <span className="tabular">
-                      {describeAuditValue(entry.previousValue)} → {describeAuditValue(entry.newValue)} ·{" "}
-                    </span>
-                  )}
-                  {entry.reason}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
     </>
   );
 }
