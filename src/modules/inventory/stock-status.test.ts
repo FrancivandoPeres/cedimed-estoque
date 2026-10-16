@@ -109,9 +109,18 @@ describe("pedido de liberação", () => {
 
     expect(result.approved).toBe(false);
     expect(await statusOf()).toBe("QUARANTINE");
-    expect(await statusMovements()).toHaveLength(0);
     const [request] = await t.db.select().from(schema.releaseRequests);
     expect(request).toMatchObject({ status: "REJECTED", decisionNote: "Falta o laudo" });
+
+    /**
+     * A recusa também vira movimentação. Antes não virava, e isso só não doía
+     * porque a tela de liberações guardava a lista das decididas. Sem esse
+     * registro, uma recusa não apareceria em lugar nenhum do histórico.
+     */
+    const movimentacoes = await statusMovements();
+    expect(movimentacoes).toHaveLength(1);
+    expect(movimentacoes[0].reason).toContain("recusada");
+    expect(movimentacoes[0].reason).toContain("Falta o laudo");
   });
 
   it("não aceita dois pedidos para o mesmo lote nem decidir duas vezes", async () => {

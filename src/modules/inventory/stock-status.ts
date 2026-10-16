@@ -234,6 +234,23 @@ export async function decideRelease(
         ? `${request.note} | Aprovado: ${input.note}`
         : `${request.note} | Aprovado`;
       await recordStatusMovement(tx, item, item.status, "AVAILABLE", reason, userId);
+    } else {
+      /**
+       * A recusa também entra no histórico, mesmo sem o lote mudar de
+       * situação. Sem isto, um pedido negado não apareceria em lugar nenhum
+       * das movimentações — e negar uma liberação é decisão que precisa de
+       * dono e de data tanto quanto aprovar.
+       */
+      await tx.insert(stockMovements).values({
+        type: "STATUS",
+        batchId: item.batchId,
+        fromPositionId: item.positionId,
+        quantity: item.quantity,
+        reason: `Liberação recusada — lote segue ${STOCK_STATUS_LABELS[item.status].toLowerCase()}: ${
+          input.note ? `${request.note} | Recusado: ${input.note}` : `${request.note} | Recusado`
+        }`,
+        userId,
+      });
     }
 
     return {
