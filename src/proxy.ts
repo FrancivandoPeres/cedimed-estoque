@@ -34,7 +34,7 @@ export async function proxy(request: NextRequest) {
   headers.set("Content-Security-Policy", csp);
 
   const response =
-    !session && !isLogin
+    !session && !isLogin && !aberta
       ? NextResponse.redirect(new URL("/login", request.nextUrl))
       : NextResponse.next({ request: { headers } });
 
