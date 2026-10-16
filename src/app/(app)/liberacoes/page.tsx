@@ -61,7 +61,19 @@ export default async function ReleasesPage() {
                           {request.positionSector}
                         </span>
                       )}
-                      <StockStatusBadge status={request.currentStatus} />
+                      {/*
+                       * De onde vai para onde: quem decide precisa ver o efeito
+                       * de aprovar, não só a situação de agora. A janela de
+                       * mudar situação já mostra assim; aqui faltava.
+                       */}
+                      <span className="inline-flex items-center gap-1.5">
+                        <StockStatusBadge status={request.currentStatus} />
+                        <span aria-hidden="true" className="text-steel">
+                          →
+                        </span>
+                        <span className="sr-only">passa a</span>
+                        <StockStatusBadge status="AVAILABLE" />
+                      </span>
                       <ExpiryText
                         date={request.expiryDate}
                         state={getExpiryState(request.expiryDate)}
