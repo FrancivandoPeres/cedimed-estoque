@@ -30,7 +30,8 @@ export function AppNav({
 
   return (
     <nav aria-label="Principal" className="min-w-0">
-      <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-col lg:overflow-visible">
+      {/* Vertical também no celular: lá a lista vive dentro do menu que abre. */}
+      <ul className="flex flex-col gap-1">
         {items.map((item) => {
           if (item.availableInPhase) {
             return (
@@ -64,7 +65,7 @@ export function AppNav({
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-3 bottom-0 h-0.5 bg-signal lg:inset-x-auto lg:inset-y-2 lg:left-0 lg:h-auto lg:w-1"
+                    className="absolute inset-y-2 left-0 w-1 bg-signal"
                   />
                 )}
                 <NavIcon name={item.icon} />

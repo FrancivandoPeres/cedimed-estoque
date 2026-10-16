@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { SearchForm } from "@/components/inventory/search-form";
 import { AppNav } from "@/components/shell/app-nav";
 import { Brand } from "@/components/shell/brand";
+import { MobileMenu } from "@/components/shell/mobile-menu";
 import { NAV_ITEMS } from "@/components/shell/navigation";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { UpdateNotice } from "@/components/shell/update-notice";
@@ -34,18 +35,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </a>
 
       <aside className="bg-rail text-rail-ink lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
-        <div className="flex items-center justify-between gap-4 px-4 py-3 lg:px-5 lg:py-6">
-          <Brand />
-        </div>
-        <div className="hidden px-4 pb-3 lg:block lg:px-3">
-          <SearchForm action="/pesquisa" tone="dark" placeholder="Pesquisar medicamento" />
-        </div>
-        <div className="px-2 pb-2 lg:flex-1 lg:px-3">
+        <MobileMenu brand={<Brand />}>
+          <div className="hidden pb-3 lg:block">
+            <SearchForm action="/pesquisa" tone="dark" placeholder="Pesquisar medicamento" />
+          </div>
           <AppNav
             items={items}
             badges={{ "/liberacoes": pendingReleases, "/lotes-retidos": heldTotals.count }}
           />
-        </div>
+        </MobileMenu>
         <div className="hidden border-t border-rail-ink/10 px-5 py-4 lg:block">
           <ThemeToggle current={theme} />
           <p className="mt-4 truncate text-sm font-semibold">{user.name}</p>

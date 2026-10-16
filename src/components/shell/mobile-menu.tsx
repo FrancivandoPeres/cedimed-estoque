@@ -1,0 +1,75 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { type ReactNode, useState } from "react";
+import { cn } from "@/lib/cn";
+
+/**
+ * No celular o menu abre por botão, abaixo da marca.
+ *
+ * Antes era uma faixa que rolava para o lado: item fora da vista não existe,
+ * e o gesto horizontal briga com a rolagem da página — basta o dedo sair um
+ * pouco do eixo para a tela inteira andar junto.
+ *
+ * No computador nada disso vale: a coluna da esquerda continua sempre aberta.
+ */
+export function MobileMenu({ brand, children }: { brand: ReactNode; children: ReactNode }) {
+  const [aberto, setAberto] = useState(false);
+  const pathname = usePathname();
+
+  /*
+   * Escolheu uma tela: o menu sai da frente sozinho. O ajuste acontece na
+   * própria renderização, não num efeito — assim a lista já sai fechada no
+   * primeiro desenho da tela nova, sem piscar aberta antes.
+   */
+  const [telaAnterior, setTelaAnterior] = useState(pathname);
+  if (telaAnterior !== pathname) {
+    setTelaAnterior(pathname);
+    setAberto(false);
+  }
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-4 px-4 py-3 lg:px-5 lg:py-6">
+        {brand}
+
+        <button
+          type="button"
+          onClick={() => setAberto((estava) => !estava)}
+          aria-expanded={aberto}
+          aria-controls="menu-principal"
+          className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-panel)] border border-rail-ink/20 bg-rail-ink/5 px-3 text-sm font-semibold text-rail-ink transition-colors hover:bg-rail-ink/10 lg:hidden"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            {aberto ? (
+              <path
+                d="M3.5 3.5l9 9M12.5 3.5l-9 9"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            ) : (
+              <path
+                d="M2 4h12M2 8h12M2 12h12"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            )}
+          </svg>
+          {aberto ? "Fechar" : "Menu"}
+        </button>
+      </div>
+
+      <div
+        id="menu-principal"
+        className={cn(
+          "px-2 pb-2 lg:block lg:flex-1 lg:px-3",
+          aberto ? "block border-t border-rail-ink/10 pt-2" : "hidden",
+        )}
+      >
+        {children}
+      </div>
+    </>
+  );
+}
