@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { loadScriptEnv } from "./load-env";
 
@@ -27,8 +27,18 @@ async function main() {
   const nome =
     escolhido ??
     `${PASTA}/cedimed-${copia.geradoEm.slice(0, 19).replace(/[:T]/g, "-")}.json`;
-  mkdirSync(resolve(nome, ".."), { recursive: true });
-  writeFileSync(nome, JSON.stringify(copia, null, 2));
+  /*
+   * Só o dono lê. A cópia carrega e-mails e senhas em hash: num servidor
+   * compartilhado, permissão padrão deixa o arquivo legível para qualquer
+   * conta da máquina. O `chmod` depois da escrita cobre o arquivo que já
+   * existia, onde o modo da criação não se aplica.
+   *
+   * No Windows o Node ignora quase tudo disso — quem manda são as permissões
+   * da pasta. Vale para quando a rotina rodar agendada, em Linux.
+   */
+  mkdirSync(resolve(nome, ".."), { recursive: true, mode: 0o700 });
+  writeFileSync(nome, JSON.stringify(copia, null, 2), { mode: 0o600 });
+  chmodSync(nome, 0o600);
 
   let total = 0;
   for (const [tabela, linhas] of Object.entries(copia.tabelas)) {
