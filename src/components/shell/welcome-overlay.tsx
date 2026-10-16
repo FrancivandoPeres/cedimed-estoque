@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Button } from "@/components/ui/button";
 
 /**
  * A recepção de quem acabou de entrar, no meio da tela.
@@ -67,14 +68,11 @@ export function WelcomeOverlay({
         {/* Faixa de demarcação de piso: o único amarelo do sistema. */}
         <div className="floor-marking mt-6 h-1.5" aria-hidden="true" />
 
-        <button
-          type="button"
-          onClick={entrar}
-          autoFocus
-          className="mt-6 h-12 w-full rounded-[var(--radius-panel)] bg-ink text-sm font-semibold text-on-ink"
-        >
+        {/* O botão do sistema, não um à mão: vem com a troca de cor ao passar o
+            mouse e a transição, iguais às dos outros botões principais. */}
+        <Button type="button" size="lg" onClick={entrar} autoFocus className="mt-6 w-full">
           Entendido
-        </button>
+        </Button>
       </div>
     </dialog>
   );

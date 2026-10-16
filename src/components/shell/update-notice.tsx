@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { shouldNotifyUpdate } from "@/lib/version";
 
 /** De quanto em quanto tempo pergunta ao servidor. Ninguém precisa saber no mesmo segundo. */
@@ -59,17 +60,13 @@ export function UpdateNotice({ carregada }: { carregada: string | null }) {
       <p className="font-semibold text-ink">Chegou coisa nova no sistema</p>
       <p className="mt-0.5 text-sm text-steel">A T.I. fez um ajuste. Atualize quando puder.</p>
       <div className="mt-3 flex items-center gap-4">
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="h-9 rounded-[var(--radius-panel)] bg-ink px-3.5 text-sm font-semibold text-on-ink"
-        >
+        <Button type="button" onClick={() => window.location.reload()}>
           Atualizar agora
-        </button>
+        </Button>
         <button
           type="button"
           onClick={() => setMudou(false)}
-          className="text-sm text-steel underline-offset-4 hover:text-ink hover:underline"
+          className="text-sm text-steel underline-offset-4 transition-colors hover:text-ink hover:underline"
         >
           Agora não
         </button>
