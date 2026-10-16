@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
+import { cn } from "@/lib/cn";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { formatDateTime, formatNumber, plural } from "@/lib/format";
@@ -109,40 +110,64 @@ export default async function ReleasesPage() {
         <Panel title="Decididos recentemente" className="mt-6">
           <ul className="divide-y divide-line">
             {decided.map((request) => (
-              <li key={request.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-3">
-                <div className="min-w-0">
-                  <p className="font-semibold text-ink">
-                    {request.medicationName}
-                    <span className="tabular ml-2 text-xs font-normal text-steel">
-                      lote {request.batchNumber} em {request.positionCode}
-                    </span>
-                  </p>
-                  <p className="text-xs text-steel">
-                    {request.note}
-                    {request.decisionNote ? ` · Decisão: ${request.decisionNote}` : ""}
-                  </p>
-                </div>
-                <div className="tabular shrink-0 text-right text-xs text-steel">
-                  <p
-                    className={
+              <li
+                key={request.id}
+                className={cn(
+                  // A barra colorida deixa o resultado legível de relance, sem ler.
+                  "border-l-4 px-5 py-4",
+                  request.status === "APPROVED" ? "border-stock" : "border-danger",
+                )}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">{request.medicationName}</p>
+                    <p className="tabular text-xs text-steel">
+                      lote {request.batchNumber} · {request.positionCode}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold",
                       request.status === "APPROVED"
-                        ? "font-semibold text-stock"
-                        : "font-semibold text-danger"
-                    }
+                        ? "bg-stock-soft text-stock"
+                        : "bg-danger-soft text-danger",
+                    )}
                   >
                     {request.status === "APPROVED" ? "Aprovado" : "Recusado"}
-                  </p>
-                  {/* Quem pediu e quem decidiu, lado a lado: a rastreabilidade completa. */}
-                  <p>
-                    Pedido por <span className="font-semibold text-ink">{request.requestedBy}</span>,{" "}
-                    {formatDateTime(request.createdAt)}
-                  </p>
-                  <p>
-                    {request.status === "APPROVED" ? "Aprovado" : "Recusado"} por{" "}
-                    <span className="font-semibold text-ink">{request.decidedBy ?? "—"}</span>
-                    {request.decidedAt ? `, ${formatDateTime(request.decidedAt)}` : ""}
-                  </p>
+                  </span>
                 </div>
+
+                {(request.note || request.decisionNote) && (
+                  <div className="mt-2.5 border-l-2 border-line pl-3 text-sm text-steel">
+                    {request.note && <p>{request.note}</p>}
+                    {request.decisionNote && (
+                      <p className="mt-0.5">
+                        <span className="font-semibold text-ink">Decisão:</span>{" "}
+                        {request.decisionNote}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/*
+                 * Pedido e decisão numa frase só, na ordem em que aconteceram.
+                 * Antes eram duas linhas empilhadas à direita, com o mesmo peso
+                 * do resto — o olho não tinha por onde começar.
+                 */}
+                <p className="tabular mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-steel">
+                  <span>
+                    <span className="font-semibold text-ink">{request.requestedBy}</span> pediu em{" "}
+                    {formatDateTime(request.createdAt)}
+                  </span>
+                  <span aria-hidden="true" className="text-line">
+                    →
+                  </span>
+                  <span>
+                    <span className="font-semibold text-ink">{request.decidedBy ?? "—"}</span>{" "}
+                    {request.status === "APPROVED" ? "aprovou" : "recusou"}
+                    {request.decidedAt ? ` em ${formatDateTime(request.decidedAt)}` : ""}
+                  </span>
+                </p>
               </li>
             ))}
           </ul>
