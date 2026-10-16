@@ -25,7 +25,12 @@ export function UpdateNotice({ carregada }: { carregada: string | null }) {
     async function conferir() {
       if (document.visibilityState !== "visible") return;
       try {
-        const resposta = await fetch("/api/versao", { cache: "no-store" });
+        /*
+         * O instante no endereço força resposta nova. Só `cache: no-store` não
+         * bastou: a borda da Vercel chegou a servir uma cópia da publicação
+         * anterior, e o aviso simplesmente não apareceria.
+         */
+        const resposta = await fetch(`/api/versao?t=${Date.now()}`, { cache: "no-store" });
         if (!resposta.ok) return;
         const { versao } = (await resposta.json()) as { versao: string | null };
         if (!cancelado && shouldNotifyUpdate(carregada, versao)) setMudou(true);
