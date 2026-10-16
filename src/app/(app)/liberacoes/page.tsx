@@ -81,9 +81,16 @@ export default async function ReleasesPage() {
                       />
                     </p>
                   </div>
-                  <p className="tabular shrink-0 text-right text-xs text-steel">
+                  {/*
+                   * No celular isto fica abaixo do lote, e quebrar em duas
+                   * linhas só gasta altura: vai tudo numa linha, separado por
+                   * traço. No computador o bloco volta a ser coluna à direita,
+                   * onde a data embaixo do nome cabe bem.
+                   */}
+                  <p className="tabular shrink-0 text-xs text-steel sm:text-right">
                     Pedido por <span className="font-semibold text-ink">{request.requestedBy}</span>
-                    <span className="block">{formatDateTime(request.createdAt)}</span>
+                    <span className="sm:hidden"> - </span>
+                    <span className="sm:block">{formatDateTime(request.createdAt)}</span>
                   </p>
                 </div>
 
