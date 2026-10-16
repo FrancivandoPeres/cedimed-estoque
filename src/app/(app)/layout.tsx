@@ -4,11 +4,13 @@ import { AppNav } from "@/components/shell/app-nav";
 import { Brand } from "@/components/shell/brand";
 import { NAV_ITEMS } from "@/components/shell/navigation";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
+import { UpdateNotice } from "@/components/shell/update-notice";
 import { logout } from "@/modules/auth/actions";
 import { requireUser } from "@/modules/auth/dal";
 import { can, ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
 import { getHeldStockTotals } from "@/modules/inventory/held-queries";
 import { countPendingReleaseRequests } from "@/modules/inventory/release-queries";
+import { currentVersion } from "@/lib/version";
 import { DEFAULT_THEME, isTheme, THEME_COOKIE } from "@/modules/theme/theme";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
@@ -73,6 +75,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </form>
         </div>
       </main>
+
+      {/* Versão que esta aba carregou; o aviso compara com a publicada. */}
+      <UpdateNotice carregada={currentVersion()} />
     </div>
   );
 }

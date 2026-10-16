@@ -21,6 +21,14 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Não anuncia qual servidor está por trás.
   poweredByHeader: false,
+  /**
+   * Identificador da versão publicada. Além de alimentar o aviso de "chegou
+   * coisa nova", ele protege quem está com uma aba antiga aberta: ao perceber
+   * que a versão mudou, o Next recarrega a página inteira em vez de navegar
+   * por dentro — senão um formulário antigo chamaria uma função do servidor
+   * que não existe mais. Vazio fora da Vercel, onde não há publicação.
+   */
+  deploymentId: process.env.VERCEL_GIT_COMMIT_SHA,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
