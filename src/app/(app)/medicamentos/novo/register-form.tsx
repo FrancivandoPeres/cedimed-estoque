@@ -6,6 +6,7 @@ import { MedicationCombobox } from "@/components/inventory/medication-combobox";
 import { SupplierCombobox } from "@/components/inventory/supplier-combobox";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, inputClasses } from "@/components/ui/field";
+import { UnsavedWarning } from "@/components/ui/unsaved-warning";
 import { formatIsoDate, formatNumber } from "@/lib/format";
 import { type RegisterStockState, registerStockAction } from "@/modules/inventory/actions";
 import {
@@ -35,6 +36,22 @@ export function RegisterForm({
   const [location, setLocation] = useState({ key: 0, positionId: defaultPositionId });
   const [lotHint, setLotHint] = useState<string | null>(null);
   const expiryRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [digitou, setDigitou] = useState(false);
+
+  /**
+   * Há algo digitado que ainda não foi salvo? Basta um campo preenchido para
+   * valer o aviso de saída — perder a nota já conferida é o que mais custa.
+   */
+  function conferirSeTemConteudo() {
+    const formulario = formRef.current;
+    if (!formulario) return;
+    const preenchido = [...new FormData(formulario).entries()].some(
+      ([campo, valor]) =>
+        typeof valor === "string" && valor.trim() !== "" && campo !== "status",
+    );
+    setDigitou(preenchido);
+  }
 
   const value = (field: RegisterStockField) => state?.values?.[field];
   const error = (field: RegisterStockField) => state?.errors?.[field];
@@ -57,7 +74,16 @@ export function RegisterForm({
   }
 
   return (
-    <form action={action} noValidate className="space-y-8">
+    <form
+      ref={formRef}
+      action={action}
+      onInput={conferirSeTemConteudo}
+      onChange={conferirSeTemConteudo}
+      noValidate
+      className="space-y-8"
+    >
+      {/* Enviando, o aviso sai do caminho: a saída passa a ser desejada. */}
+      <UnsavedWarning when={digitou && !pending} />
       {state?.message && (
         <p
           role="alert"
