@@ -2,7 +2,8 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 import type { MapCorridor } from "@/modules/warehouse/map-types";
-import { describePosition, SLOT_TONE_CLASSES, slotTone } from "./slot-state";
+import { HeldMark } from "./held-mark";
+import { describePosition, isHeld, SLOT_TONE_CLASSES, slotTone } from "./slot-state";
 
 /**
  * Corredor desenhado como a elevação frontal de uma estante:
@@ -62,11 +63,19 @@ export function CorridorRack({
                         key={position.id}
                         title={description}
                         className={cn(
-                          "rounded-[var(--radius-slot)]",
+                          "relative rounded-[var(--radius-slot)]",
                           dense ? "h-5 sm:h-6" : "h-7 sm:h-9",
                           SLOT_TONE_CLASSES[slotTone(position)],
                         )}
                       >
+                        {isHeld(position) && (
+                          <HeldMark
+                            className={cn(
+                              "absolute -right-0.5 -top-0.5",
+                              dense ? "h-2.5 w-2.5" : "h-3.5 w-3.5",
+                            )}
+                          />
+                        )}
                         <span className="sr-only">{description}</span>
                       </li>
                     );

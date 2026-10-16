@@ -17,6 +17,17 @@ export function isExpiryTone(tone: SlotTone): tone is ExpiryAlertState {
   return tone in EXPIRY_STYLE;
 }
 
+/**
+ * A posição guarda algo que não pode sair (quarentena ou bloqueio).
+ *
+ * Não vira cor: a cor do mapa é da validade, e as duas coisas são perguntas
+ * diferentes — validade é "preciso agir", retenção é "não leve". Misturar as
+ * duas numa escala só esconderia uma das duas.
+ */
+export function isHeld(position: MapPosition): boolean {
+  return position.heldUnits > 0;
+}
+
 export const SLOT_TONE_LABEL: Record<SlotTone, string> = {
   empty: "Livre",
   stocked: "Ocupada",
@@ -58,5 +69,12 @@ export function describePosition(position: MapPosition): string {
     `${formatNumber(position.units)} unidades`,
   ];
   if (isExpiryTone(tone)) parts.push(SLOT_TONE_LABEL[tone].toLowerCase());
+  if (isHeld(position)) {
+    parts.push(
+      position.heldUnits >= position.units
+        ? "tudo retido, não pode sair"
+        : `${formatNumber(position.heldUnits)} unidades retidas, não podem sair`,
+    );
+  }
   return `${position.code}: ${parts.join(", ")}`;
 }

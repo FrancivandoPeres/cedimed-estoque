@@ -45,6 +45,8 @@ export async function getWarehouseMap(warehouseId?: string): Promise<WarehouseMa
       itemCount: sql<number>`count(${stockItems.id})`,
       medicationCount: sql<number>`count(distinct ${batches.medicationId})`,
       units: sql<number>`coalesce(sum(${stockItems.quantity}), 0)`,
+      // O que está guardado mas não pode sair: quarentena e bloqueio.
+      heldUnits: sql<number>`coalesce(sum(case when ${stockItems.status} <> 'AVAILABLE' then ${stockItems.quantity} else 0 end), 0)`,
       nearestExpiry: sql<string | null>`min(${batches.expiryDate})`,
     })
     .from(positions)
@@ -94,6 +96,7 @@ export async function getWarehouseMap(warehouseId?: string): Promise<WarehouseMa
       itemCount: Number(row.itemCount),
       medicationCount: Number(row.medicationCount),
       units: Number(row.units),
+      heldUnits: Number(row.heldUnits),
       expiry: row.nearestExpiry ? getExpiryState(row.nearestExpiry, now) : null,
     };
     level.positions.push(position);

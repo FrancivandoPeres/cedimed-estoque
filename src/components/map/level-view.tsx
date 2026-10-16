@@ -4,7 +4,15 @@ import { formatNumber, plural } from "@/lib/format";
 import type { MapLevel } from "@/modules/warehouse/map-types";
 import { mapUrl } from "@/modules/warehouse/map-url";
 import { EXPIRY_STYLE } from "@/components/inventory/expiry-style";
-import { describePosition, isExpiryTone, SLOT_TONE_CLASSES, SLOT_TONE_LABEL, slotTone } from "./slot-state";
+import { HeldMark } from "./held-mark";
+import {
+  describePosition,
+  isExpiryTone,
+  isHeld,
+  SLOT_TONE_CLASSES,
+  SLOT_TONE_LABEL,
+  slotTone,
+} from "./slot-state";
 
 /** Zoom no andar: as posições em grade, com ocupação e alerta de cada uma. */
 export function LevelView({
@@ -44,10 +52,13 @@ export function LevelView({
                 <span className="font-signage tabular text-2xl font-bold leading-none">
                   P{String(position.number).padStart(2, "0")}
                 </span>
-                <span
-                  aria-hidden="true"
-                  className={cn("h-3 w-6 rounded-[var(--radius-slot)]", SLOT_TONE_CLASSES[tone])}
-                />
+                <span className="flex items-center gap-1.5">
+                  {isHeld(position) && <HeldMark className="h-4 w-4" />}
+                  <span
+                    aria-hidden="true"
+                    className={cn("h-3 w-6 rounded-[var(--radius-slot)]", SLOT_TONE_CLASSES[tone])}
+                  />
+                </span>
               </span>
               <span className="tabular mt-1 text-xs text-steel">{position.code}</span>
               {position.sector && (

@@ -5,7 +5,8 @@ import { formatNumber } from "@/lib/format";
 import type { MapCorridor } from "@/modules/warehouse/map-types";
 import { mapUrl } from "@/modules/warehouse/map-url";
 import { SectorLabelsDialog } from "./sector-labels-dialog";
-import { describePosition, SLOT_TONE_CLASSES, SLOT_TONE_TEXT, slotTone } from "./slot-state";
+import { HeldMark } from "./held-mark";
+import { describePosition, isHeld, SLOT_TONE_CLASSES, SLOT_TONE_TEXT, slotTone } from "./slot-state";
 
 /**
  * Zoom no corredor: a estante em escala ampliada. Cada andar abre o seu zoom;
@@ -56,11 +57,14 @@ export function CorridorView({
                         href={mapUrl.position(position.code)}
                         title={describePosition(position)}
                         className={cn(
-                          "flex h-[4.5rem] flex-col overflow-hidden rounded-[var(--radius-slot)] text-xs font-semibold transition-shadow hover:shadow-[0_0_0_3px_var(--color-signal)] sm:h-20",
+                          "relative flex h-[4.5rem] flex-col overflow-hidden rounded-[var(--radius-slot)] text-xs font-semibold transition-shadow hover:shadow-[0_0_0_3px_var(--color-signal)] sm:h-20",
                           SLOT_TONE_CLASSES[tone],
                           SLOT_TONE_TEXT[tone],
                         )}
                       >
+                        {isHeld(position) && (
+                          <HeldMark className="absolute right-1 top-1 h-4 w-4" />
+                        )}
                         {/* Etiqueta da prateleira: o que fica guardado ali. */}
                         <span
                           className={cn(

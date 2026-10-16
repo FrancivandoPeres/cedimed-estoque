@@ -21,6 +21,12 @@ export interface MapPosition {
   itemCount: number;
   medicationCount: number;
   units: number;
+  /**
+   * Unidades que estão na prateleira mas não podem sair — em quarentena ou
+   * bloqueadas. Separado de `units` porque no mapa a cor fala de validade; a
+   * retenção precisa de marca própria, senão quem vai buscar só descobre lá.
+   */
+  heldUnits: number;
   /** Pior situação de validade entre os lotes guardados; null se vazia. */
   expiry: ExpiryState | null;
 }
