@@ -28,10 +28,12 @@ const nextConfig: NextConfig = {
    * por dentro — senão um formulário antigo chamaria uma função do servidor
    * que não existe mais. Vazio fora da Vercel, onde não há publicação.
    *
-   * Cortado em 12 caracteres: o Next recusa identificador com mais de 32, e o
-   * código do commit tem 40. Doze já distinguem qualquer commit do projeto.
+   * Vem do identificador da própria publicação, não do commit: a Vercel exige
+   * que ele seja único no projeto, e derivá-lo do commit tornava impossível
+   * republicar o mesmo commit — operação normal ao trocar uma variável de
+   * ambiente. Ele tem 32 caracteres, o limite exato que o Next aceita.
    */
-  deploymentId: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12),
+  deploymentId: process.env.VERCEL_DEPLOYMENT_ID,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
