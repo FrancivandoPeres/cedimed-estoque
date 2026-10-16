@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel, PanelMore } from "@/components/ui/panel";
 import { formatLongToday, formatNumber } from "@/lib/format";
+import { greetingFor, phraseFor } from "@/lib/greeting";
 import { requirePermission } from "@/modules/auth/dal";
 import { can } from "@/modules/auth/permissions";
 import { DASHBOARD_LIST_LIMIT, getDashboardSummary } from "@/modules/dashboard/queries";
@@ -21,6 +22,8 @@ const SHORTCUT_HREFS = ["/mapa", "/medicamentos/novo", "/medicamentos", "/pesqui
 
 export default async function DashboardPage() {
   const user = await requirePermission("stock:read");
+  // Um instante só, para a saudação, a frase e a data não discordarem entre si.
+  const agora = new Date();
   const [summary, map] = await Promise.all([getDashboardSummary(), getWarehouseMap()]);
   const shortcuts = SHORTCUT_HREFS.map((href) => NAV_ITEMS.find((i) => i.href === href)!).filter(
     (item) => can(user, item.permission),
@@ -33,9 +36,21 @@ export default async function DashboardPage() {
 
   return (
     <>
+      {/*
+       * A saudação ocupa o lugar do título "Painel": o menu ao lado já diz
+       * onde a pessoa está, e quem chega merece ser recebido por nome. A frase
+       * muda a cada dia e é diferente para cada pessoa.
+       */}
       <PageHeader
-        title="Painel"
-        description={<span className="first-letter:uppercase">{formatLongToday()}</span>}
+        title={`${greetingFor(agora)}, ${user.name}`}
+        description={
+          <>
+            <span className="block text-ink-soft">{phraseFor(user.id, agora)}</span>
+            <span className="mt-1 block text-sm first-letter:uppercase">
+              {formatLongToday(agora)}
+            </span>
+          </>
+        }
         actions={<ButtonLink href="/mapa">Abrir mapa do estoque</ButtonLink>}
       />
 
