@@ -21,19 +21,20 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Não anuncia qual servidor está por trás.
   poweredByHeader: false,
-  /**
-   * Identificador da versão publicada. Além de alimentar o aviso de "chegou
-   * coisa nova", ele protege quem está com uma aba antiga aberta: ao perceber
-   * que a versão mudou, o Next recarrega a página inteira em vez de navegar
-   * por dentro — senão um formulário antigo chamaria uma função do servidor
-   * que não existe mais. Vazio fora da Vercel, onde não há publicação.
+  /*
+   * Aqui havia um `deploymentId`. Foi retirado de propósito.
    *
-   * Vem do identificador da própria publicação, não do commit: a Vercel exige
-   * que ele seja único no projeto, e derivá-lo do commit tornava impossível
-   * republicar o mesmo commit — operação normal ao trocar uma variável de
-   * ambiente. Ele tem 32 caracteres, o limite exato que o Next aceita.
+   * Com ele, o Next recarrega a página inteira sozinho assim que percebe que
+   * saiu versão nova — "triggers a hard navigation instead of a client-side
+   * navigation", nas palavras da documentação. Protege contra chamar uma
+   * função de servidor que não existe mais, mas ao custo de arrancar a página
+   * de quem está trabalhando: quem tinha meio cadastro preenchido perde tudo,
+   * sem aviso e sem escolha.
+   *
+   * Quem decide a hora de atualizar é a pessoa, pelo aviso no canto da tela
+   * (components/shell/update-notice.tsx). Ela termina o que está fazendo e
+   * clica quando puder.
    */
-  deploymentId: process.env.VERCEL_DEPLOYMENT_ID,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
