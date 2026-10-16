@@ -66,7 +66,7 @@ export const PHRASES = [
   "Remédio no lugar certo é cuidado que chega inteiro.",
   "Capricho de hoje é prateleira em ordem a semana toda.",
   "Cada conferência evita um susto lá na frente.",
-  "Estoque é promessa: tem que estar lá quando precisarem.",
+  "Ninguém quer ouvir que o remédio acabou. É disso que o estoque cuida.",
   "Não existe caixa pequena quando é remédio de alguém.",
   "Melhor olhar duas vezes do que procurar o dia inteiro.",
   "Quem registra protege a si e à equipe.",
