@@ -27,8 +27,11 @@ const nextConfig: NextConfig = {
    * que a versão mudou, o Next recarrega a página inteira em vez de navegar
    * por dentro — senão um formulário antigo chamaria uma função do servidor
    * que não existe mais. Vazio fora da Vercel, onde não há publicação.
+   *
+   * Cortado em 12 caracteres: o Next recusa identificador com mais de 32, e o
+   * código do commit tem 40. Doze já distinguem qualquer commit do projeto.
    */
-  deploymentId: process.env.VERCEL_GIT_COMMIT_SHA,
+  deploymentId: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12),
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

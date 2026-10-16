@@ -15,7 +15,14 @@ export async function proxy(request: NextRequest) {
   const session = await decryptSession(request.cookies.get(SESSION_COOKIE)?.value);
   const isLogin = request.nextUrl.pathname === "/login";
 
-  if (!session && request.nextUrl.pathname.startsWith("/api/")) {
+  /**
+   * A versão publicada é a única rota aberta: ela não revela nada, e precisa
+   * responder mesmo com a sessão vencida. É justamente a aba esquecida aberta
+   * desde ontem que mais precisa saber que o sistema mudou.
+   */
+  const aberta = request.nextUrl.pathname === "/api/versao";
+
+  if (!session && !aberta && request.nextUrl.pathname.startsWith("/api/")) {
     return Response.json({ error: "Sessão expirada." }, { status: 401 });
   }
 
