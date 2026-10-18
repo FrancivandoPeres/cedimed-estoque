@@ -10,9 +10,8 @@ import {
   AUDIT_ACTION_LABELS,
   AUDIT_ACTION_TONES,
   describeAuditValue,
-  permissionLabel,
 } from "@/modules/access/labels";
-import { listAccessAudit, listManagedUsers } from "@/modules/access/queries";
+import { listAccessAudit } from "@/modules/access/queries";
 import { requirePermission } from "@/modules/auth/dal";
 import { ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
 import { EXPIRY_STYLE } from "@/components/inventory/expiry-style";
@@ -29,50 +28,32 @@ import {
 
 export const metadata: Metadata = { title: "Gestão da T.I." };
 
-/** Os tipos agrupados como a T.I. pergunta, não como o banco guarda. */
-const GRUPOS: { chave: string; label: string; actions: AccessAuditAction[] }[] = [
-  { chave: "nomes", label: "Nomes", actions: ["NAME_CHANGED", "DISPLAY_NAME_CHANGED"] },
-  {
-    chave: "acessos",
-    label: "Perfis e permissões",
-    actions: ["ROLE_CHANGED", "PERMISSION_GRANTED", "PERMISSION_REVOKED", "PERMISSION_RESET"],
-  },
-  { chave: "contas", label: "Situação da conta", actions: ["USER_ACTIVATED", "USER_DEACTIVATED"] },
-];
-
+/**
+ * Só as trocas de nome.
+ *
+ * O registro guarda muito mais — perfil, permissão, conta ativada ou
+ * desativada —, e nada disso deixou de ser gravado. O que esta seção faz é
+ * responder uma pergunta só: quem trocou qual nome. Misturar os outros tipos
+ * aqui obrigaria a filtrar antes de ler, e a pergunta se perderia no meio.
+ */
 const TROCA_DE_NOME: AccessAuditAction[] = ["NAME_CHANGED", "DISPLAY_NAME_CHANGED"];
 
 export default async function GestaoTiPage({ searchParams }: PageProps<"/usuarios/auditoria">) {
   await requirePermission("audit:read");
-  const { usuario, tipo, dias: diasParam } = await searchParams;
+  const { dias: diasParam } = await searchParams;
 
-  const targetUserId = typeof usuario === "string" ? usuario : undefined;
-  const grupo = GRUPOS.find((g) => g.chave === tipo);
   const dias: Periodo = isPeriodo(diasParam) ? (Number(diasParam) as Periodo) : 30;
 
-  const [saidas, parados, fornecedores, contas, entries, people] = await Promise.all([
+  const [saidas, parados, fornecedores, contas, entries] = await Promise.all([
     topSaidas(db, dias),
     topParados(db, dias),
     topFornecedores(db, dias),
     resumoDasContas(db),
-    listAccessAudit({ targetUserId, actions: grupo?.actions }),
-    listManagedUsers(),
+    listAccessAudit({ actions: TROCA_DE_NOME }),
   ]);
 
-  const filtrada = targetUserId ? people.find((p) => p.id === targetUserId) : undefined;
-
-  /** Troca um filtro sem perder os outros. */
-  const url = (next: { usuario?: string; tipo?: string; dias?: number }) => {
-    const p = new URLSearchParams();
-    const u = "usuario" in next ? next.usuario : targetUserId;
-    const t = "tipo" in next ? next.tipo : grupo?.chave;
-    const d = "dias" in next ? next.dias : dias;
-    if (u) p.set("usuario", u);
-    if (t) p.set("tipo", t);
-    if (d && d !== 30) p.set("dias", String(d));
-    const q = p.toString();
-    return q ? `/usuarios/auditoria?${q}` : "/usuarios/auditoria";
-  };
+  const url = (proximosDias: number) =>
+    proximosDias === 30 ? "/usuarios/auditoria" : `/usuarios/auditoria?dias=${proximosDias}`;
 
   const chip = (ativo: boolean) =>
     cn(
@@ -84,13 +65,13 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
     <>
       <PageHeader
         title="Gestão da T.I."
-        description="Como o galpão se moveu no período e tudo o que mudou nas contas. O registro nunca é alterado nem apagado."
+        description="Como o galpão se moveu no período e quem trocou qual nome. O registro nunca é alterado nem apagado."
         actions={
           <div className="flex gap-2">
-            <Link href={url({ dias: 30 })} className={chip(dias === 30)}>
+            <Link href={url(30)} className={chip(dias === 30)}>
               30 dias
             </Link>
-            <Link href={url({ dias: 90 })} className={chip(dias === 90)}>
+            <Link href={url(90)} className={chip(dias === 90)}>
               90 dias
             </Link>
           </div>
@@ -201,116 +182,75 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
           <Numero valor={contas.travados} label="travadas por tentativa de senha" alerta={contas.travados > 0} />
         </div>
 
-        {/* O registro. */}
-        <Panel
-          title={filtrada ? `O que mudou na conta de ${filtrada.name}` : "Tudo o que mudou"}
-          count={entries.length}
-        >
-          <div className="space-y-3 border-b border-line px-5 py-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <Link href={url({ tipo: undefined })} className={chip(!grupo)}>
-                Tudo
-              </Link>
-              {GRUPOS.map((g) => (
-                <Link key={g.chave} href={url({ tipo: g.chave })} className={chip(grupo?.chave === g.chave)}>
-                  {g.label}
-                </Link>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link href={url({ usuario: undefined })} className={chip(!targetUserId)}>
-                Todas as pessoas
-              </Link>
-              {people.map((person) => (
-                <Link
-                  key={person.id}
-                  href={url({ usuario: person.id })}
-                  className={chip(person.id === targetUserId)}
-                >
-                  {person.name}
-                </Link>
-              ))}
-            </div>
-          </div>
+        {/*
+          Histórico dos Nomes.
 
+          Só trocas de nome, sem filtro nenhum. A seção responde uma pergunta
+          e a responde inteira: quem trocou qual nome, em qual conta, quando e
+          por quê — com os dois e-mails à vista, porque nome é justamente a
+          coisa que muda aqui, e e-mail não.
+        */}
+        <Panel title="Histórico dos Nomes" count={entries.length}>
           {entries.length === 0 ? (
-            <EmptyState title="Nenhum registro para este filtro">
-              Assim que alguém trocar de nome, ganhar ou perder uma permissão, a linha aparece aqui
-              — com quem fez, quem foi afetado, o antes, o depois e o motivo.
+            <EmptyState title="Nenhum nome foi trocado ainda">
+              Quando alguém mudar como quer ser chamado, ou a T.I. corrigir o nome de um cadastro,
+              a linha aparece aqui — e fica. Nada neste registro é alterado nem apagado.
             </EmptyState>
           ) : (
             <ul className="divide-y divide-line">
-              {entries.map((entry) => {
-                const trocaDeNome = TROCA_DE_NOME.includes(entry.action);
-                const propriaConta = entry.actorName === entry.targetName;
-                return (
-                  <li key={entry.id} className="px-5 py-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-xs font-semibold",
-                          AUDIT_ACTION_TONES[entry.action],
-                        )}
-                      >
-                        {AUDIT_ACTION_LABELS[entry.action]}
-                      </span>
-                      {entry.permission && (
-                        <span className="rounded bg-floor-deep px-1.5 py-0.5 text-xs text-ink-soft">
-                          {permissionLabel(entry.permission)}
-                        </span>
+              {entries.map((entry) => (
+                <li key={entry.id} className="px-5 py-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-xs font-semibold",
+                        AUDIT_ACTION_TONES[entry.action],
                       )}
-                      <span className="tabular text-xs text-steel">
-                        {formatDateTime(entry.createdAt)}
-                      </span>
-                    </div>
+                    >
+                      {AUDIT_ACTION_LABELS[entry.action]}
+                    </span>
+                    <span className="tabular text-xs text-steel">
+                      {formatDateTime(entry.createdAt)}
+                    </span>
+                  </div>
 
-                    <p className="mt-1.5 text-sm text-steel">
-                      <span className="font-semibold text-ink">{entry.actorName}</span> (
-                      {ROLE_SHORT_LABELS[entry.actorRole]}){" "}
-                      {propriaConta ? "alterou a própria conta" : "alterou"}{" "}
-                      {!propriaConta && (
-                        <Link
-                          href={`/usuarios/${entry.targetId}`}
-                          className="font-semibold text-ink underline-offset-4 hover:underline"
-                        >
-                          {entry.targetName}
-                        </Link>
-                      )}
+                  {/* O antes e o depois, e logo abaixo a conta que mudou. */}
+                  <div className="mt-2 rounded-[var(--radius-panel)] bg-floor px-3.5 py-2.5">
+                    <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                      <span className="text-steel line-through">
+                        {describeAuditValue(entry.previousValue) || "sem nome escolhido"}
+                      </span>
+                      <span aria-hidden="true" className="text-steel">
+                        &rarr;
+                      </span>
+                      <span className="font-signage text-lg font-bold text-ink">
+                        {describeAuditValue(entry.newValue) || "sem nome escolhido"}
+                      </span>
                     </p>
+                    <p className="mt-0.5 break-all text-xs text-steel">
+                      na conta {entry.targetEmail}
+                    </p>
+                  </div>
 
-                    {/*
-                      A troca de nome ganha linha própria com o antes e o
-                      depois lado a lado, e o e-mail logo abaixo: nome muda,
-                      e-mail não — é por ele que se sabe de qual conta se fala.
-                    */}
-                    {trocaDeNome ? (
-                      <div className="mt-2 rounded-[var(--radius-panel)] bg-floor px-3.5 py-2.5">
-                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                          <span className="text-steel line-through">
-                            {describeAuditValue(entry.previousValue) || "sem nome escolhido"}
-                          </span>
-                          <span aria-hidden="true" className="text-steel">
-                            →
-                          </span>
-                          <span className="font-semibold text-ink">
-                            {describeAuditValue(entry.newValue) || "sem nome escolhido"}
-                          </span>
-                        </p>
-                        <p className="mt-0.5 break-all text-xs text-steel">{entry.targetEmail}</p>
-                      </div>
-                    ) : (
-                      entry.previousValue && (
-                        <p className="mt-0.5 text-sm text-steel">
-                          De {describeAuditValue(entry.previousValue)} para{" "}
-                          {describeAuditValue(entry.newValue)}
-                        </p>
-                      )
-                    )}
-
-                    <p className="mt-1.5 text-sm text-steel">Motivo: {entry.reason}</p>
-                  </li>
-                );
-              })}
+                  {/*
+                    Quem fez, pelo e-mail. O nome do autor é a única coisa
+                    nesta linha que ele mesmo pode trocar — se a prova
+                    dependesse dele, não seria prova.
+                  */}
+                  <p className="mt-2 text-sm text-steel">
+                    Quem fez:{" "}
+                    <Link
+                      href={`/usuarios/${entry.targetId}`}
+                      className="font-semibold text-ink underline-offset-4 hover:underline"
+                    >
+                      {entry.actorName}
+                    </Link>{" "}
+                    ({ROLE_SHORT_LABELS[entry.actorRole]}) &middot;{" "}
+                    <span className="break-all">{entry.actorEmail}</span>
+                  </p>
+                  <p className="text-sm text-steel">Motivo: {entry.reason}</p>
+                </li>
+              ))}
             </ul>
           )}
         </Panel>

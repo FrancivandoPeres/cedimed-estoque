@@ -96,6 +96,8 @@ export interface AccessAuditEntry {
   reason: string;
   createdAt: Date;
   actorName: string;
+  /** O nome de quem fez também pode ser trocado; o e-mail não. */
+  actorEmail: string;
   actorRole: UserRole;
   targetId: string;
   targetName: string;
@@ -131,6 +133,7 @@ export async function listAccessAudit({
       reason: accessAuditLog.reason,
       createdAt: accessAuditLog.createdAt,
       actorName: actorUser.name,
+      actorEmail: actorUser.email,
       actorRole: actorUser.role,
       targetId: targetUser.id,
       targetName: targetUser.name,
