@@ -7,6 +7,7 @@ import {
   PERMISSIONS,
   ROLE_LABELS,
   ROLE_RANK,
+  roleCan,
   ROLES_BY_RANK,
 } from "@/modules/auth/permissions";
 
@@ -88,6 +89,33 @@ export const ELEVATED_PERMISSIONS: readonly Permission[] = [
   "status:approve",
 ];
 
+/**
+ * Capacidades que ninguém concede nem retira: vêm do papel e só dele.
+ *
+ * O livro-razão é a prova de quem mexeu no quê. Se fosse um acesso como os
+ * outros, quem gerencia acessos poderia se conceder a leitura do próprio
+ * registro — ou tirá-la de quem deveria conferir — e a prova deixaria de
+ * valer. Por isso não aparece na matriz de acessos: para mudar quem lê, muda-
+ * se o papel da pessoa, e isso fica registrado no próprio livro-razão.
+ */
+export const ROLE_ONLY_PERMISSIONS: readonly Permission[] = ["audit:read"];
+
+/**
+ * Devolve o pedido com as capacidades de papel forçadas ao que o papel diz,
+ * ignorando o que veio no formulário.
+ *
+ * A tela não as oferece, mas tela não é defesa: um pedido forjado tentaria
+ * conceder assim mesmo. É aqui que isso morre.
+ */
+export function applyRoleOnlyPermissions(
+  role: UserRole,
+  permissions: readonly Permission[],
+): Permission[] {
+  const resto = permissions.filter((p) => !ROLE_ONLY_PERMISSIONS.includes(p));
+  const doPapel = ROLE_ONLY_PERMISSIONS.filter((p) => roleCan(role, p));
+  return [...resto, ...doPapel];
+}
+
 // ─── Quem pode mexer em quem ───────────────────────────────────────────────
 
 export function outranks(actor: AccessHolder, role: UserRole): boolean {
@@ -128,7 +156,9 @@ export function assignableRoles(actor: AccessHolder): UserRole[] {
 
 /** Capacidades que esta pessoa pode conceder ou retirar: só as que ela tem. */
 export function grantablePermissions(actor: AccessHolder): Permission[] {
-  return PERMISSIONS.filter((permission) => can(actor, permission));
+  return PERMISSIONS.filter(
+    (permission) => can(actor, permission) && !ROLE_ONLY_PERMISSIONS.includes(permission),
+  );
 }
 
 // ─── O que a alteração faz, item por item ──────────────────────────────────

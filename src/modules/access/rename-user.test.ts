@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { UserRole } from "@/db/schema";
 import { effectivePermissions } from "@/modules/auth/permissions";
 import { AccountNameSchema, canRenameUser } from "./rename-user";
+import { applyRoleOnlyPermissions, grantablePermissions } from "./rules";
 
 const pessoa = (role: UserRole, id = "a1") => ({
   id,
@@ -65,5 +66,38 @@ describe("AccountNameSchema", () => {
   it("exige motivo escrito", () => {
     expect(AccountNameSchema.safeParse({ ...valido, reason: "ok" }).success).toBe(false);
     expect(AccountNameSchema.safeParse({ ...valido, reason: "" }).success).toBe(false);
+  });
+});
+
+describe("ROLE_ONLY_PERMISSIONS", () => {
+  /**
+   * O Livro-razão não é um acesso que se entrega: é a prova de quem mexeu no
+   * quê. Se desse para conceder, quem gerencia acessos poderia se conceder a
+   * leitura do próprio registro — ou tirá-la de quem deve conferir.
+   */
+  it("não entra na lista do que se pode conceder, nem para o dono", () => {
+    expect(grantablePermissions(pessoa("OWNER"))).not.toContain("audit:read");
+    expect(grantablePermissions(pessoa("TI_ADMIN"))).not.toContain("audit:read");
+  });
+
+  it("o resto continua concedível", () => {
+    const doTi = grantablePermissions(pessoa("TI_ADMIN"));
+    expect(doTi).toContain("users:manage");
+    expect(doTi).toContain("stock:write");
+  });
+
+  it("vem do papel e só dele: o pedido não muda isso", () => {
+    // Pedido forjado tentando conceder a um funcionário.
+    expect(applyRoleOnlyPermissions("EMPLOYEE", ["stock:read", "audit:read"])).not.toContain(
+      "audit:read",
+    );
+    // E tentando tirar de quem tem por direito.
+    expect(applyRoleOnlyPermissions("TI_ADMIN", ["stock:read"])).toContain("audit:read");
+  });
+
+  it("não mexe nas outras capacidades do pedido", () => {
+    const saida = applyRoleOnlyPermissions("EMPLOYEE", ["stock:read", "stock:write"]);
+    expect(saida).toContain("stock:read");
+    expect(saida).toContain("stock:write");
   });
 });

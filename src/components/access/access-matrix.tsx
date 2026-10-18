@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { NavIcon } from "@/components/shell/nav-icon";
 import { NAV_ITEMS } from "@/components/shell/navigation";
+import { ROLE_ONLY_PERMISSIONS } from "@/modules/access/rules";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/cn";
 import type { ManagedUser } from "@/modules/access/queries";
@@ -14,6 +15,10 @@ import { ROLE_LABELS, ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
  * de mostrar. Cada célula responde a pergunta que a empresa faz na prática —
  * "o fulano consegue abrir Movimentações?" — em vez de obrigar quem decide a
  * traduzir nomes de capacidade na cabeça.
+ *
+ * Fora as telas de capacidade de papel: o Livro-razão não é um acesso que se
+ * entrega, e mostrá-lo numa matriz de conceder e retirar diria o contrário.
+ * Quem lê o livro-razão é quem tem o papel — ver ROLE_ONLY_PERMISSIONS.
  */
 
 export interface MatrixRow extends ManagedUser {
@@ -23,7 +28,7 @@ export interface MatrixRow extends ManagedUser {
   self: boolean;
 }
 
-const SCREENS = NAV_ITEMS;
+const SCREENS = NAV_ITEMS.filter((item) => !ROLE_ONLY_PERMISSIONS.includes(item.permission));
 
 export function AccessMatrix({ rows }: { rows: MatrixRow[] }) {
   return (

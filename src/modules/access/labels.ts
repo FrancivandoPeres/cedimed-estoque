@@ -111,16 +111,16 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
           "Arrumar o nome de quem responde por uma conta — inclusive o do dono e o próprio. Não entrega poder nenhum, e toda correção vai para o livro-razão com motivo.",
         where: "Usuários",
       },
-      {
-        permission: "audit:read",
-        label: "Ler o livro-razão",
-        description:
-          "Ver toda alteração de conta e de acesso já feita no sistema, de todo mundo — inclusive do dono. O registro nunca é alterado nem apagado.",
-        where: "Livro-razão",
-      },
     ],
   },
 ];
+
+/*
+ * `audit:read` não aparece aqui de propósito. Esta lista é o cardápio do que
+ * se concede e se retira na tela de acessos, e o livro-razão não é disso: ele
+ * vem com o papel do dono e da T.I. e não sai. Ver ROLE_ONLY_PERMISSIONS, em
+ * rules.ts, onde a regra mora e é defendida no servidor.
+ */
 
 export const AUDIT_ACTION_LABELS: Record<AccessAuditAction, string> = {
   ROLE_CHANGED: "Perfil alterado",

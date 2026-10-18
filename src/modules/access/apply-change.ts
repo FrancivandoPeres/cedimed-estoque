@@ -12,6 +12,7 @@ import {
   type AccessChangeInput,
   AccessRuleError,
   type Actor,
+  applyRoleOnlyPermissions,
   assertChangeAllowed,
   type PlannedChange,
   type TargetUser,
@@ -39,8 +40,18 @@ export async function applyAccessChange(
   database: Db,
   actor: Actor,
   targetUserId: string,
-  input: AccessChangeInput,
+  pedido: AccessChangeInput,
 ): Promise<AccessChangeResult> {
+  /**
+   * As capacidades de papel seguem o papel, venha o que vier no formulário.
+   * Normalizado aqui, antes de tudo: é o único caminho por onde uma alteração
+   * de acesso chega ao banco, então um pedido forjado não tem por onde passar.
+   */
+  const input: AccessChangeInput = {
+    ...pedido,
+    permissions: applyRoleOnlyPermissions(pedido.role, pedido.permissions),
+  };
+
   return database.transaction(async (tx) => {
     const target = await loadTarget(tx as unknown as Db, targetUserId);
     const otherActiveManagers = await countOtherActiveManagers(tx as unknown as Db, targetUserId);
