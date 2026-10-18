@@ -6,7 +6,6 @@ import {
   resumoDasContas,
   topEntradas,
   topFornecedores,
-  topParados,
   topSaidas,
 } from "./queries";
 
@@ -118,37 +117,6 @@ describe("topSaidas", () => {
   it("a janela maior alcança a saída antiga", async () => {
     const r = await topSaidas(t.db, 365, agora);
     expect(r.map((x) => x.name)).toContain("Heparina");
-  });
-});
-
-describe("topParados", () => {
-  it("o que nunca saiu vem primeiro", async () => {
-    const r = await topParados(t.db, 30, agora);
-    expect(r[0].name).toBe("Soro fisiológico");
-    expect(r[0].saiu).toBe(0);
-    expect(r[0].diasParado).toBeNull();
-  });
-
-  /**
-   * É esta linha que paga a tela: 900 unidades paradas vencendo em novembro.
-   * Sem a validade aqui, "parado" é só uma curiosidade.
-   */
-  it("mostra a validade mais apertada do que está parado", async () => {
-    const r = await topParados(t.db, 30, agora);
-    expect(r[0].emEstoque).toBe(900);
-    expect(r[0].validade).not.toBe("OK");
-  });
-
-  it("quem só saiu há muito tempo conta como parado, com os dias desde a última saída", async () => {
-    const r = await topParados(t.db, 30, agora);
-    const heparina = r.find((x) => x.name === "Heparina");
-    expect(heparina?.saiu).toBe(0);
-    expect(heparina?.diasParado).toBe(200);
-  });
-
-  it("quem está saindo bem fica no fim da lista, não no começo", async () => {
-    const r = await topParados(t.db, 30, agora);
-    expect(r[0].name).not.toBe("Dipirona 500mg");
   });
 });
 

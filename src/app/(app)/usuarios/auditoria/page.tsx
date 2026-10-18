@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import type { AccessAuditAction } from "@/db/schema";
 import { cn } from "@/lib/cn";
-import { formatDateTime, formatNumber, plural } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 import {
   AUDIT_ACTION_LABELS,
   AUDIT_ACTION_TONES,
@@ -14,7 +14,6 @@ import {
 import { listAccessAudit } from "@/modules/access/queries";
 import { requirePermission } from "@/modules/auth/dal";
 import { ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
-import { EXPIRY_STYLE } from "@/components/inventory/expiry-style";
 import { db } from "@/db/client";
 import { formatCnpj } from "@/modules/suppliers/cnpj";
 import {
@@ -23,7 +22,6 @@ import {
   resumoDasContas,
   topEntradas,
   topFornecedores,
-  topParados,
   topSaidas,
 } from "@/modules/ti/queries";
 
@@ -45,10 +43,9 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
 
   const dias: Periodo = isPeriodo(diasParam) ? (Number(diasParam) as Periodo) : 30;
 
-  const [entradas, saidas, parados, fornecedores, contas, entries] = await Promise.all([
+  const [entradas, saidas, fornecedores, contas, entries] = await Promise.all([
     topEntradas(db, dias),
     topSaidas(db, dias),
-    topParados(db, dias),
     topFornecedores(db, dias),
     resumoDasContas(db),
     listAccessAudit({ actions: TROCA_DE_NOME }),
@@ -113,88 +110,41 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
           </Panel>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Panel title="Parado na prateleira">
-            {parados.length === 0 ? (
-              <EmptyState title="Nada parado">Tudo o que está guardado teve saída no período.</EmptyState>
-            ) : (
-              <ol className="divide-y divide-line">
-                {parados.map((item) => {
-                  const alerta = item.validade && item.validade !== "OK" ? EXPIRY_STYLE[item.validade] : null;
-                  return (
-                    <li key={item.medicationId} className="px-5 py-3.5">
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                        <p className="truncate font-semibold text-ink">{item.name}</p>
-                        <p className="tabular shrink-0 text-sm text-steel">
-                          <span className="font-signage text-base font-bold text-ink">
-                            {formatNumber(item.emEstoque)}
-                          </span>{" "}
-                          un paradas
-                        </p>
-                      </div>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-steel">
-                        <span className="font-signage tabular">{item.code}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                          {item.diasParado === null
-                            ? "nunca saiu"
-                            : `sem sair há ${plural(item.diasParado, "dia", "dias")}`}
-                        </span>
-                        {alerta && (
-                          <span
-                            className={cn(
-                              "rounded px-1.5 py-0.5 text-[0.6875rem] font-bold",
-                              alerta.soft,
-                              alerta.ink,
-                            )}
-                          >
-                            {alerta.label}
-                          </span>
-                        )}
-                      </p>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </Panel>
-
-          <Panel title="Top 5 Fornecedores" count={fornecedores.length}>
-            {fornecedores.length === 0 ? (
-              <EmptyState title="Nenhuma entrada nesse período">
-                Os fornecedores aparecem aqui conforme as notas são lançadas no cadastro.
-              </EmptyState>
-            ) : (
-              <ol className="divide-y divide-line">
-                {fornecedores.map((f, i) => (
-                  <li key={f.supplierId} className="flex items-start gap-4 px-5 py-3.5">
-                    <span className="font-signage tabular w-5 shrink-0 text-right text-sm font-bold text-steel">
-                      {i + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                        <p className="truncate font-semibold text-ink">{f.name}</p>
-                        <p className="tabular shrink-0 text-sm text-steel">
-                          <span className="font-signage text-base font-bold text-ink">{f.notas}</span>{" "}
-                          {f.notas === 1 ? "nota" : "notas"}
-                        </p>
-                      </div>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-steel">
-                        <span className="tabular">
-                          {f.produtos} {f.produtos === 1 ? "produto" : "produtos"}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular">{formatNumber(f.units)} un</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular">{formatCnpj(f.cnpj)}</span>
+        <Panel title="Top 5 Fornecedores" count={fornecedores.length}>
+          {fornecedores.length === 0 ? (
+            <EmptyState title="Nenhuma entrada nesse período">
+              Os fornecedores aparecem aqui conforme as notas são lançadas no cadastro.
+            </EmptyState>
+          ) : (
+            <ol className="divide-y divide-line">
+              {fornecedores.map((f, i) => (
+                <li key={f.supplierId} className="flex items-start gap-4 px-5 py-3.5">
+                  <span className="font-signage tabular w-5 shrink-0 text-right text-sm font-bold text-steel">
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <p className="truncate font-semibold text-ink">{f.name}</p>
+                      <p className="tabular shrink-0 text-sm text-steel">
+                        <span className="font-signage text-base font-bold text-ink">{f.notas}</span>{" "}
+                        {f.notas === 1 ? "nota" : "notas"}
                       </p>
                     </div>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Panel>
-        </div>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-steel">
+                      <span className="tabular">
+                        {f.produtos} {f.produtos === 1 ? "produto" : "produtos"}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular">{formatNumber(f.units)} un</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular">{formatCnpj(f.cnpj)}</span>
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
 
         {/*
           As contas não são um cartão: são uma faixa de estado, como o quadro

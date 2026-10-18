@@ -1,7 +1,13 @@
-import { and, count, countDistinct, desc, eq, gt, gte, isNotNull, lte, max, sql } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, gt, gte, isNotNull, lte, sql } from "drizzle-orm";
 import type { db as Database } from "@/db/client";
-import { batches, loginAttempts, medications, stockItems, stockMovements, suppliers, users } from "@/db/schema";
-import { type ExpiryState, getExpiryState, worstExpiryState } from "@/modules/inventory/expiry";
+import {
+  batches,
+  loginAttempts,
+  medications,
+  stockMovements,
+  suppliers,
+  users,
+} from "@/db/schema";
 
 type Db = typeof Database;
 
@@ -77,95 +83,6 @@ export function topSaidas(db: Db, dias: number, agora = new Date()): Promise<Sai
 /** O que mais entrou no período — o outro lado da porta do galpão. */
 export function topEntradas(db: Db, dias: number, agora = new Date()): Promise<SaidaRanking[]> {
   return topPorTipo(db, "ENTRY", dias, agora);
-}
-
-export interface ParadoRanking {
-  medicationId: string;
-  name: string;
-  code: string;
-  /** Unidades que estão na prateleira agora. */
-  emEstoque: number;
-  /** Unidades que saíram no período — pode ser zero, e normalmente é. */
-  saiu: number;
-  /** Dias desde a última saída; null quando nunca saiu nada. */
-  diasParado: number | null;
-  /** Pior validade entre os lotes guardados: parado e vencendo é o pior caso. */
-  validade: ExpiryState | null;
-}
-
-/**
- * O que está ocupando prateleira sem sair.
- *
- * Só entra quem tem estoque: um medicamento sem unidade nenhuma não está
- * parado, está acabado — e acabado é assunto do alerta de estoque baixo.
- *
- * O ranking é montado em duas consultas e cruzado aqui. Daria para fazer num
- * SQL só com subconsulta lateral, mas o catálogo é de centenas de itens, não
- * de milhões, e este jeito se lê sem precisar desenhar o plano de execução.
- */
-export async function topParados(db: Db, dias: number, agora = new Date()): Promise<ParadoRanking[]> {
-  const [emEstoque, saidas, ultimas] = await Promise.all([
-    db
-      .select({
-        medicationId: medications.id,
-        name: medications.name,
-        code: medications.code,
-        units: sql<number>`sum(${stockItems.quantity})::int`,
-        /** A validade mais apertada entre os lotes guardados. */
-        validades: sql<string[]>`array_agg(distinct ${batches.expiryDate})`,
-      })
-      .from(stockItems)
-      .innerJoin(batches, eq(batches.id, stockItems.batchId))
-      .innerJoin(medications, eq(medications.id, batches.medicationId))
-      .where(and(gt(stockItems.quantity, 0), eq(medications.active, true)))
-      .groupBy(medications.id, medications.name, medications.code),
-
-    db
-      .select({
-        medicationId: batches.medicationId,
-        units: sql<number>`sum(${stockMovements.quantity})::int`,
-      })
-      .from(stockMovements)
-      .innerJoin(batches, eq(batches.id, stockMovements.batchId))
-      .where(
-        and(eq(stockMovements.type, "EXIT"), gte(stockMovements.createdAt, desde(dias, agora))),
-      )
-      .groupBy(batches.medicationId),
-
-    db
-      .select({ medicationId: batches.medicationId, quando: max(stockMovements.createdAt) })
-      .from(stockMovements)
-      .innerJoin(batches, eq(batches.id, stockMovements.batchId))
-      .where(eq(stockMovements.type, "EXIT"))
-      .groupBy(batches.medicationId),
-  ]);
-
-  const saiuPor = new Map(saidas.map((s) => [s.medicationId, s.units]));
-  const ultimaPor = new Map(ultimas.map((u) => [u.medicationId, u.quando]));
-  const dia = 24 * 60 * 60 * 1000;
-
-  return emEstoque
-    .map((item) => {
-      const ultima = ultimaPor.get(item.medicationId);
-      return {
-        medicationId: item.medicationId,
-        name: item.name,
-        code: item.code,
-        emEstoque: item.units,
-        saiu: saiuPor.get(item.medicationId) ?? 0,
-        diasParado: ultima ? Math.floor((agora.getTime() - ultima.getTime()) / dia) : null,
-        validade: piorValidade(item.validades, agora),
-      };
-    })
-    /* Menos saída primeiro; empatado, quem ocupa mais prateleira pesa mais. */
-    .sort((a, b) => a.saiu - b.saiu || b.emEstoque - a.emEstoque)
-    .slice(0, 5);
-}
-
-function piorValidade(datas: string[] | null, agora: Date): ExpiryState | null {
-  const validas = (datas ?? []).filter(Boolean);
-  if (validas.length === 0) return null;
-  return worstExpiryState(validas.map((d) => getExpiryState(d, agora)));
 }
 
 export interface FornecedorRanking {
