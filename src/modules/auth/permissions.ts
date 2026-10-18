@@ -17,6 +17,15 @@ export const PERMISSIONS = [
   "structure:manage",
   "reports:read",
   "users:manage",
+  /**
+   * Corrigir o nome do cadastro de uma conta. Fora da hierarquia de propósito:
+   * quem a tem corrige o nome de qualquer um, inclusive o do dono e o próprio.
+   * Corrigir um nome não entrega poder nenhum — e sem essa exceção o nome do
+   * dono seria o único do sistema impossível de arrumar.
+   */
+  "users:rename",
+  /** Abrir o livro-razão: toda alteração de conta e de acesso, de todo mundo. */
+  "audit:read",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -29,7 +38,12 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   OWNER: PERMISSIONS,
   /** Gugu / TI: administra o sistema e, sozinho com o CEO, os acessos da equipe. */
   TI_ADMIN: PERMISSIONS,
-  ADMIN: PERMISSIONS,
+  /**
+   * Administrador: opera tudo e gerencia acessos, mas não corrige nome de
+   * cadastro nem abre o livro-razão. Quem é vigiado não guarda a chave do
+   * próprio registro — isso fica com o dono e com a T.I.
+   */
+  ADMIN: PERMISSIONS.filter((p) => p !== "users:rename" && p !== "audit:read"),
   MANAGER: [
     "stock:read",
     "stock:write",

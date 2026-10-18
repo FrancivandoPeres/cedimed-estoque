@@ -47,9 +47,30 @@ describe("permissões do papel", () => {
     expect(roleCan("SUPERVISOR", "users:manage")).toBe(false);
   });
 
-  it("ADMIN administra o sistema mas não é o único a gerenciar acesso", () => {
-    // ADMIN mantém o que já tinha: a chegada da TI não tirou nada de ninguém.
-    expect(ROLE_PERMISSIONS.ADMIN).toEqual(PERMISSIONS);
+  it("ADMIN administra o sistema e gerencia acesso", () => {
+    expect(roleCan("ADMIN", "users:manage")).toBe(true);
+    expect(roleCan("ADMIN", "structure:manage")).toBe(true);
+    expect(roleCan("ADMIN", "stock:delete")).toBe(true);
+  });
+
+  /**
+   * Quem é vigiado não guarda a chave do próprio registro. O livro-razão e a
+   * correção de nome de cadastro ficam com o dono e com a T.I.; o resto do
+   * sistema o ADMIN continua administrando como antes.
+   */
+  it("ADMIN não lê o livro-razão nem corrige nome de cadastro", () => {
+    expect(roleCan("ADMIN", "audit:read")).toBe(false);
+    expect(roleCan("ADMIN", "users:rename")).toBe(false);
+  });
+
+  it("só o dono e a T.I. leem o livro-razão e corrigem nomes", () => {
+    for (const permission of ["audit:read", "users:rename"] as const) {
+      expect(roleCan("OWNER", permission)).toBe(true);
+      expect(roleCan("TI_ADMIN", permission)).toBe(true);
+      expect(roleCan("MANAGER", permission)).toBe(false);
+      expect(roleCan("SUPERVISOR", permission)).toBe(false);
+      expect(roleCan("EMPLOYEE", permission)).toBe(false);
+    }
   });
 
   it("todo papel tem permissões, rótulo e degrau definidos", () => {

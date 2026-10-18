@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { RenameForm } from "@/components/access/rename-form";
 import { Avatar } from "@/components/ui/avatar";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { getManagedUser } from "@/modules/access/queries";
+import { canRenameUser } from "@/modules/access/rename-user";
 import { assignableRoles, canManageUser, grantablePermissions } from "@/modules/access/rules";
 import { requirePermission } from "@/modules/auth/dal";
 import { ROLE_LABELS, ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
@@ -117,6 +119,21 @@ export default async function UserAccessPage({ params }: PageProps<"/usuarios/[i
             <p className="mt-1 max-w-prose text-sm text-steel">{blocked.explanation}</p>
           </div>
         </Panel>
+      )}
+
+      {/*
+        Fora do `editable`: corrigir nome não segue a hierarquia de acesso.
+        Quem tem `users:rename` arruma o nome de qualquer conta, inclusive a
+        do dono e a própria — ver rename-user.ts.
+      */}
+      {canRenameUser(actor) && (
+        <div className="mt-6">
+          <RenameForm
+            targetUserId={target.id}
+            currentName={target.name}
+            email={target.email}
+          />
+        </div>
       )}
     </>
   );

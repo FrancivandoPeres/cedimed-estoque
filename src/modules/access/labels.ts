@@ -101,8 +101,22 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
         permission: "users:manage",
         label: "Gerenciar acessos",
         description:
-          "Abrir a área de usuários, alterar perfis, conceder e retirar permissões e ler a auditoria. É a capacidade do Gugu / TI.",
-        where: "Usuários, Auditoria de acessos",
+          "Abrir a área de usuários, alterar perfis e conceder ou retirar permissões. É a capacidade do Gugu / TI.",
+        where: "Usuários",
+      },
+      {
+        permission: "users:rename",
+        label: "Corrigir nome de cadastro",
+        description:
+          "Arrumar o nome de quem responde por uma conta — inclusive o do dono e o próprio. Não entrega poder nenhum, e toda correção vai para o livro-razão com motivo.",
+        where: "Usuários",
+      },
+      {
+        permission: "audit:read",
+        label: "Ler o livro-razão",
+        description:
+          "Ver toda alteração de conta e de acesso já feita no sistema, de todo mundo — inclusive do dono. O registro nunca é alterado nem apagado.",
+        where: "Livro-razão",
       },
     ],
   },
@@ -115,6 +129,8 @@ export const AUDIT_ACTION_LABELS: Record<AccessAuditAction, string> = {
   PERMISSION_RESET: "Ajuste individual removido",
   USER_ACTIVATED: "Acesso reativado",
   USER_DEACTIVATED: "Acesso desativado",
+  NAME_CHANGED: "Nome do cadastro corrigido",
+  DISPLAY_NAME_CHANGED: "Nome de tratamento trocado",
 };
 
 /**
@@ -151,4 +167,6 @@ export const AUDIT_ACTION_TONES: Record<AccessAuditAction, string> = {
   PERMISSION_RESET: "bg-floor-deep text-ink-soft",
   USER_ACTIVATED: "bg-stock-soft text-stock",
   USER_DEACTIVATED: "bg-danger-soft text-danger",
+  NAME_CHANGED: "bg-signal-soft text-attention-ink",
+  DISPLAY_NAME_CHANGED: "bg-floor-deep text-ink-soft",
 };

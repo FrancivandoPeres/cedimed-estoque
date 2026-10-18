@@ -7,6 +7,7 @@ import { USER_ROLES } from "@/db/schema";
 import { requirePermission } from "@/modules/auth/dal";
 import { PERMISSIONS } from "@/modules/auth/permissions";
 import { applyAccessChange, loadTarget } from "./apply-change";
+import { AccountNameSchema, renameUser, UserNotFoundError } from "./rename-user";
 import { AccessRuleError, assertCanManageUser, REASON_MAX } from "./rules";
 
 export type AccessActionState =
@@ -80,4 +81,47 @@ export async function saveUserAccessAction(
     console.error("Falha ao salvar o acesso", error);
     return { error: "Não foi possível salvar agora. Tente de novo." };
   }
+}
+
+export type RenameActionState = { error?: string; saved?: true } | undefined;
+
+/**
+ * Corrige o nome de quem responde por uma conta.
+ *
+ * Não passa pela hierarquia de `assertCanManageUser` de propósito — ver o
+ * comentário em rename-user.ts. A porta aqui é a capacidade `users:rename`,
+ * que só o dono e a T.I. têm, e toda correção fica no livro-razão.
+ */
+export async function renameUserAction(
+  _state: RenameActionState,
+  formData: FormData,
+): Promise<RenameActionState> {
+  const actor = await requirePermission("users:rename");
+
+  const targetUserId = String(formData.get("targetUserId") ?? "");
+  if (!targetUserId) return { error: "Usuário inválido." };
+
+  const parsed = AccountNameSchema.safeParse({
+    name: formData.get("name"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) {
+    const { fieldErrors, formErrors } = z.flattenError(parsed.error);
+    return {
+      error:
+        fieldErrors.name?.[0] ?? fieldErrors.reason?.[0] ?? formErrors[0] ?? "Revise os campos.",
+    };
+  }
+
+  try {
+    await renameUser(db, actor.id, targetUserId, parsed.data);
+  } catch (error) {
+    if (error instanceof UserNotFoundError) return { error: error.message };
+    console.error("Falha ao corrigir o nome do cadastro", error);
+    return { error: "Não foi possível salvar agora. Tente de novo." };
+  }
+
+  // O nome aparece no menu, no rastro e na matriz: o layout inteiro refaz.
+  revalidatePath("/", "layout");
+  return { saved: true };
 }

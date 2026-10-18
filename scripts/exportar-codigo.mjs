@@ -35,6 +35,7 @@ const GRUPOS = [
       ".env.example",
       ".gitignore",
       "scripts/exportar-codigo.mjs",
+      ".githooks/pre-commit",
     ],
   },
   { titulo: "Banco de dados", pasta: "src/db", extensoes: [".ts"] },
@@ -78,6 +79,20 @@ const LINGUAGEM = {
   ".example": "ini",
 };
 
+/** Arquivos sem extensão, ou cujo nome inteiro é a extensão. */
+const LINGUAGEM_POR_NOME = {
+  "pre-commit": "sh",
+  ".gitignore": "ini",
+};
+
+function linguagemDe(caminho) {
+  const base = caminho.slice(caminho.lastIndexOf("/") + 1);
+  const ponto = base.lastIndexOf(".");
+  // ponto <= 0 cobre "pre-commit" (nenhum) e ".gitignore" (só o do começo).
+  if (ponto <= 0) return LINGUAGEM_POR_NOME[base] ?? "";
+  return LINGUAGEM[base.slice(ponto)] ?? "";
+}
+
 const ehTeste = (caminho) => /\.test\.tsx?$/.test(caminho) || caminho.startsWith("src/test/");
 
 function listar(pasta, extensoes, raso) {
@@ -116,10 +131,9 @@ function cerca(conteudo) {
 }
 
 function bloco(caminho) {
-  const ext = caminho.slice(caminho.lastIndexOf("."));
   const conteudo = readFileSync(join(RAIZ, caminho), "utf8").replace(/\s+$/, "");
   const cercado = cerca(conteudo);
-  return `## ${caminho}\n\n${cercado}${LINGUAGEM[ext] ?? ""}\n${conteudo}\n${cercado}\n`;
+  return `## ${caminho}\n\n${cercado}${linguagemDe(caminho)}\n${conteudo}\n${cercado}\n`;
 }
 
 const todosOsTestes = listar("src", [".ts", ".tsx"], false).filter(ehTeste);

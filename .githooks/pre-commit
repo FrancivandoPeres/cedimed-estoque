@@ -1,0 +1,17 @@
+#!/bin/sh
+#
+# Refaz data/cedimed-codigo-principal.md antes de cada commit.
+#
+# O arquivo é o código principal do sistema do jeito que o Francivando lê.
+# Deixar isso na memória de quem commita é garantir que uma hora vai faltar —
+# então o próprio Git refaz, sem perguntar. O arquivo não entra no commit:
+# data/ está no .gitignore. O que entra é o script que o gera.
+#
+# Se algum arquivo do Git ficar de fora da exportação, o script falha e o
+# commit para junto. É de propósito: nada some calado.
+node scripts/exportar-codigo.mjs || {
+  echo ""
+  echo "O commit parou: a exportação do código deixou arquivo de fora."
+  echo "Acrescente cada um a GRUPOS ou a DESCARTES em scripts/exportar-codigo.mjs."
+  exit 1
+}

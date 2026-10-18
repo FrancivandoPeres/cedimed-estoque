@@ -90,6 +90,10 @@ export const ACCESS_AUDIT_ACTIONS = [
   "PERMISSION_RESET",
   "USER_ACTIVATED",
   "USER_DEACTIVATED",
+  /** Nome do cadastro corrigido — quem responde pela conta mudou de nome. */
+  "NAME_CHANGED",
+  /** A própria pessoa trocou o nome pelo qual quer ser chamada. */
+  "DISPLAY_NAME_CHANGED",
 ] as const;
 export type AccessAuditAction = (typeof ACCESS_AUDIT_ACTIONS)[number];
 

@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import * as z from "zod";
 import { db } from "@/db/client";
-import { users } from "@/db/schema";
+import { accessAuditLog, users } from "@/db/schema";
 import { requireUser } from "./dal";
 import { DisplayNameSchema } from "./display-name";
 import { hashPassword, verifyPassword } from "./password";
@@ -113,7 +113,33 @@ export async function saveDisplayName(
   }
 
   try {
-    await db.update(users).set({ displayName: escolhido }).where(eq(users.id, user.id));
+    /**
+     * A troca e o registro na mesma transação. Trocar de nome é coisa miúda
+     * perto de mexer em permissão, mas é a pessoa mudando como os outros a
+     * veem — e o livro-razão existe para a T.I. não descobrir isso de
+     * surpresa. Quem troca não troca em silêncio.
+     */
+    await db.transaction(async (tx) => {
+      const [antes] = await tx
+        .select({ displayName: users.displayName })
+        .from(users)
+        .where(eq(users.id, user.id));
+
+      if (!antes || antes.displayName === escolhido) return;
+
+      await tx.update(users).set({ displayName: escolhido }).where(eq(users.id, user.id));
+      await tx.insert(accessAuditLog).values({
+        actorId: user.id,
+        targetUserId: user.id,
+        action: "DISPLAY_NAME_CHANGED",
+        permission: null,
+        previousValue: antes.displayName,
+        newValue: escolhido,
+        reason: escolhido
+          ? "Escolha da própria pessoa, em Meu perfil."
+          : "Voltou a usar o nome do cadastro, em Meu perfil.",
+      });
+    });
   } catch (error) {
     console.error("Falha ao salvar o nome de tratamento", error);
     return { error: "Não foi possível salvar agora. Tente de novo." };

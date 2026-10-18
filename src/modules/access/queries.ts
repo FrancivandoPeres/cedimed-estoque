@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
 import {
@@ -111,8 +111,14 @@ const targetUser = alias(users, "target_user");
  */
 export async function listAccessAudit({
   targetUserId,
+  actions,
   limit = 200,
-}: { targetUserId?: string; limit?: number } = {}): Promise<AccessAuditEntry[]> {
+}: {
+  targetUserId?: string;
+  /** Tipos de alteração a mostrar; vazio ou ausente traz tudo. */
+  actions?: readonly AccessAuditAction[];
+  limit?: number;
+} = {}): Promise<AccessAuditEntry[]> {
   const base = db
     .select({
       id: accessAuditLog.id,
@@ -133,9 +139,12 @@ export async function listAccessAudit({
     .innerJoin(targetUser, eq(targetUser.id, accessAuditLog.targetUserId))
     .$dynamic();
 
-  const filtered = targetUserId
-    ? base.where(eq(accessAuditLog.targetUserId, targetUserId))
-    : base;
+  const condicoes = [
+    targetUserId ? eq(accessAuditLog.targetUserId, targetUserId) : undefined,
+    actions && actions.length > 0 ? inArray(accessAuditLog.action, actions) : undefined,
+  ].filter((c) => c !== undefined);
+
+  const filtered = condicoes.length > 0 ? base.where(and(...condicoes)) : base;
 
   return filtered.orderBy(desc(accessAuditLog.createdAt)).limit(limit);
 }

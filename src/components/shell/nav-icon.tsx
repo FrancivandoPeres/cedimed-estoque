@@ -2,6 +2,13 @@ import type { ReactNode } from "react";
 import type { NavIcon as NavIconName } from "./navigation";
 
 const paths: Record<NavIconName, ReactNode> = {
+  // Livro aberto com o lacre: registro que ninguém reescreve.
+  ledger: (
+    <>
+      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5.5A1.5 1.5 0 0 1 4 15.5Z" />
+      <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h4.5a1.5 1.5 0 0 0 1.5-1.5Z" />
+    </>
+  ),
   panel: (
     <>
       <rect x="3" y="3" width="7" height="9" rx="1" />
