@@ -30,3 +30,14 @@ export function startsWith(column: Column, term: string): SQL {
 export function alphabetical(column: AnyColumn): SQL {
   return sql`lower(${column})`;
 }
+
+/**
+ * O nome pelo qual a pessoa é chamada no sistema: o que ela escolheu, ou o
+ * nome da conta para quem nunca escolheu. É a versão em SQL do
+ * `treatmentName` de modules/auth/display-name.ts — as duas precisam
+ * concordar, senão a mesma pessoa apareceria com dois nomes dependendo da
+ * tela.
+ */
+export function treatmentNameSql(name: AnyColumn, displayName: AnyColumn): SQL<string> {
+  return sql<string>`coalesce(${displayName}, ${name})`;
+}

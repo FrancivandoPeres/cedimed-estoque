@@ -1,11 +1,14 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import * as z from "zod";
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
+import { requireUser } from "./dal";
+import { DisplayNameSchema } from "./display-name";
 import { hashPassword, verifyPassword } from "./password";
 import { checkLoginBlock, clearLoginFailures, registerLoginFailure } from "./rate-limit";
 import { createSession, deleteSession } from "./session";
@@ -79,4 +82,44 @@ async function requestIp(): Promise<string | null> {
 export async function logout() {
   await deleteSession();
   redirect("/login");
+}
+
+export type ProfileState = { error?: string; saved?: true } | undefined;
+
+/**
+ * A própria pessoa escolhe como quer ser chamada no sistema.
+ *
+ * Mexe só no nome de tratamento de quem está logado — nunca no e-mail, que é
+ * a chave do login, nem na conta de outra pessoa. Campo vazio volta ao nome
+ * da conta, que é como se desfaz a escolha.
+ */
+export async function saveDisplayName(
+  _state: ProfileState,
+  formData: FormData,
+): Promise<ProfileState> {
+  const user = await requireUser();
+
+  // "voltar a usar este": apaga a escolha e o nome do cadastro volta a valer.
+  // É um botão à parte porque limpar o campo e salvar não é óbvio para quem
+  // só quer desfazer.
+  let escolhido: string | null = null;
+  if (!formData.has("usarNomeDoCadastro")) {
+    const parsed = DisplayNameSchema.safeParse({ displayName: formData.get("displayName") });
+    if (!parsed.success) {
+      const { fieldErrors, formErrors } = z.flattenError(parsed.error);
+      return { error: fieldErrors.displayName?.[0] ?? formErrors[0] ?? "Revise o nome." };
+    }
+    escolhido = parsed.data.displayName;
+  }
+
+  try {
+    await db.update(users).set({ displayName: escolhido }).where(eq(users.id, user.id));
+  } catch (error) {
+    console.error("Falha ao salvar o nome de tratamento", error);
+    return { error: "Não foi possível salvar agora. Tente de novo." };
+  }
+
+  // O nome aparece no menu de todas as telas: o layout inteiro precisa refazer.
+  revalidatePath("/", "layout");
+  return { saved: true };
 }

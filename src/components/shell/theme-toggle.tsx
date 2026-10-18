@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FOOTER_BUTTON, type FooterTone } from "@/components/shell/footer-button";
 import { cn } from "@/lib/cn";
 import {
   type Theme,
@@ -13,8 +14,20 @@ import {
 /**
  * Troca o tema na hora, sem recarregar: muda o `data-theme` do documento e
  * grava a escolha no cookie, que o servidor lê na próxima visita.
+ *
+ * `compact` é a forma do rodapé do menu: um botão só, que mostra o tema de
+ * agora e troca ao ser clicado. Os dois segmentos lado a lado não cabem na
+ * mesma linha de "Meu perfil" e "Sair" numa faixa de 272px.
  */
-export function ThemeToggle({ current, tone = "rail" }: { current: Theme; tone?: "rail" | "page" }) {
+export function ThemeToggle({
+  current,
+  tone = "rail",
+  compact = false,
+}: {
+  current: Theme;
+  tone?: FooterTone;
+  compact?: boolean;
+}) {
   const [theme, setTheme] = useState<Theme>(current);
 
   // Pinta a tela na hora e guarda a escolha. O cookie é comum, de propósito:
@@ -26,6 +39,20 @@ export function ThemeToggle({ current, tone = "rail" }: { current: Theme; tone?:
   }, [theme]);
 
   const noMenu = tone === "rail";
+
+  if (compact) {
+    const outro: Theme = theme === "claro" ? "escuro" : "claro";
+    return (
+      <button type="button" onClick={() => setTheme(outro)} className={FOOTER_BUTTON[tone]}>
+        {theme === "claro" ? <SolIcone /> : <LuaIcone />}
+        {THEME_LABELS[theme]}
+        <span className="sr-only">
+          {" "}
+          — mudar para o tema {THEME_LABELS[outro].toLowerCase()}
+        </span>
+      </button>
+    );
+  }
 
   return (
     <div

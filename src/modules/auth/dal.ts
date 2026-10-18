@@ -27,6 +27,7 @@ export const getCurrentUser = cache(async () => {
     .select({
       id: users.id,
       name: users.name,
+      displayName: users.displayName,
       email: users.email,
       role: users.role,
       active: users.active,
@@ -52,6 +53,7 @@ export const getCurrentUser = cache(async () => {
   return {
     id: first.id,
     name: first.name,
+    displayName: first.displayName,
     email: first.email,
     role: first.role,
     active: first.active,

@@ -1,0 +1,177 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+import { FOOTER_BUTTON, type FooterTone } from "@/components/shell/footer-button";
+import { inputClasses } from "@/components/ui/field";
+import { type ProfileState, saveDisplayName } from "@/modules/auth/actions";
+import { DISPLAY_NAME_MAX_LENGTH } from "@/modules/auth/display-name";
+
+/**
+ * "Meu perfil": onde a pessoa escolhe como quer aparecer no sistema.
+ *
+ * Fica no rodapé do menu, ao lado de Sair e do tema, porque é o canto da
+ * tela que fala da pessoa — o resto do menu fala do estoque.
+ */
+export function ProfileButton({
+  name,
+  accountName,
+  email,
+  tone = "rail",
+}: {
+  /** Já resolvido: o nome escolhido, ou o da conta para quem nunca escolheu. */
+  name: string;
+  /** O nome que a T.I. cadastrou. Serve de volta para quem quiser desfazer. */
+  accountName: string;
+  email: string;
+  tone?: FooterTone;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setIsOpen(true);
+          dialogRef.current?.showModal();
+        }}
+        className={FOOTER_BUTTON[tone]}
+      >
+        Meu perfil
+      </button>
+
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="meu-perfil-titulo"
+        onClose={() => setIsOpen(false)}
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-scrim/60"
+      >
+        {isOpen && (
+          <ProfilePanel
+            name={name}
+            accountName={accountName}
+            email={email}
+            onClose={() => dialogRef.current?.close()}
+          />
+        )}
+      </dialog>
+    </>
+  );
+}
+
+function ProfilePanel({
+  name,
+  accountName,
+  email,
+  onClose,
+}: {
+  name: string;
+  accountName: string;
+  email: string;
+  onClose: () => void;
+}) {
+  const [state, action, pending] = useActionState<ProfileState, FormData>(
+    saveDisplayName,
+    undefined,
+  );
+
+  // Salvou: fecha e o menu já volta com o nome novo.
+  useEffect(() => {
+    if (state?.saved) onClose();
+  }, [state, onClose]);
+
+  // Só faz sentido oferecer a volta para quem está usando outro nome.
+  const escolheuOutroNome = name !== accountName;
+
+  return (
+    <form action={action} className="flex flex-col">
+      <header className="flex items-start justify-between gap-3 border-b border-line px-6 pb-4 pt-6">
+        <div>
+          <h2 id="meu-perfil-titulo" className="font-signage text-2xl font-bold">
+            Meu perfil
+          </h2>
+          <p className="mt-1 text-sm text-steel">Como você aparece para o resto da equipe.</p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar meu perfil"
+          className="-mr-2 -mt-1 shrink-0 rounded px-2 py-1 text-xl leading-none text-steel hover:bg-floor hover:text-ink"
+        >
+          ×
+        </button>
+      </header>
+
+      <div className="space-y-5 px-6 py-5">
+        {/*
+          O e-mail fica à vista mas fora de alcance: é com ele que se entra no
+          sistema, e não existe "esqueci minha senha" aqui. Quem errasse o
+          próprio e-mail ficaria trancado para fora até a T.I. abrir o banco.
+        */}
+        <div className="rounded-[var(--radius-panel)] bg-floor px-3.5 py-3">
+          <p className="text-[0.6875rem] font-bold tracking-wide text-steel">E-MAIL DE LOGIN</p>
+          <p className="mt-0.5 break-all text-sm font-medium text-ink">{email}</p>
+          <p className="mt-1 text-xs text-steel">
+            É a chave da sua conta. Só a T.I. troca — fale com ela se estiver errado.
+          </p>
+        </div>
+
+        <div className="border-t border-line pt-5">
+          <label
+            htmlFor="nome-de-tratamento"
+            className="mb-2 block text-sm font-semibold text-ink"
+          >
+            Como você quer aparecer no sistema
+          </label>
+
+          <div className="flex gap-2">
+            <input
+              id="nome-de-tratamento"
+              name="displayName"
+              type="text"
+              autoFocus
+              defaultValue={name}
+              maxLength={DISPLAY_NAME_MAX_LENGTH}
+              placeholder="Ex.: Peres"
+              aria-invalid={state?.error ? true : undefined}
+              aria-describedby={state?.error ? "nome-de-tratamento-erro" : undefined}
+              className={`${inputClasses} min-w-0 flex-1`}
+            />
+            <button
+              type="submit"
+              disabled={pending}
+              className="h-11 shrink-0 rounded-[var(--radius-panel)] bg-ink px-4 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-soft disabled:opacity-60"
+            >
+              {pending ? "Salvando…" : "Salvar nome"}
+            </button>
+          </div>
+
+          {state?.error ? (
+            <p id="nome-de-tratamento-erro" role="alert" className="mt-2 text-sm text-danger">
+              {state.error}
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-steel">
+              Nome do cadastro: <span className="font-semibold text-ink-soft">{accountName}</span>
+              {escolheuOutroNome && (
+                <>
+                  {" · "}
+                  <button
+                    type="submit"
+                    name="usarNomeDoCadastro"
+                    value="1"
+                    disabled={pending}
+                    className="text-steel underline underline-offset-2 hover:text-ink"
+                  >
+                    voltar a usar este
+                  </button>
+                </>
+              )}
+            </p>
+          )}
+        </div>
+      </div>
+    </form>
+  );
+}

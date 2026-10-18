@@ -40,7 +40,14 @@ export type UserRole = (typeof USER_ROLES)[number];
 
 export const users = pgTable("users", {
   id: id(),
+  /** Nome da conta — quem responde pelo acesso. Só a T.I. altera. */
   name: text("name").notNull(),
+  /**
+   * Como a pessoa pede para ser chamada; nulo em quem nunca escolheu, e aí
+   * vale o `name`. Separado para a troca de apelido não apagar o nome de quem
+   * assinou cada movimentação. Ver modules/auth/display-name.ts.
+   */
+  displayName: text("display_name"),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   role: text("role", { enum: USER_ROLES }).notNull(),

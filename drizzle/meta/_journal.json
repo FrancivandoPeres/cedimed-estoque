@@ -43,6 +43,13 @@
       "when": 1792018768824,
       "tag": "0005_harsh_stardust",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792287392297,
+      "tag": "0006_nome_de_tratamento",
+      "breakpoints": true
     }
   ]
 }

@@ -11,6 +11,7 @@ import { EmptyState, Panel, PanelMore } from "@/components/ui/panel";
 import { formatLongToday, formatNumber } from "@/lib/format";
 import { greetingFor, phraseFor } from "@/lib/greeting";
 import { requirePermission } from "@/modules/auth/dal";
+import { treatmentName } from "@/modules/auth/display-name";
 import { can } from "@/modules/auth/permissions";
 import { DASHBOARD_LIST_LIMIT, getDashboardSummary } from "@/modules/dashboard/queries";
 import { ExpiryText } from "@/components/inventory/stock-badges";
@@ -42,7 +43,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
       {recemChegado && (
         <WelcomeOverlay
           greeting={greetingFor(agora)}
-          name={user.name}
+          name={treatmentName(user)}
           phrase={phraseFor(user.id, agora)}
           today={formatLongToday(agora)}
         />
