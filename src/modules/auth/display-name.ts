@@ -8,6 +8,14 @@ import * as z from "zod";
  * acessos. O nome de tratamento é como o galpão chama essa pessoa, e quem
  * escolhe é ela. Juntar os dois num campo só faria a troca de apelido apagar
  * o nome de quem assinou cada movimentação.
+ *
+ * Por isso ele vale só onde a pessoa fala consigo mesma: o rodapé do menu e
+ * a saudação de entrada. **Nas telas de rastreio — Movimentações, o filtro
+ * por usuário, Lotes retidos e Liberações — vale o `name` da conta**, que
+ * nenhuma tela altera. Se o apelido valesse ali, bastaria alguém se chamar
+ * "Francivando" para o histórico dizer que foi o Francivando quem tirou o
+ * remédio. Num distribuidor de medicamento, o rastro tem que apontar para
+ * uma pessoa, não para um apelido que ela mesma escolheu hoje.
  */
 
 /** Cabe na faixa de 272px do menu sem cortar no meio da palavra. */

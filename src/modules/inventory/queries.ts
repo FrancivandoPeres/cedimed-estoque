@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, gt, inArray, or, type SQL } from "drizzle-orm";
 import { db } from "@/db/client";
-import { alphabetical, contains, treatmentNameSql } from "@/db/sql";
+import { alphabetical, contains } from "@/db/sql";
 import {
   batches,
   corridors,
@@ -154,7 +154,7 @@ export async function getPositionDetail(code: string): Promise<PositionDetail | 
   const pending = await db
     .select({
       stockItemId: releaseRequests.stockItemId,
-      requestedBy: treatmentNameSql(users.name, users.displayName),
+      requestedBy: users.name,
       createdAt: releaseRequests.createdAt,
     })
     .from(releaseRequests)

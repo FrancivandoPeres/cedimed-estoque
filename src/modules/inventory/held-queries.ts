@@ -1,6 +1,5 @@
 import "server-only";
 import { and, asc, eq, gt, ne, sql } from "drizzle-orm";
-import { treatmentNameSql } from "@/db/sql";
 import { db } from "@/db/client";
 import {
   batches,
@@ -52,7 +51,7 @@ export async function listHeldStock(): Promise<HeldStock[]> {
       positionCode: positions.code,
       positionSector: positions.sector,
       status: stockItems.status,
-      pendingRequestBy: treatmentNameSql(users.name, users.displayName),
+      pendingRequestBy: users.name,
       pendingRequestAt: releaseRequests.createdAt,
     })
     .from(stockItems)
