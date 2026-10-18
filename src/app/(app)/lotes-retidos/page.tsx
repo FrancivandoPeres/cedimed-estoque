@@ -23,7 +23,11 @@ export default async function HeldStockPage() {
         title="Lotes retidos"
         description={
           totals.count > 0
-            ? `${plural(totals.count, "lote", "lotes")} sem poder sair, ${formatNumber(totals.units)} unidades paradas.`
+            ? /*
+               * A ordem precisa estar escrita: sem isso, quem olha a lista não
+               * sabe por que um lote está no topo e fica procurando o critério.
+               */
+              `${plural(totals.count, "lote", "lotes")} sem poder sair, ${formatNumber(totals.units)} unidades paradas. Em ordem de urgência: o que vence antes vem primeiro e, no mesmo prazo, a quarentena na frente — é a que ainda pode ser liberada.`
             : "Lotes em quarentena ou bloqueados aparecem aqui."
         }
       />

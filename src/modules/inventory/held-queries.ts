@@ -1,6 +1,7 @@
 import "server-only";
-import { and, asc, eq, gt, ne, sql } from "drizzle-orm";
+import { and, eq, gt, ne, sql } from "drizzle-orm";
 import { db } from "@/db/client";
+import { ordenarRetidos } from "./held-order";
 import {
   batches,
   medications,
@@ -38,9 +39,17 @@ export interface HeldStockTotals {
 
 const held = and(gt(stockItems.quantity, 0), ne(stockItems.status, "AVAILABLE"));
 
-/** Lotes retidos, do mais urgente (bloqueado) ao resto, em ordem de posição. */
-export async function listHeldStock(): Promise<HeldStock[]> {
-  return db
+/**
+ * Lotes retidos, em ordem de prioridade de saída: o que vence antes vem
+ * primeiro e, dentro da mesma faixa de urgência, a quarentena na frente do
+ * bloqueio. A regra e o porquê moram em held-order.ts.
+ *
+ * A ordenação é feita em memória porque a faixa de validade depende da data
+ * de hoje, e são algumas dezenas de linhas — não compensa um CASE de datas no
+ * SQL que ninguém consegue ler nem testar sozinho.
+ */
+export async function listHeldStock(agora = new Date()): Promise<HeldStock[]> {
+  const retidos = await db
     .select({
       stockItemId: stockItems.id,
       medicationName: medications.name,
@@ -63,13 +72,9 @@ export async function listHeldStock(): Promise<HeldStock[]> {
       and(eq(releaseRequests.stockItemId, stockItems.id), eq(releaseRequests.status, "PENDING")),
     )
     .leftJoin(users, eq(users.id, releaseRequests.requestedBy))
-    .where(held)
-    .orderBy(
-      // Bloqueado primeiro: é o caso mais grave.
-      sql`case when ${stockItems.status} = 'BLOCKED' then 0 else 1 end`,
-      asc(positions.code),
-      asc(medications.name),
-    );
+    .where(held);
+
+  return ordenarRetidos(retidos, agora);
 }
 
 /** Totais para o resumo do painel e para o aviso no menu. */
