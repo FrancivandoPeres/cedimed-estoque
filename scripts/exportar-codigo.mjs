@@ -1,15 +1,23 @@
 /**
- * Junta todo o código do sistema num arquivo só, para leitura.
+ * Junta o sistema em dois arquivos, para leitura.
  *
- * Saída: data/cedimed-codigo-principal.md — um bloco de código por arquivo,
- * com a linguagem marcada, para o editor colorir como colore no projeto.
+ *   data/cedimed-codigo-principal.md   só código
+ *   data/cedimed-documentacao.md       só a prosa
  *
- * Rode `npm run codigo` depois de mexer no código: o arquivo é refeito do
- * zero, então nunca fica contando uma versão antiga do sistema.
+ * Dois arquivos e não um: quem abre o principal quer ler código, e um README
+ * no meio quebra a leitura — além de os títulos internos dele entrarem no
+ * mesmo nível dos nomes de arquivo, fazendo parecer que existe um arquivo
+ * chamado "Primeiros passos".
+ *
+ * Cada arquivo vira um bloco com a linguagem marcada, para o editor colorir
+ * como colore no projeto.
+ *
+ * Rode `npm run codigo` depois de mexer em qualquer coisa: os dois são
+ * refeitos do zero, então nunca ficam contando uma versão antiga do sistema.
  *
  * No fim, o script confere o resultado contra a lista do Git e reclama de
- * qualquer arquivo que tenha ficado de fora sem estar na lista de descartes
- * aqui embaixo. Arquivo novo nunca some calado.
+ * qualquer arquivo que não tenha entrado em nenhum dos dois sem estar na
+ * lista de descartes aqui embaixo. Arquivo novo nunca some calado.
  */
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -18,6 +26,7 @@ import { fileURLToPath } from "node:url";
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DESTINO = join(RAIZ, "data", "cedimed-codigo-principal.md");
+const DESTINO_DOC = join(RAIZ, "data", "cedimed-documentacao.md");
 
 /** A ordem aqui é a ordem de leitura: do alicerce até a tela. */
 const GRUPOS = [
@@ -50,10 +59,12 @@ const GRUPOS = [
   { titulo: "Telas e rotas", pasta: "src/app", extensoes: [".ts", ".tsx"] },
   // Os testes ficam por último: quem lê o sistema lê primeiro o que ele faz.
   { titulo: "Testes", testes: true },
-  {
-    titulo: "Documentação",
-    arquivos: ["README.md", "docs/ARQUITETURA.md", "AGENTS.md", "CLAUDE.md"],
-  },
+];
+
+/** O arquivo vizinho: a prosa que explica o sistema, fora do caminho de quem lê código. */
+const GRUPOS_DOC = [
+  { titulo: "Documentação", arquivos: ["README.md", "docs/ARQUITETURA.md"] },
+  { titulo: "Instruções de ferramenta", arquivos: ["AGENTS.md", "CLAUDE.md"] },
 ];
 
 /**
@@ -62,6 +73,8 @@ const GRUPOS = [
  *   package-lock.json   10 mil linhas escritas pelo npm, não por nós
  *   drizzle/meta/       fotografias do schema que o drizzle-kit gera sozinho
  *   imagens e fontes    não são texto, não cabem num bloco de código
+ *
+ * A prosa não está aqui: ela sai no arquivo vizinho, pela lista GRUPOS_DOC.
  */
 const DESCARTES = [
   { padrao: /^package-lock\.json$/, motivo: "gerado pelo npm" },
@@ -139,27 +152,35 @@ function bloco(caminho) {
 
 const todosOsTestes = listar("src", [".ts", ".tsx"], false).filter(ehTeste);
 
-const incluidos = [];
-const partes = [];
-for (const grupo of GRUPOS) {
-  let arquivos;
-  if (grupo.testes) {
-    arquivos = todosOsTestes;
-  } else if (grupo.arquivos) {
-    arquivos = grupo.arquivos.filter(existe);
-  } else {
-    arquivos = listar(grupo.pasta, grupo.extensoes, grupo.raso).filter((a) => !ehTeste(a));
+/** Monta um arquivo a partir de uma lista de grupos; devolve o que entrou nele. */
+function montar(grupos, destino) {
+  const incluidos = [];
+  const partes = [];
+
+  for (const grupo of grupos) {
+    let arquivos;
+    if (grupo.testes) {
+      arquivos = todosOsTestes;
+    } else if (grupo.arquivos) {
+      arquivos = grupo.arquivos.filter(existe);
+    } else {
+      arquivos = listar(grupo.pasta, grupo.extensoes, grupo.raso).filter((a) => !ehTeste(a));
+    }
+    if (arquivos.length === 0) continue;
+
+    partes.push(`# ${grupo.titulo}\n`);
+    for (const arquivo of arquivos) {
+      partes.push(bloco(arquivo));
+      incluidos.push(arquivo);
+    }
   }
-  if (arquivos.length === 0) continue;
-  partes.push(`# ${grupo.titulo}\n`);
-  for (const arquivo of arquivos) {
-    partes.push(bloco(arquivo));
-    incluidos.push(arquivo);
-  }
+
+  writeFileSync(destino, partes.join("\n"), "utf8");
+  console.log(`${relative(RAIZ, destino)}: ${incluidos.length} arquivos`);
+  return incluidos;
 }
 
-writeFileSync(DESTINO, partes.join("\n"), "utf8");
-console.log(`${relative(RAIZ, DESTINO)}: ${incluidos.length} arquivos`);
+const incluidos = [...montar(GRUPOS, DESTINO), ...montar(GRUPOS_DOC, DESTINO_DOC)];
 
 /* Conferência: tudo que o Git conhece está no arquivo ou na lista de descartes? */
 const noGit = execFileSync("git", ["ls-files"], { cwd: RAIZ, encoding: "utf8" })
