@@ -7,7 +7,7 @@ import {
 
 interface Props {
   medications: { id: string; name: string; code: string }[];
-  users: { id: string; name: string }[];
+  users: { id: string; name: string; email: string }[];
   current: { medicamento: string; usuario: string; tipo: string; de: string; ate: string };
 }
 
@@ -66,7 +66,7 @@ export function MovementFiltersForm({ medications, users, current }: Props) {
             <option value="">Todos</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>
-                {u.name}
+                {u.name} ({u.email})
               </option>
             ))}
           </select>

@@ -160,7 +160,14 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                         </Link>
                       )}
                       <span>Validade {formatIsoDate(row.expiryDate)}</span>
-                      <span>{row.userName}</span>
+                      {/*
+                        Nome e e-mail juntos: o nome pode repetir entre duas
+                        pessoas, o e-mail não. Quem lê o rastro precisa saber
+                        de qual conta saiu a movimentação.
+                      */}
+                      <span className="min-w-0">
+                        {row.userName} <span className="break-all">({row.userEmail})</span>
+                      </span>
                     </p>
                     {row.reason && <p className="mt-1 text-xs text-steel">{row.reason}</p>}
                   </li>
@@ -239,7 +246,10 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                           </>
                         )}
                       </td>
-                      <td className="px-5 py-3">{row.userName}</td>
+                      <td className="px-5 py-3">
+                        <span className="block font-medium text-ink">{row.userName}</span>
+                        <span className="block text-xs text-steel">{row.userEmail}</span>
+                      </td>
                     </tr>
                   );
                 })}

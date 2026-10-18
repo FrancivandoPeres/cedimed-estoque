@@ -41,6 +41,8 @@ export interface MovementRow {
   fromPositionCode: string | null;
   toPositionCode: string | null;
   userName: string;
+  /** Identifica a pessoa sem ambiguidade: é único e só a T.I. altera. */
+  userEmail: string;
   reason: string | null;
 }
 
@@ -114,6 +116,7 @@ export async function listMovements(filters: MovementFilters = {}): Promise<Move
       fromPositionCode: fromPosition.code,
       toPositionCode: toPosition.code,
       userName: users.name,
+      userEmail: users.email,
       reason: stockMovements.reason,
     })
     .from(stockMovements)
@@ -145,10 +148,10 @@ export async function getMovementFilterOptions() {
       .groupBy(medications.id, medications.name, medications.code)
       .orderBy(asc(alphabetical(medications.name))),
     db
-      .select({ id: users.id, name: users.name })
+      .select({ id: users.id, name: users.name, email: users.email })
       .from(users)
       .innerJoin(stockMovements, eq(stockMovements.userId, users.id))
-      .groupBy(users.id, users.name)
+      .groupBy(users.id, users.name, users.email)
       .orderBy(asc(alphabetical(users.name))),
   ]);
   return { medicationOptions, userOptions };
