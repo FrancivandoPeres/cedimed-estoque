@@ -38,8 +38,20 @@ export interface SaidaRanking {
   vezes: number;
 }
 
-/** O que mais saiu no período, do maior para o menor. */
-export async function topSaidas(db: Db, dias: number, agora = new Date()): Promise<SaidaRanking[]> {
+/**
+ * Os cinco medicamentos que mais movimentaram no período, numa direção.
+ *
+ * Entrada e saída são a mesma pergunta virada para lados opostos, então são a
+ * mesma consulta. Cada ranking tem a própria escala: comparar o comprimento
+ * de uma barra de entrada com uma de saída não significa nada, e por isso os
+ * dois blocos ficam separados, cada um com os seus números escritos.
+ */
+async function topPorTipo(
+  db: Db,
+  tipo: "ENTRY" | "EXIT",
+  dias: number,
+  agora: Date,
+): Promise<SaidaRanking[]> {
   return db
     .select({
       medicationId: medications.id,
@@ -51,10 +63,20 @@ export async function topSaidas(db: Db, dias: number, agora = new Date()): Promi
     .from(stockMovements)
     .innerJoin(batches, eq(batches.id, stockMovements.batchId))
     .innerJoin(medications, eq(medications.id, batches.medicationId))
-    .where(and(eq(stockMovements.type, "EXIT"), gte(stockMovements.createdAt, desde(dias, agora))))
+    .where(and(eq(stockMovements.type, tipo), gte(stockMovements.createdAt, desde(dias, agora))))
     .groupBy(medications.id, medications.name, medications.code)
     .orderBy(desc(sql`sum(${stockMovements.quantity})`))
     .limit(5);
+}
+
+/** O que mais saiu no período, do maior para o menor. */
+export function topSaidas(db: Db, dias: number, agora = new Date()): Promise<SaidaRanking[]> {
+  return topPorTipo(db, "EXIT", dias, agora);
+}
+
+/** O que mais entrou no período — o outro lado da porta do galpão. */
+export function topEntradas(db: Db, dias: number, agora = new Date()): Promise<SaidaRanking[]> {
+  return topPorTipo(db, "ENTRY", dias, agora);
 }
 
 export interface ParadoRanking {

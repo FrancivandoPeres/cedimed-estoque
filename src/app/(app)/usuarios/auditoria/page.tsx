@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { RankingSaidas } from "@/components/ti/ranking-saidas";
+import { RankingMovimento } from "@/components/ti/ranking-movimento";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import type { AccessAuditAction } from "@/db/schema";
@@ -21,6 +21,7 @@ import {
   isPeriodo,
   type Periodo,
   resumoDasContas,
+  topEntradas,
   topFornecedores,
   topParados,
   topSaidas,
@@ -44,7 +45,8 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
 
   const dias: Periodo = isPeriodo(diasParam) ? (Number(diasParam) as Periodo) : 30;
 
-  const [saidas, parados, fornecedores, contas, entries] = await Promise.all([
+  const [entradas, saidas, parados, fornecedores, contas, entries] = await Promise.all([
+    topEntradas(db, dias),
     topSaidas(db, dias),
     topParados(db, dias),
     topFornecedores(db, dias),
@@ -78,18 +80,38 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
         }
       />
 
-      {/* A operação: o que sai, o que não sai, de quem vem. */}
+      {/* A operação: o que entra, o que sai, o que não sai, de quem vem. */}
       <div className="space-y-6">
-        <Panel title="O que mais saiu" count={saidas.length}>
-          {saidas.length === 0 ? (
-            <EmptyState title="Nenhuma saída nesse período">
-              Quando alguém retirar unidades de uma posição, o ranking se monta sozinho. Tente uma
-              janela maior.
-            </EmptyState>
-          ) : (
-            <RankingSaidas itens={saidas} />
-          )}
-        </Panel>
+        {/*
+          Entrada e saída lado a lado — as duas direções da porta do galpão.
+          Escalas independentes, de propósito: cada bloco é medido pelo seu
+          próprio líder, e por isso todo valor vem escrito. Uma barra de
+          entrada do mesmo comprimento que uma de saída não quer dizer que os
+          números sejam parecidos.
+        */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Panel title="Top 5 entrada" count={entradas.length}>
+            {entradas.length === 0 ? (
+              <EmptyState title="Nenhuma entrada nesse período">
+                O ranking se monta sozinho conforme os lotes são cadastrados. Tente uma janela
+                maior.
+              </EmptyState>
+            ) : (
+              <RankingMovimento itens={entradas} tom="entrada" />
+            )}
+          </Panel>
+
+          <Panel title="Top 5 saída" count={saidas.length}>
+            {saidas.length === 0 ? (
+              <EmptyState title="Nenhuma saída nesse período">
+                Quando alguém retirar unidades de uma posição, o ranking se monta sozinho. Tente
+                uma janela maior.
+              </EmptyState>
+            ) : (
+              <RankingMovimento itens={saidas} tom="saida" />
+            )}
+          </Panel>
+        </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
           <Panel title="Parado na prateleira">

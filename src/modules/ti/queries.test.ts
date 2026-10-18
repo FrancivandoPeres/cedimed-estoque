@@ -1,7 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb, type TestDb } from "@/test/test-db";
-import { desde, resumoDasContas, topFornecedores, topParados, topSaidas } from "./queries";
+import {
+  desde,
+  resumoDasContas,
+  topEntradas,
+  topFornecedores,
+  topParados,
+  topSaidas,
+} from "./queries";
 
 /**
  * Um galpão pequeno e inventado, montado para as perguntas da tela da T.I.:
@@ -178,5 +185,31 @@ describe("resumoDasContas", () => {
 describe("desde", () => {
   it("anda para trás o número de dias pedido", () => {
     expect(desde(30, new Date("2026-10-18T00:00:00Z")).toISOString().slice(0, 10)).toBe("2026-09-18");
+  });
+});
+
+describe("topEntradas", () => {
+  /**
+   * Entrada e saída saem da mesma consulta, então este teste existe para
+   * garantir que o tipo é mesmo o que separa as duas — e não, digamos, uma
+   * cópia que alguém esqueceu de trocar.
+   */
+  it("ranqueia o que mais entrou, não o que mais saiu", async () => {
+    const r = await topEntradas(t.db, 30, agora);
+    expect(r[0].name).toBe("Soro fisiológico");
+    expect(r[0].units).toBe(900);
+  });
+
+  it("não confunde saída com entrada", async () => {
+    const entradas = await topEntradas(t.db, 30, agora);
+    const saidas = await topSaidas(t.db, 30, agora);
+    // A dipirona lidera as saídas e nem aparece no topo das entradas.
+    expect(saidas[0].name).toBe("Dipirona 500mg");
+    expect(entradas[0].name).not.toBe("Dipirona 500mg");
+  });
+
+  it("a heparina nunca teve entrada registrada e fica de fora", async () => {
+    const r = await topEntradas(t.db, 365, agora);
+    expect(r.map((x) => x.name)).not.toContain("Heparina");
   });
 });
