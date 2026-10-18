@@ -4,6 +4,7 @@ import { INVENTORY_RULES } from "@/config/inventory";
 import { db } from "@/db/client";
 import { batches, medications, positions, type StockItemStatus, stockItems } from "@/db/schema";
 import { expiryThresholds } from "@/modules/inventory/expiry";
+import { ordenarPorUrgencia } from "@/modules/inventory/expiry-order";
 
 /**
  * Os dois alertas do painel — validade e estoque baixo — em um só lugar,
@@ -43,7 +44,7 @@ export async function listExpiringStock(
 ): Promise<ExpiringStock[]> {
   const { attentionLimit } = expiryThresholds(now);
 
-  const query = db
+  const linhas = await db
     .select({
       stockItemId: stockItems.id,
       medicationId: medications.id,
@@ -63,7 +64,15 @@ export async function listExpiringStock(
     .where(and(inStock, lte(batches.expiryDate, attentionLimit)))
     .orderBy(asc(batches.expiryDate), asc(medications.name));
 
-  return limit === undefined ? query : query.limit(limit);
+  /**
+   * A prioridade é decidida aqui, e não no SQL, porque depende da data de
+   * hoje — e o corte do painel vem depois dela de propósito: cortar antes
+   * entregaria os sete primeiros por data, que é justamente a ordem errada.
+   * A faixa de atenção limita a consulta a algumas dezenas de linhas, então
+   * ordenar em memória não custa nada.
+   */
+  const ordenadas = ordenarPorUrgencia(linhas, now);
+  return limit === undefined ? ordenadas : ordenadas.slice(0, limit);
 }
 
 const unitsByMedication = db

@@ -57,7 +57,12 @@ export default async function ExpiringStockPage({ searchParams }: PageProps<"/ve
         title="Próximos do vencimento"
         description={
           lines.length > 0
-            ? `${plural(lines.length, "lote", "lotes")} com validade em até ${attentionDays} dias, do que vence primeiro ao que vence depois.`
+            ? /*
+               * A ordem precisa estar escrita, senão quem abre a tela procura
+               * o critério e não acha — ainda mais aqui, onde o vencido deixou
+               * de vir primeiro e isso contraria o que o olho espera.
+               */
+              `${plural(lines.length, "lote", "lotes")} com validade em até ${attentionDays} dias. Primeiro o que ainda dá tempo de salvar, do mais apertado ao mais folgado; depois o que já venceu.`
             : `Lotes com validade em até ${attentionDays} dias aparecem aqui.`
         }
       />
