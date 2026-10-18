@@ -99,6 +99,8 @@ export interface AccessAuditEntry {
   actorRole: UserRole;
   targetId: string;
   targetName: string;
+  /** Identifica a conta sem ambiguidade — dois nomes podem ser iguais. */
+  targetEmail: string;
   targetRole: UserRole;
 }
 
@@ -132,6 +134,7 @@ export async function listAccessAudit({
       actorRole: actorUser.role,
       targetId: targetUser.id,
       targetName: targetUser.name,
+      targetEmail: targetUser.email,
       targetRole: targetUser.role,
     })
     .from(accessAuditLog)

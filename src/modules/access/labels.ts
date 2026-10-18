@@ -120,7 +120,14 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
  * se concede e se retira na tela de acessos, e o livro-razão não é disso: ele
  * vem com o papel do dono e da T.I. e não sai. Ver ROLE_ONLY_PERMISSIONS, em
  * rules.ts, onde a regra mora e é defendida no servidor.
+ *
+ * Mas o registro guarda linhas antigas que falam dele, de quando ainda era
+ * concedível. Sem um nome aqui, essas linhas voltariam a mostrar o código
+ * cru para quem lê. Registro não se reescreve; o que se dá a ele é leitura.
  */
+const NOMES_FORA_DO_CARDAPIO: Record<string, string> = {
+  "audit:read": "Acessos: Ler o registro da T.I.",
+};
 
 export const AUDIT_ACTION_LABELS: Record<AccessAuditAction, string> = {
   ROLE_CHANGED: "Perfil alterado",
@@ -156,7 +163,7 @@ const PERMISSION_NAMES = new Map(
  */
 export function permissionLabel(permission: string | null | undefined): string {
   if (!permission) return "";
-  return PERMISSION_NAMES.get(permission as Permission) ?? permission;
+  return PERMISSION_NAMES.get(permission as Permission) ?? NOMES_FORA_DO_CARDAPIO[permission] ?? permission;
 }
 
 /** Verde para o que libera, vermelho para o que tira. */
