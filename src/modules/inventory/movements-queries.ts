@@ -1,8 +1,8 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, lte, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, lte, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
-import { alphabetical } from "@/db/sql";
+import { alphabetical, treatmentNameSql } from "@/db/sql";
 import {
   batches,
   medications,
@@ -115,7 +115,16 @@ export async function listMovements(filters: MovementFilters = {}): Promise<Move
       quantityAfter: stockMovements.quantityAfter,
       fromPositionCode: fromPosition.code,
       toPositionCode: toPosition.code,
-      userName: users.name,
+      /*
+       * O nome que a pessoa escolheu em Meu perfil. Trocou lá, troca aqui na
+       * mesma hora — ter dois nomes para a mesma pessoa, um no menu e outro
+       * no rastro, confunde mais do que protege.
+       *
+       * O que impede confusão é o e-mail logo abaixo, nesta mesma célula: ele
+       * ninguém escolhe sozinho, e é por ele que se sabe de qual conta saiu a
+       * movimentação, mesmo que dois apelidos coincidam.
+       */
+      userName: treatmentNameSql(users.name, users.displayName),
       userEmail: users.email,
       reason: stockMovements.reason,
     })
@@ -148,11 +157,16 @@ export async function getMovementFilterOptions() {
       .groupBy(medications.id, medications.name, medications.code)
       .orderBy(asc(alphabetical(medications.name))),
     db
-      .select({ id: users.id, name: users.name, email: users.email })
+      // O filtro lista as pessoas pelo mesmo nome que a tabela mostra.
+      .select({
+        id: users.id,
+        name: treatmentNameSql(users.name, users.displayName),
+        email: users.email,
+      })
       .from(users)
       .innerJoin(stockMovements, eq(stockMovements.userId, users.id))
-      .groupBy(users.id, users.name, users.email)
-      .orderBy(asc(alphabetical(users.name))),
+      .groupBy(users.id, users.name, users.displayName, users.email)
+      .orderBy(asc(sql`lower(coalesce(${users.displayName}, ${users.name}))`)),
   ]);
   return { medicationOptions, userOptions };
 }

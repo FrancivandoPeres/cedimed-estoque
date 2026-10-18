@@ -30,3 +30,19 @@ export function startsWith(column: Column, term: string): SQL {
 export function alphabetical(column: AnyColumn): SQL {
   return sql`lower(${column})`;
 }
+
+/**
+ * O nome pelo qual a pessoa é chamada: o que ela escolheu em Meu perfil, ou o
+ * nome do cadastro para quem nunca escolheu. É a versão em SQL do
+ * `treatmentName` de modules/auth/display-name.ts — as duas precisam
+ * concordar, senão a mesma pessoa apareceria com dois nomes dependendo da
+ * tela, que é exatamente o que isto existe para evitar.
+ *
+ * **Só use onde o e-mail da pessoa aparece junto.** O apelido é escolhido por
+ * ela mesma, sem ninguém conferir, então sozinho ele não identifica conta
+ * nenhuma — dois funcionários podem se chamar igual. Em Movimentações o
+ * e-mail está na mesma célula, e é ele que fecha a identificação.
+ */
+export function treatmentNameSql(name: AnyColumn, displayName: AnyColumn): SQL<string> {
+  return sql<string>`coalesce(${displayName}, ${name})`;
+}
