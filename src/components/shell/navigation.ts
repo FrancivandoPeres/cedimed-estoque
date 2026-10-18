@@ -33,5 +33,5 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Fornecedores", href: "/fornecedores", icon: "truck", permission: "stock:read" },
   { label: "Movimentações", href: "/movimentacoes", icon: "history", permission: "reports:read" },
   { label: "Usuários e acessos", href: "/usuarios", icon: "users", permission: "users:manage" },
-  { label: "Livro-razão", href: "/usuarios/auditoria", icon: "ledger", permission: "audit:read" },
+  { label: "Gestão da T.I.", href: "/usuarios/auditoria", icon: "ledger", permission: "audit:read" },
 ];

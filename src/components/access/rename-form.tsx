@@ -61,7 +61,7 @@ export function RenameForm({
         <Field
           label="Motivo da correção"
           htmlFor="motivo-do-nome"
-          hint="Fica no livro-razão, junto com quem corrigiu e o nome anterior. Escreva para quem for ler isso daqui a um ano."
+          hint="Fica registrado na Gestão da T.I., junto com quem corrigiu e o nome anterior. Escreva para quem for ler isso daqui a um ano."
         >
           <input
             id="motivo-do-nome"

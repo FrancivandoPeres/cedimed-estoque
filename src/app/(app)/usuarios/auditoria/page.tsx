@@ -15,7 +15,7 @@ import { listAccessAudit, listManagedUsers } from "@/modules/access/queries";
 import { requirePermission } from "@/modules/auth/dal";
 import { ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
 
-export const metadata: Metadata = { title: "Livro-razão" };
+export const metadata: Metadata = { title: "Gestão da T.I." };
 
 /**
  * Os tipos agrupados como a T.I. pergunta: "quem mudou de nome?", "quem ganhou
@@ -71,7 +71,7 @@ export default async function AccessAuditPage({ searchParams }: PageProps<"/usua
   return (
     <>
       <PageHeader
-        title="Livro-razão"
+        title="Gestão da T.I."
         description={
           filtered
             ? `Alterações na conta de ${filtered.name}, da mais recente para a mais antiga.`
@@ -79,7 +79,7 @@ export default async function AccessAuditPage({ searchParams }: PageProps<"/usua
         }
       />
 
-      <nav aria-label="Filtrar o livro-razão" className="mb-6 space-y-3">
+      <nav aria-label="Filtrar o registro" className="mb-6 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold uppercase tracking-wide text-steel">Tipo</span>
           <Link href={url({ tipo: undefined })} aria-current={grupo ? undefined : "true"} className={chip(!grupo)}>

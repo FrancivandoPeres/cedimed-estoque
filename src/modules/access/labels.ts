@@ -108,7 +108,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
         permission: "users:rename",
         label: "Corrigir nome de cadastro",
         description:
-          "Arrumar o nome de quem responde por uma conta — inclusive o do dono e o próprio. Não entrega poder nenhum, e toda correção vai para o livro-razão com motivo.",
+          "Arrumar o nome de quem responde por uma conta — inclusive o do dono e o próprio. Não entrega poder nenhum, e toda correção fica registrada na Gestão da T.I. com motivo.",
         where: "Usuários",
       },
     ],
