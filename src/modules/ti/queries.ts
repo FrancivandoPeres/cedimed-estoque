@@ -172,12 +172,26 @@ export interface FornecedorRanking {
   supplierId: string;
   name: string;
   cnpj: string;
-  /** Notas fiscais distintas no período: é isso que significa "pedir mais". */
+  /** Notas fiscais distintas no período: comprar mais vezes. */
   notas: number;
+  /** Medicamentos diferentes que vieram nessas notas: nota mais cheia. */
+  produtos: number;
+  /** Unidades recebidas ao todo. */
   units: number;
 }
 
-/** De quem mais se comprou no período. */
+/**
+ * De quem mais se comprou no período.
+ *
+ * Fornecedor grande é quem manda nota com frequência E com muita coisa
+ * dentro — as duas pernas, não uma. Por isso a ordem é notas, depois produtos
+ * diferentes, depois unidades: quem vende toda semana ganha de quem mandou
+ * uma carga grande uma vez só, mas entre dois de mesma frequência vence a
+ * nota mais cheia.
+ *
+ * As três medidas aparecem na tela juntas, porque o ranking esconde a
+ * diferença entre elas e quem decide compra precisa ver as três.
+ */
 export async function topFornecedores(
   db: Db,
   dias: number,
@@ -189,6 +203,7 @@ export async function topFornecedores(
       name: suppliers.name,
       cnpj: suppliers.cnpj,
       notas: countDistinct(batches.invoiceId),
+      produtos: countDistinct(batches.medicationId),
       units: sql<number>`sum(${stockMovements.quantity})::int`,
     })
     .from(stockMovements)
@@ -196,8 +211,12 @@ export async function topFornecedores(
     .innerJoin(suppliers, eq(suppliers.id, batches.supplierId))
     .where(and(eq(stockMovements.type, "ENTRY"), gte(stockMovements.createdAt, desde(dias, agora))))
     .groupBy(suppliers.id, suppliers.name, suppliers.cnpj)
-    .orderBy(desc(countDistinct(batches.invoiceId)), desc(sql`sum(${stockMovements.quantity})`))
-    .limit(3);
+    .orderBy(
+      desc(countDistinct(batches.invoiceId)),
+      desc(countDistinct(batches.medicationId)),
+      desc(sql`sum(${stockMovements.quantity})`),
+    )
+    .limit(5);
 }
 
 export interface ContasResumo {

@@ -165,6 +165,24 @@ describe("topFornecedores", () => {
     const r = await topFornecedores(t.db, 30, agora);
     expect(r[0].units).toBe(900);
   });
+
+  /**
+   * As duas pernas do ranking: comprar mais vezes e comprar nota mais cheia.
+   * A Panpharma mandou duas notas com dois medicamentos; a Profarma, uma nota
+   * com um. Empatam em unidades (900 cada) e é por notas e produtos que se
+   * desempata — se fosse só unidades, a ordem seria sorteio.
+   */
+  it("conta os produtos diferentes que vieram nas notas", async () => {
+    const r = await topFornecedores(t.db, 30, agora);
+    expect(r[0].produtos).toBe(2);
+    expect(r[1].produtos).toBe(1);
+  });
+
+  it("desempata por produtos quando as unidades são iguais", async () => {
+    const r = await topFornecedores(t.db, 30, agora);
+    expect(r[0].units).toBe(r[1].units);
+    expect(r[0].name).toBe("Panpharma");
+  });
 });
 
 describe("resumoDasContas", () => {

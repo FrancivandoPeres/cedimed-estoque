@@ -159,7 +159,7 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
             )}
           </Panel>
 
-          <Panel title="De quem veio">
+          <Panel title="Top 5 Fornecedores" count={fornecedores.length}>
             {fornecedores.length === 0 ? (
               <EmptyState title="Nenhuma entrada nesse período">
                 Os fornecedores aparecem aqui conforme as notas são lançadas no cadastro.
@@ -179,10 +179,14 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
                           {f.notas === 1 ? "nota" : "notas"}
                         </p>
                       </div>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-steel">
-                        <span className="tabular">{formatCnpj(f.cnpj)}</span>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-steel">
+                        <span className="tabular">
+                          {f.produtos} {f.produtos === 1 ? "produto" : "produtos"}
+                        </span>
                         <span aria-hidden="true">·</span>
-                        <span className="tabular">{formatNumber(f.units)} un recebidas</span>
+                        <span className="tabular">{formatNumber(f.units)} un</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular">{formatCnpj(f.cnpj)}</span>
                       </p>
                     </div>
                   </li>
