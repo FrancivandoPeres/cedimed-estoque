@@ -36,6 +36,7 @@ const GRUPOS = [
       ".gitignore",
       "scripts/exportar-codigo.mjs",
       ".githooks/pre-commit",
+      ".claude/settings.json",
     ],
   },
   { titulo: "Banco de dados", pasta: "src/db", extensoes: [".ts"] },

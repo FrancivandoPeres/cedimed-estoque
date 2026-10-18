@@ -22,6 +22,7 @@ export function canRenameUser(actor: AccessHolder): boolean {
   return can(actor, "users:rename");
 }
 
+/** Cabe num nome completo brasileiro sem apertar. */
 export const ACCOUNT_NAME_MAX_LENGTH = 80;
 const temLetra = /\p{L}/u;
 
