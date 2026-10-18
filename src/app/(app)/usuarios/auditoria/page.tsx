@@ -173,10 +173,22 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
               a linha aparece aqui — e fica. Nada neste registro é alterado nem apagado.
             </EmptyState>
           ) : (
-            <ul className="divide-y divide-line">
+            /*
+              Dois por fileira. Cada troca é um fato fechado em si — tem
+              começo, meio e fim —, então vira cartão em vez de linha. Em lista
+              corrida, uma única troca ocupava a largura da tela inteira e
+              obrigava a rolar para ver quatro.
+
+              A caixa interna do antes/depois saiu: o cartão já é a caixa, e
+              caixa dentro de caixa pesa sem dizer nada a mais.
+            */
+            <ul className="grid gap-4 p-5 lg:grid-cols-2">
               {entries.map((entry) => (
-                <li key={entry.id} className="px-5 py-4">
-                  <div className="flex flex-wrap items-center gap-2">
+                <li
+                  key={entry.id}
+                  className="flex flex-col rounded-[var(--radius-panel)] border border-line bg-floor px-4 py-3.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <span
                       className={cn(
                         "rounded-full px-2 py-0.5 text-xs font-semibold",
@@ -190,41 +202,46 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
                     </span>
                   </div>
 
-                  {/* O antes e o depois, e logo abaixo a conta que mudou. */}
-                  <div className="mt-2 rounded-[var(--radius-panel)] bg-floor px-3.5 py-2.5">
-                    <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <span className="text-steel line-through">
-                        {describeAuditValue(entry.previousValue) || "sem nome escolhido"}
-                      </span>
-                      <span aria-hidden="true" className="text-steel">
-                        &rarr;
-                      </span>
-                      <span className="font-signage text-lg font-bold text-ink">
-                        {describeAuditValue(entry.newValue) || "sem nome escolhido"}
-                      </span>
-                    </p>
-                    <p className="mt-0.5 break-all text-xs text-steel">
-                      na conta {entry.targetEmail}
-                    </p>
-                  </div>
+                  {/* A troca é o assunto do cartão, então é ela que fica grande. */}
+                  <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className="text-steel line-through">
+                      {describeAuditValue(entry.previousValue) || "sem nome escolhido"}
+                    </span>
+                    <span aria-hidden="true" className="text-steel">
+                      &rarr;
+                    </span>
+                    <span className="font-signage text-lg font-bold text-ink">
+                      {describeAuditValue(entry.newValue) || "sem nome escolhido"}
+                    </span>
+                  </p>
+                  <p className="mt-0.5 break-all text-xs text-steel">
+                    na conta {entry.targetEmail}
+                  </p>
 
                   {/*
-                    Quem fez, pelo e-mail. O nome do autor é a única coisa
-                    nesta linha que ele mesmo pode trocar — se a prova
-                    dependesse dele, não seria prova.
+                    Quem fez, pelo e-mail, depois de uma linha: é a prova, não
+                    o assunto. O nome do autor é a única coisa no cartão que
+                    ele mesmo pode trocar — se a prova dependesse dele, não
+                    seria prova.
+
+                    `mt-auto` encosta este bloco no rodapé do cartão para que,
+                    com motivos de tamanhos diferentes, a linha divisória caia
+                    na mesma altura nos dois da fileira.
                   */}
-                  <p className="mt-2 text-sm text-steel">
-                    Quem fez:{" "}
-                    <Link
-                      href={`/usuarios/${entry.targetId}`}
-                      className="font-semibold text-ink underline-offset-4 hover:underline"
-                    >
-                      {entry.actorName}
-                    </Link>{" "}
-                    ({ROLE_SHORT_LABELS[entry.actorRole]}) &middot;{" "}
-                    <span className="break-all">{entry.actorEmail}</span>
-                  </p>
-                  <p className="text-sm text-steel">Motivo: {entry.reason}</p>
+                  <div className="mt-auto border-t border-line pt-3 text-sm text-steel">
+                    <p>
+                      Quem fez:{" "}
+                      <Link
+                        href={`/usuarios/${entry.targetId}`}
+                        className="font-semibold text-ink underline-offset-4 hover:underline"
+                      >
+                        {entry.actorName}
+                      </Link>{" "}
+                      ({ROLE_SHORT_LABELS[entry.actorRole]}) &middot;{" "}
+                      <span className="break-all">{entry.actorEmail}</span>
+                    </p>
+                    <p>Motivo: {entry.reason}</p>
+                  </div>
                 </li>
               ))}
             </ul>
