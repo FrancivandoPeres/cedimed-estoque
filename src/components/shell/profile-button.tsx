@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { FOOTER_BUTTON, type FooterTone } from "@/components/shell/footer-button";
+import { BotaoRelatorio } from "@/components/ti/botao-relatorio";
 import { inputClasses } from "@/components/ui/field";
 import { type ProfileState, saveDisplayName } from "@/modules/auth/actions";
 import { DISPLAY_NAME_MAX_LENGTH } from "@/modules/auth/display-name";
@@ -16,6 +17,7 @@ export function ProfileButton({
   name,
   accountName,
   email,
+  podeExportar = false,
   tone = "rail",
 }: {
   /** Já resolvido: o nome escolhido, ou o da conta para quem nunca escolheu. */
@@ -23,6 +25,8 @@ export function ProfileButton({
   /** O nome que a T.I. cadastrou. Serve de volta para quem quiser desfazer. */
   accountName: string;
   email: string;
+  /** Só o dono: o relatório da operação em papel, para levar para fora. */
+  podeExportar?: boolean;
   tone?: FooterTone;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -52,6 +56,7 @@ export function ProfileButton({
             name={name}
             accountName={accountName}
             email={email}
+            podeExportar={podeExportar}
             onClose={() => dialogRef.current?.close()}
           />
         )}
@@ -64,11 +69,13 @@ function ProfilePanel({
   name,
   accountName,
   email,
+  podeExportar,
   onClose,
 }: {
   name: string;
   accountName: string;
   email: string;
+  podeExportar: boolean;
   onClose: () => void;
 }) {
   const [state, action, pending] = useActionState<ProfileState, FormData>(
@@ -116,6 +123,12 @@ function ProfilePanel({
             É a chave da sua conta. Só a T.I. troca — fale com ela se estiver errado.
           </p>
         </div>
+
+        {/*
+          O relatório mora aqui, e não numa tela própria, porque é do dono e de
+          mais ninguém: Meu perfil é o único canto do sistema que já é só dele.
+        */}
+        {podeExportar && <BotaoRelatorio />}
 
         <div className="border-t border-line pt-5">
           <label

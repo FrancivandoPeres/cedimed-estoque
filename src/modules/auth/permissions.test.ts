@@ -19,13 +19,68 @@ const holder = (role: (typeof USER_ROLES)[number]): AccessHolder => ({
 });
 
 describe("permissões do papel", () => {
-  it("OWNER possui todas as capacidades", () => {
-    for (const permission of PERMISSIONS) expect(roleCan("OWNER", permission)).toBe(true);
+  /**
+   * O dono manda em tudo, menos na tela que registra os passos dele. Quem é
+   * vigiado não guarda a chave do próprio registro — e isso vale para o dono
+   * antes de valer para qualquer outro.
+   */
+  it("OWNER tem tudo, menos a tela da T.I.", () => {
+    for (const permission of PERMISSIONS) {
+      if (permission === "audit:read") continue;
+      expect(roleCan("OWNER", permission)).toBe(true);
+    }
+    expect(roleCan("OWNER", "audit:read")).toBe(false);
   });
 
-  it("Gugu / TI possui todas as capacidades, inclusive gerenciar acessos", () => {
-    for (const permission of PERMISSIONS) expect(roleCan("TI_ADMIN", permission)).toBe(true);
+  /**
+   * A T.I. administra o sistema inteiro — menos o que é da empresa e não do
+   * sistema. O dono é o único acima dela, e o relatório que sai em papel é
+   * dele.
+   */
+  it("Gugu / TI administra tudo, inclusive acessos", () => {
+    for (const permission of PERMISSIONS) {
+      if (permission === "reports:export") continue;
+      expect(roleCan("TI_ADMIN", permission)).toBe(true);
+    }
     expect(can(holder("TI_ADMIN"), "users:manage")).toBe(true);
+  });
+
+  /**
+   * Este é o furo que trancou o dono para fora da Gestão da T.I.: havia um
+   * ajuste individual bloqueando audit:read no Bruno, de antes de a
+   * capacidade virar do papel. Eu tinha protegido só a gravação, então o
+   * ajuste velho seguia valendo calado.
+   */
+  it("ajuste individual não retira capacidade de papel", () => {
+    expect(
+      effectivePermissions("OWNER", [{ permission: "reports:export", granted: false }]),
+    ).toContain("reports:export");
+    expect(
+      effectivePermissions("TI_ADMIN", [{ permission: "audit:read", granted: false }]),
+    ).toContain("audit:read");
+  });
+
+  it("ajuste individual também não concede capacidade de papel", () => {
+    const concedido = effectivePermissions("EMPLOYEE", [
+      { permission: "audit:read", granted: true },
+      { permission: "reports:export", granted: true },
+    ]);
+    expect(concedido).not.toContain("audit:read");
+    expect(concedido).not.toContain("reports:export");
+  });
+
+  it("as outras capacidades continuam aceitando ajuste individual", () => {
+    const comAjuste = effectivePermissions("EMPLOYEE", [
+      { permission: "stock:write", granted: true },
+      { permission: "reports:read", granted: false },
+    ]);
+    expect(comAjuste).toContain("stock:write");
+    expect(comAjuste).not.toContain("reports:read");
+  });
+
+  it("o dono é o único que tem absolutamente tudo", () => {
+    const soDoDono = PERMISSIONS.filter((p) => !roleCan("TI_ADMIN", p));
+    expect(soDoDono).toEqual(["reports:export"]);
   });
 
   it("todo papel enxerga o histórico de movimentações", () => {
@@ -63,13 +118,39 @@ describe("permissões do papel", () => {
     expect(roleCan("ADMIN", "users:rename")).toBe(false);
   });
 
-  it("só o dono e a T.I. leem o livro-razão e corrigem nomes", () => {
-    for (const permission of ["audit:read", "users:rename"] as const) {
-      expect(roleCan("OWNER", permission)).toBe(true);
-      expect(roleCan("TI_ADMIN", permission)).toBe(true);
-      expect(roleCan("MANAGER", permission)).toBe(false);
-      expect(roleCan("SUPERVISOR", permission)).toBe(false);
-      expect(roleCan("EMPLOYEE", permission)).toBe(false);
+  /**
+   * O relatório sai do sistema e circula fora dele — reunião, contador,
+   * banco. Quem opera o galpão não precisa disso para trabalhar, e a T.I.
+   * administra o sistema mas a empresa não é dela.
+   */
+  it("só o dono baixa o relatório da operação", () => {
+    expect(roleCan("OWNER", "reports:export")).toBe(true);
+    expect(roleCan("TI_ADMIN", "reports:export")).toBe(false);
+    expect(roleCan("ADMIN", "reports:export")).toBe(false);
+    expect(roleCan("MANAGER", "reports:export")).toBe(false);
+    expect(roleCan("SUPERVISOR", "reports:export")).toBe(false);
+    expect(roleCan("EMPLOYEE", "reports:export")).toBe(false);
+  });
+
+  it("ver movimentações na tela continua sendo de todos", () => {
+    // reports:read e reports:export são coisas diferentes: consultar o
+    // histórico é do dia a dia; tirar papel da empresa não é.
+    expect(roleCan("EMPLOYEE", "reports:read")).toBe(true);
+    expect(roleCan("EMPLOYEE", "reports:export")).toBe(false);
+  });
+
+  it("a Gestão da T.I. é só da T.I. — nem o dono entra", () => {
+    expect(roleCan("TI_ADMIN", "audit:read")).toBe(true);
+    for (const role of ["OWNER", "ADMIN", "MANAGER", "SUPERVISOR", "EMPLOYEE"] as const) {
+      expect(roleCan(role, "audit:read")).toBe(false);
+    }
+  });
+
+  it("corrigir nome de cadastro continua com o dono e com a T.I.", () => {
+    expect(roleCan("OWNER", "users:rename")).toBe(true);
+    expect(roleCan("TI_ADMIN", "users:rename")).toBe(true);
+    for (const role of ["ADMIN", "MANAGER", "SUPERVISOR", "EMPLOYEE"] as const) {
+      expect(roleCan(role, "users:rename")).toBe(false);
     }
   });
 

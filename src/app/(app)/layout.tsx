@@ -58,6 +58,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               name={treatmentName(user)}
               accountName={user.name}
               email={user.email}
+              podeExportar={can(user, "reports:export")}
             />
             <form action={logout}>
               <button type="submit" className={FOOTER_BUTTON.rail}>
@@ -83,6 +84,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               name={treatmentName(user)}
               accountName={user.name}
               email={user.email}
+              podeExportar={can(user, "reports:export")}
             />
             <form action={logout}>
               <button type="submit" className={FOOTER_BUTTON.page}>

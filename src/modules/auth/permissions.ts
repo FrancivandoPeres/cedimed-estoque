@@ -16,6 +16,12 @@ export const PERMISSIONS = [
   "status:approve",
   "structure:manage",
   "reports:read",
+  /**
+   * Baixar o relatório da operação em PDF. Nasce só do dono: é papel que sai
+   * do sistema e circula fora dele — em reunião, no contador, no banco —, e
+   * quem opera o galpão não precisa disso para trabalhar.
+   */
+  "reports:export",
   "users:manage",
   /**
    * Corrigir o nome do cadastro de uma conta. Fora da hierarquia de propósito:
@@ -34,16 +40,29 @@ export function isPermission(value: unknown): value is Permission {
   return typeof value === "string" && (PERMISSIONS as readonly string[]).includes(value);
 }
 
+/**
+ * Só do dono. O relatório é papel da empresa: sai do sistema e circula fora
+ * dele, em reunião, no contador, no banco. Quem administra o sistema não
+ * precisa disso para administrar o sistema.
+ */
+const DO_DONO: readonly Permission[] = ["reports:export"];
+
+/**
+ * Só da T.I. A Gestão da T.I. é a tela de quem cuida do sistema, e nem o dono
+ * entra: é dele que o registro também guarda os passos, e quem é vigiado não
+ * guarda a chave do próprio registro.
+ */
+const DA_TI: readonly Permission[] = ["audit:read"];
+
 export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
-  OWNER: PERMISSIONS,
-  /** Gugu / TI: administra o sistema e, sozinho com o CEO, os acessos da equipe. */
-  TI_ADMIN: PERMISSIONS,
-  /**
-   * Administrador: opera tudo e gerencia acessos, mas não corrige nome de
-   * cadastro nem abre o livro-razão. Quem é vigiado não guarda a chave do
-   * próprio registro — isso fica com o dono e com a T.I.
-   */
-  ADMIN: PERMISSIONS.filter((p) => p !== "users:rename" && p !== "audit:read"),
+  /** O dono tem tudo, menos a tela da T.I. — e tem o relatório, que é só dele. */
+  OWNER: PERMISSIONS.filter((p) => !DA_TI.includes(p)),
+  /** Gugu / TI: administra o sistema inteiro, menos o papel que é da empresa. */
+  TI_ADMIN: PERMISSIONS.filter((p) => !DO_DONO.includes(p)),
+  /** Administrador: opera tudo e gerencia acessos, e só isso. */
+  ADMIN: PERMISSIONS.filter(
+    (p) => !DO_DONO.includes(p) && !DA_TI.includes(p) && p !== "users:rename",
+  ),
   MANAGER: [
     "stock:read",
     "stock:write",
@@ -153,6 +172,21 @@ export function roleCan(role: UserRole, permission: Permission): boolean {
  * menos as retiradas. A ordem da lista acompanha PERMISSIONS, para o resultado
  * ser estável e fácil de comparar.
  */
+/**
+ * Capacidades que vêm do papel e só dele — ajuste individual não as concede
+ * nem as retira.
+ *
+ * O livro-razão é a prova de quem mexeu no quê: se fosse concedível, quem
+ * gerencia acessos poderia se dar a leitura do próprio registro, ou tirá-la
+ * de quem deveria conferir. O relatório em papel é da empresa, não da
+ * operação, e nasce com o dono.
+ *
+ * A regra vale na leitura, aqui, e não só na hora de gravar. Protegendo só a
+ * gravação, um ajuste antigo — de antes de a capacidade virar do papel —
+ * continuaria valendo calado e contradizendo a regra de hoje.
+ */
+export const ROLE_ONLY_PERMISSIONS: readonly Permission[] = ["audit:read", "reports:export"];
+
 export function effectivePermissions(
   role: UserRole,
   overrides: readonly PermissionOverride[] = [],
@@ -160,6 +194,7 @@ export function effectivePermissions(
   const effective = new Set<Permission>(ROLE_PERMISSIONS[role]);
   for (const { permission, granted } of overrides) {
     if (!isPermission(permission)) continue;
+    if (ROLE_ONLY_PERMISSIONS.includes(permission)) continue;
     if (granted) effective.add(permission);
     else effective.delete(permission);
   }

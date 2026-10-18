@@ -66,7 +66,7 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
         title="Gestão da T.I."
         description="Como o galpão se moveu no período e quem trocou qual nome. O registro nunca é alterado nem apagado."
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link href={url(30)} className={chip(dias === 30)}>
               30 dias
             </Link>

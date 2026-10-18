@@ -6,6 +6,7 @@ import {
   type Permission,
   PERMISSIONS,
   ROLE_LABELS,
+  ROLE_ONLY_PERMISSIONS,
   ROLE_RANK,
   roleCan,
   ROLES_BY_RANK,
@@ -89,16 +90,15 @@ export const ELEVATED_PERMISSIONS: readonly Permission[] = [
   "status:approve",
 ];
 
-/**
- * Capacidades que ninguém concede nem retira: vêm do papel e só dele.
- *
- * O livro-razão é a prova de quem mexeu no quê. Se fosse um acesso como os
- * outros, quem gerencia acessos poderia se conceder a leitura do próprio
- * registro — ou tirá-la de quem deveria conferir — e a prova deixaria de
- * valer. Por isso não aparece na matriz de acessos: para mudar quem lê, muda-
- * se o papel da pessoa, e isso fica registrado no próprio livro-razão.
+/*
+ * ROLE_ONLY_PERMISSIONS mora em modules/auth/permissions.ts, junto do
+ * `effectivePermissions` que a faz valer na leitura. Aqui ela só é reexportada
+ * porque é nesta tela que a regra aparece: a matriz não oferece essas
+ * capacidades, e o pedido que tentasse mexer nelas é normalizado antes de
+ * gravar. Para mudar quem as tem, muda-se o papel da pessoa — e isso fica
+ * registrado na Gestão da T.I.
  */
-export const ROLE_ONLY_PERMISSIONS: readonly Permission[] = ["audit:read"];
+export { ROLE_ONLY_PERMISSIONS };
 
 /**
  * Devolve o pedido com as capacidades de papel forçadas ao que o papel diz,
