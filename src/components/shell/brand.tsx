@@ -32,7 +32,7 @@ export function Brand({
         className={cn(
           "leading-none",
           recolhivel &&
-            "lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 motion-reduce:lg:transition-none",
+            "lg:opacity-0 lg:transition-opacity lg:group-data-[aberto=sim]:opacity-100 motion-reduce:lg:transition-none",
         )}
       >
         <span className="font-signage block text-lg font-bold">CEDIMED</span>

@@ -6,6 +6,7 @@ import { MobileMenu } from "@/components/shell/mobile-menu";
 import { FOOTER_BUTTON } from "@/components/shell/footer-button";
 import { NAV_ITEMS } from "@/components/shell/navigation";
 import { ProfileButton } from "@/components/shell/profile-button";
+import { SideRail } from "@/components/shell/side-rail";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { UpdateNotice } from "@/components/shell/update-notice";
 import { logout } from "@/modules/auth/actions";
@@ -42,28 +43,18 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         Pular para o conteúdo
       </a>
 
-      {/*
-        `group` para os filhos saberem que o menu está aberto. Fica recolhido
-        em 4rem e cresce ao passar o mouse; `focus-within` abre também para
-        quem anda de teclado, senão a tecla Tab entraria num menu invisível.
-
-        O conteúdo de dentro mantém 17rem sempre, e é o `overflow-hidden` que
-        corta. Assim nada se reposiciona ao abrir: a faixa só revela o que já
-        estava lá, e os ícones não dançam.
-      */}
-      <aside className="group bg-rail text-rail-ink lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:w-16 lg:overflow-hidden lg:transition-[width] lg:duration-200 lg:hover:w-[17rem] lg:focus-within:w-[17rem] motion-reduce:lg:transition-none">
-        <div className="lg:flex lg:h-dvh lg:w-[17rem] lg:flex-col">
-          <MobileMenu brand={<Brand recolhivel />}>
-            {/* Invisível, e não só transparente: campo que não se vê não se clica. */}
-            <div className="hidden pb-3 lg:block lg:invisible lg:group-hover:visible lg:group-focus-within:visible">
-              <SearchForm action="/pesquisa" tone="dark" placeholder="Pesquisar medicamento" />
-            </div>
-            <AppNav
-              items={items}
-              badges={{ "/liberacoes": pendingReleases, "/lotes-retidos": heldTotals.count }}
-            />
-          </MobileMenu>
-          <div className="hidden border-t border-rail-ink/10 px-5 py-4 lg:block lg:invisible lg:group-hover:visible lg:group-focus-within:visible">
+      <SideRail>
+        <MobileMenu brand={<Brand recolhivel />}>
+          {/* Invisível, e não só transparente: campo que não se vê não se clica. */}
+          <div className="hidden pb-3 lg:block lg:invisible lg:group-data-[aberto=sim]:visible">
+            <SearchForm action="/pesquisa" tone="dark" placeholder="Pesquisar medicamento" />
+          </div>
+          <AppNav
+            items={items}
+            badges={{ "/liberacoes": pendingReleases, "/lotes-retidos": heldTotals.count }}
+          />
+        </MobileMenu>
+        <div className="hidden border-t border-rail-ink/10 px-5 py-4 lg:block lg:invisible lg:group-data-[aberto=sim]:visible">
             <p className="truncate text-sm font-semibold">{treatmentName(user)}</p>
             <p className="truncate text-xs text-rail-ink/60">{user.email}</p>
             <p className="mt-0.5 text-[0.6875rem] font-bold uppercase tracking-wide text-rail-ink/50">
@@ -83,9 +74,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               </form>
               <ThemeToggle current={theme} compact />
             </div>
-          </div>
         </div>
-      </aside>
+      </SideRail>
 
       {/*
         O menu saiu do fluxo ao virar fixo, então a primeira coluna ficaria

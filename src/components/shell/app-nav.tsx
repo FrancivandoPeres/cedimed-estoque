@@ -16,7 +16,7 @@ import type { NavItem } from "./navigation";
  * No celular nada disso vale — lá o menu abre inteiro, por botão.
  */
 const TEXTO_DO_MENU =
-  "lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 motion-reduce:lg:transition-none";
+  "lg:opacity-0 lg:transition-opacity lg:group-data-[aberto=sim]:opacity-100 motion-reduce:lg:transition-none";
 
 function matches(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
@@ -92,7 +92,7 @@ export function AppNav({
                   {badges[item.href] ? (
                     <span
                       aria-hidden="true"
-                      className="absolute -right-0.5 -top-0.5 hidden size-2 rounded-full bg-signal ring-2 ring-rail lg:block lg:group-hover:hidden lg:group-focus-within:hidden"
+                      className="absolute -right-0.5 -top-0.5 hidden size-2 rounded-full bg-signal ring-2 ring-rail lg:block lg:group-data-[aberto=sim]:hidden"
                     />
                   ) : null}
                 </span>
