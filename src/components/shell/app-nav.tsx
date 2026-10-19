@@ -6,6 +6,18 @@ import { cn } from "@/lib/cn";
 import { NavIcon } from "./nav-icon";
 import type { NavItem } from "./navigation";
 
+/**
+ * O texto do item, que some quando o menu está recolhido.
+ *
+ * Opacidade e não `hidden`: o item inteiro continua com 17rem de largura, e o
+ * menu só revela mais dele ao abrir. Se o texto saísse do fluxo, os ícones
+ * mudariam de posição no meio da animação.
+ *
+ * No celular nada disso vale — lá o menu abre inteiro, por botão.
+ */
+const TEXTO_DO_MENU =
+  "lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 motion-reduce:lg:transition-none";
+
 function matches(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -42,8 +54,10 @@ export function AppNav({
                   className="flex h-10 cursor-not-allowed items-center gap-3 whitespace-nowrap rounded-[var(--radius-panel)] px-3 text-sm text-rail-ink/35"
                 >
                   <NavIcon name={item.icon} />
-                  <span>{item.label}</span>
-                  <span className="ml-auto hidden text-xs lg:inline">Fase {item.availableInPhase}</span>
+                  <span className={TEXTO_DO_MENU}>{item.label}</span>
+                  <span className={cn("ml-auto hidden text-xs lg:inline", TEXTO_DO_MENU)}>
+                    Fase {item.availableInPhase}
+                  </span>
                 </span>
               </li>
             );
@@ -68,12 +82,28 @@ export function AppNav({
                     className="absolute inset-y-2 left-0 w-1 bg-signal"
                   />
                 )}
-                <NavIcon name={item.icon} />
-                <span>{item.label}</span>
+                <span className="relative shrink-0">
+                  <NavIcon name={item.icon} />
+                  {/*
+                    Com o menu recolhido o número fica fora do corte, então o
+                    aviso vira um ponto em cima do ícone. Sem ele, a T.I.
+                    passaria o dia sem saber que há lote esperando decisão.
+                  */}
+                  {badges[item.href] ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-0.5 -top-0.5 hidden size-2 rounded-full bg-signal ring-2 ring-rail lg:block lg:group-hover:hidden lg:group-focus-within:hidden"
+                    />
+                  ) : null}
+                </span>
+                <span className={TEXTO_DO_MENU}>{item.label}</span>
                 {badges[item.href] ? (
                   <span
                     aria-label={`${badges[item.href]} aguardando`}
-                    className="tabular ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-signal px-1.5 text-xs font-bold text-ink"
+                    className={cn(
+                      "tabular ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-signal px-1.5 text-xs font-bold text-ink",
+                      TEXTO_DO_MENU,
+                    )}
                   >
                     {badges[item.href]}
                   </span>
