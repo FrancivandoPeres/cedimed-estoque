@@ -177,17 +177,27 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
 
             <div className="relative hidden overflow-x-auto md:block">
             <table className="w-full min-w-[62rem] text-left text-sm">
+              {/*
+                A ordem segue a pergunta que a pessoa faz ao ler uma linha: o
+                que aconteceu (tipo), com o quê (medicamento, lote, validade),
+                quanto (quantidade, saldo), onde (posição), quem e quando. A
+                data fica no fim de propósito — ela situa o registro, mas é a
+                última coisa que se procura quando se está conferindo estoque.
+
+                O respiro maior (px-5) é das colunas das pontas, que encostam
+                na borda da tabela; as do meio usam px-4.
+              */}
               <thead className="border-b border-line bg-floor text-steel">
                 <tr>
-                  <th scope="col" className="px-5 py-3 font-semibold">Data e hora</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Tipo</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Medicamento</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Tipo</th>
-                  <th scope="col" className="px-4 py-3 text-right font-semibold">Quantidade</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Lote</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Validade</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Posição</th>
+                  <th scope="col" className="px-4 py-3 text-right font-semibold">Quantidade</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Saldo</th>
-                  <th scope="col" className="px-5 py-3 font-semibold">Usuário</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Posição</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Usuário</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Data e hora</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -195,15 +205,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                   const position = row.fromPositionCode ?? row.toPositionCode;
                   return (
                     <tr key={row.id} className="align-top hover:bg-floor/60">
-                      <td className="tabular whitespace-nowrap px-5 py-3">
-                        {formatDateTime(row.createdAt)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="font-semibold text-ink">{row.medicationName}</p>
-                        <p className="tabular text-xs text-steel">{row.medicationCode}</p>
-                        {row.reason && <p className="mt-1 max-w-56 text-xs text-steel">{row.reason}</p>}
-                      </td>
-                      <td className="px-4 py-3">
+                      <td className="px-5 py-3">
                         <span
                           className={cn(
                             "inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-semibold",
@@ -213,9 +215,10 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                           {MOVEMENT_TYPE_LABELS[row.type]}
                         </span>
                       </td>
-                      <td className="tabular px-4 py-3 text-right font-semibold">
-                        {row.type === "ENTRY" ? "+" : row.type === "EXIT" ? "−" : ""}
-                        {formatNumber(row.quantity)}
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-ink">{row.medicationName}</p>
+                        <p className="tabular text-xs text-steel">{row.medicationCode}</p>
+                        {row.reason && <p className="mt-1 max-w-56 text-xs text-steel">{row.reason}</p>}
                       </td>
                       {/* Só na entrada: numa transferência, de onde o lote veio é ruído. */}
                       <td className="tabular px-4 py-3">
@@ -227,14 +230,9 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                       <td className="px-4 py-3">
                         <ExpiryText date={row.expiryDate} state={getExpiryState(row.expiryDate)} inline />
                       </td>
-                      <td className="font-signage tabular px-4 py-3 font-semibold">
-                        {position ? (
-                          <Link href={mapUrl.position(position)} className="underline-offset-4 hover:underline">
-                            {position}
-                          </Link>
-                        ) : (
-                          <span className="font-sans font-normal text-steel">—</span>
-                        )}
+                      <td className="tabular px-4 py-3 text-right font-semibold">
+                        {row.type === "ENTRY" ? "+" : row.type === "EXIT" ? "−" : ""}
+                        {formatNumber(row.quantity)}
                       </td>
                       <td className="tabular whitespace-nowrap px-4 py-3">
                         {row.quantityBefore === null || row.quantityAfter === null ? (
@@ -246,9 +244,21 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                           </>
                         )}
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="font-signage tabular px-4 py-3 font-semibold">
+                        {position ? (
+                          <Link href={mapUrl.position(position)} className="underline-offset-4 hover:underline">
+                            {position}
+                          </Link>
+                        ) : (
+                          <span className="font-sans font-normal text-steel">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
                         <span className="block font-medium text-ink">{row.userName}</span>
                         <span className="block text-xs text-steel">{row.userEmail}</span>
+                      </td>
+                      <td className="tabular whitespace-nowrap px-5 py-3">
+                        {formatDateTime(row.createdAt)}
                       </td>
                     </tr>
                   );
