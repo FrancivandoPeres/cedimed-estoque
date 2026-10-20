@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { NavIcon } from "@/components/shell/nav-icon";
 import { NAV_ITEMS } from "@/components/shell/navigation";
+import { CAMADA } from "@/components/ui/camadas";
 import { ROLE_ONLY_PERMISSIONS } from "@/modules/access/rules";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/cn";
@@ -42,12 +43,16 @@ export function AccessMatrix({ rows }: { rows: MatrixRow[] }) {
             </caption>
 
             {/* O cabeçalho gruda no topo: com a equipe inteira na tela, a
-                pessoa continua sabendo de que coluna é o visto que está lendo. */}
-            <thead className="sticky top-0 z-30">
+                pessoa continua sabendo de que coluna é o visto que está lendo.
+                Flutua sobre a tabela, nunca sobre o menu — ver CAMADA. */}
+            <thead className={cn("sticky top-0", CAMADA.conteudoFlutuante)}>
               <tr className="border-b border-line">
                 <th
                   scope="col"
-                  className="sticky left-0 z-20 min-w-56 bg-floor px-4 py-3 text-left font-semibold text-ink"
+                  className={cn(
+                    "sticky left-0 min-w-56 bg-floor px-4 py-3 text-left font-semibold text-ink",
+                    CAMADA.conteudoFlutuante,
+                  )}
                 >
                   Pessoa
                 </th>
@@ -77,7 +82,10 @@ export function AccessMatrix({ rows }: { rows: MatrixRow[] }) {
                 <tr key={person.id} className={cn("group", !person.active && "opacity-60")}>
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 bg-surface px-4 py-3 text-left font-normal group-hover:bg-signal-soft/20"
+                    className={cn(
+                      "sticky left-0 bg-surface px-4 py-3 text-left font-normal group-hover:bg-signal-soft/20",
+                      CAMADA.conteudo,
+                    )}
                   >
                     <span className="flex items-center gap-3">
                       <Avatar name={person.name} muted={!person.active} />

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { CAMADA } from "@/components/ui/camadas";
+import { cn } from "@/lib/cn";
 import { shouldNotifyUpdate } from "@/lib/version";
 
 /** De quanto em quanto tempo pergunta ao servidor. Ninguém precisa saber no mesmo segundo. */
@@ -61,7 +63,7 @@ export function UpdateNotice({ carregada }: { carregada: string | null }) {
        * (`safe-area`), senão em telefone com barra inferior o botão fica
        * embaixo dela e não dá para clicar.
        */
-      className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 animate-[zoom-in_260ms_cubic-bezier(0.2,0.8,0.2,1)] rounded-[var(--radius-panel)] border border-signal bg-surface p-4 shadow-[0_12px_32px_-12px_rgb(21_33_44/0.45)] sm:inset-x-auto sm:right-4 sm:max-w-sm"
+      className={cn(CAMADA.aviso, "fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] animate-[zoom-in_260ms_cubic-bezier(0.2,0.8,0.2,1)] rounded-[var(--radius-panel)] border border-signal bg-surface p-4 shadow-[0_12px_32px_-12px_rgb(21_33_44/0.45)] sm:inset-x-auto sm:right-4 sm:max-w-sm")}
     >
       <p className="font-semibold text-ink">Chegou coisa nova no sistema</p>
       <p className="mt-0.5 text-sm text-steel">A T.I. fez um ajuste. Atualize quando puder.</p>

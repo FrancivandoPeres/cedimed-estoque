@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { CAMADA } from "@/components/ui/camadas";
 import { inputClasses } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
@@ -160,7 +161,10 @@ export function MedicationCombobox({ defaultName = "", error, onSelectedChange }
           id={listId}
           role="listbox"
           aria-label="Produtos já cadastrados"
-          className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-[var(--radius-panel)] border border-line bg-surface py-1 shadow-[0_12px_32px_-12px_rgb(21_33_44/0.35)]"
+          className={cn(
+              CAMADA.conteudoFlutuante,
+              "absolute inset-x-0 top-full mt-1 max-h-80 overflow-y-auto rounded-[var(--radius-panel)] border border-line bg-surface py-1 shadow-[0_12px_32px_-12px_rgb(21_33_44/0.35)]",
+            )}
           onMouseDown={() => clearTimeout(blurTimer.current)}
         >
           {results.map((product, index) => (

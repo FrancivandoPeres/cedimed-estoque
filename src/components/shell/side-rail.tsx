@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
+import { CAMADA } from "@/components/ui/camadas";
 import { cn } from "@/lib/cn";
 
 /**
@@ -54,7 +55,8 @@ export function SideRail({ children }: { children: ReactNode }) {
         if (!evento.currentTarget.contains(evento.relatedTarget)) setAberto(false);
       }}
       className={cn(
-        "group bg-rail text-rail-ink lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:overflow-hidden lg:transition-[width] lg:duration-200 motion-reduce:lg:transition-none",
+        "group bg-rail text-rail-ink lg:fixed lg:inset-y-0 lg:left-0 lg:overflow-hidden lg:transition-[width] lg:duration-200 motion-reduce:lg:transition-none",
+        CAMADA.menu,
         aberto ? "lg:w-[17rem]" : "lg:w-16",
       )}
     >

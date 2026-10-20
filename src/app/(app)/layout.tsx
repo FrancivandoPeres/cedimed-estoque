@@ -36,6 +36,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       se redesenharia a cada passagem do mouse, e o olho perderia o lugar.
     */
     <div className="min-h-dvh lg:grid lg:grid-cols-[4rem_minmax(0,1fr)]">
+      {/*
+        Fica no degrau mais alto (o `aviso` de components/ui/camadas): é a
+        porta de entrada de quem usa teclado, e não pode aparecer atrás do
+        menu nem de um aviso. Escrito aqui à mão porque só vale com foco, e a
+        escada guarda a classe simples.
+      */}
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-signal focus:px-3 focus:py-2 focus:text-on-signal"
