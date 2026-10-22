@@ -74,6 +74,13 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     description: "Os corredores, andares e posições do depósito.",
     permissions: [
       {
+        permission: "structure:extend",
+        label: "Acrescentar corredor",
+        description:
+          "Cadastrar um corredor novo no mapa quando a empresa monta estante nova. Sai sempre igual aos que já existem, sem medida para escolher. Só acrescenta: corredor criado não se remove pela tela, nem por quem o criou — tirar é trabalho de banco, com a T.I.",
+        where: "Mapa do estoque",
+      },
+      {
         permission: "structure:manage",
         label: "Gerenciar estrutura",
         description: "Criar e ajustar corredores, andares e posições do estoque.",
@@ -124,9 +131,14 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
  * Mas o registro guarda linhas antigas que falam dele, de quando ainda era
  * concedível. Sem um nome aqui, essas linhas voltariam a mostrar o código
  * cru para quem lê. Registro não se reescreve; o que se dá a ele é leitura.
+ *
+ * `structure:remove` está fora pelo mesmo motivo: remover corredor é da T.I.
+ * e não se concede a ninguém. Acrescentar, que é o que a equipe faz no dia a
+ * dia, continua no cardápio acima.
  */
 const NOMES_FORA_DO_CARDAPIO: Record<string, string> = {
   "audit:read": "Acessos: Ler o registro da T.I.",
+  "structure:remove": "Estrutura física: Remover corredor",
 };
 
 export const AUDIT_ACTION_LABELS: Record<AccessAuditAction, string> = {

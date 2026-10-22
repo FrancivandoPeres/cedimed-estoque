@@ -5,6 +5,12 @@ export const mapUrl = {
   corridor: (corridor: number) => `/mapa?corredor=${corridor}`,
   level: (corridor: number, level: number) => `/mapa?corredor=${corridor}&andar=${level}`,
   position: (code: string) => `/mapa?posicao=${encodeURIComponent(code)}`,
+  /**
+   * Mapa geral logo depois de remover um corredor. O número viaja no endereço
+   * só para o aviso saber o que confirmar; a tela do corredor removido não
+   * chega a existir no caminho.
+   */
+  afterRemoval: (corridor: number) => `/mapa?removido=${corridor}`,
 };
 
 export function parseMapParams(params: Record<string, string | string[] | undefined>) {
@@ -21,5 +27,6 @@ export function parseMapParams(params: Record<string, string | string[] | undefi
     level: int("andar"),
     positionCode: one("posicao")?.trim().toUpperCase() || undefined,
     registeredItemId: one("registrado"),
+    removedCorridor: int("removido"),
   };
 }

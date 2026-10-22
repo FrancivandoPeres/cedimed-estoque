@@ -1,12 +1,17 @@
 /**
- * Estrutura física dos estoques.
+ * Estrutura física dos estoques, como o sistema a monta do zero.
  *
- * Esta é a ÚNICA fonte da quantidade de corredores, andares e posições.
- * O provisionamento (`npm run db:seed`) cria no banco o que estiver faltando
- * e nunca remove nada — posições existentes podem conter estoque.
+ * Este arquivo descreve o galpão de partida, não o galpão de hoje: desde que a
+ * tela do mapa acrescenta corredor (`structure:extend`, ver
+ * modules/warehouse/expansion.ts), o banco é que sabe quantos existem. Para
+ * saber o galpão de verdade, consulte o banco — ou o mapa.
  *
- * Para ampliar: aumente os números abaixo ou descreva um corredor/andar
- * específico em `corridors` e rode `npm run db:seed` novamente.
+ * O provisionamento (`npm run db:seed`) cria no banco o que estiver faltando e
+ * nunca remove nada, então rodá-lo de novo não apaga corredor acrescentado
+ * pela tela, nem posição com estoque dentro.
+ *
+ * Para ampliar: o caminho normal é a própria tela do mapa. Mexer aqui é para
+ * mudar o ponto de partida de um banco novo.
  */
 
 import type { WarehouseType } from "@/db/schema";

@@ -61,10 +61,23 @@ export function MobileMenu({ brand, children }: { brand: ReactNode; children: Re
         </button>
       </div>
 
+      {/*
+        No computador esta é a parte que cede quando a janela é baixa.
+
+        O `aside` do menu corta o que passa da altura da tela (precisa cortar,
+        é o que faz a faixa estreitar sem a lista escapar pelos lados), e sem
+        `min-h-0` um filho de flex se recusa a encolher abaixo do próprio
+        conteúdo: a lista empurrava o rodapé para fora e o corte o engolia —
+        nome, cargo e os botões Meu perfil / Sair / tema sumiam, sem barra de
+        rolagem para alcançá-los. Com as onze telas da T.I. o menu pede uns
+        757px, mais do que um notebook 1366×768 tem para dar.
+
+        Agora é a lista que rola, e o rodapé fica sempre no lugar.
+      */}
       <div
         id="menu-principal"
         className={cn(
-          "px-2 pb-2 lg:block lg:flex-1 lg:px-3",
+          "px-2 pb-2 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-3",
           aberto ? "block border-t border-rail-ink/10 pt-2" : "hidden",
         )}
       >

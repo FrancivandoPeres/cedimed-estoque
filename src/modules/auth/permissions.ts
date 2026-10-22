@@ -15,6 +15,18 @@ export const PERMISSIONS = [
   /** Aprovar ou recusar a liberação de um lote retido. */
   "status:approve",
   "structure:manage",
+  /**
+   * Acrescentar um corredor ao galpão pela tela do mapa.
+   *
+   * Separada de `structure:manage` de propósito, e a separação é o pedido: a
+   * empresa monta uma estante nova e quem está no galpão precisa cadastrá-la
+   * hoje, sem abrir chamado. Mas acrescentar não é mexer — daqui não sai
+   * remoção nenhuma, porque posição removida pode ter medicamento guardado e
+   * seu código já está impresso em etiqueta. Quem retira é a T.I., no banco.
+   *
+   * Por isso o gerente ganha esta, e não `structure:manage`.
+   */
+  "structure:extend",
   "reports:read",
   /**
    * Baixar o relatório da operação em PDF. Nasce só do dono: é papel que sai
@@ -30,6 +42,15 @@ export const PERMISSIONS = [
    * dono seria o único do sistema impossível de arrumar.
    */
   "users:rename",
+  /**
+   * Remover um corredor do galpão. Só da T.I., e nem o dono tem.
+   *
+   * É a contrapartida de `structure:extend`: o galpão cresce pela mão de quem
+   * opera, e encolhe só pela mão de quem cuida do sistema. E encolhe pouco —
+   * o banco só deixa apagar posição que nunca guardou nada, porque o código
+   * dela já está em etiqueta e em movimentação antiga.
+   */
+  "structure:remove",
   /** Abrir o livro-razão: toda alteração de conta e de acesso, de todo mundo. */
   "audit:read",
 ] as const;
@@ -51,8 +72,12 @@ const DO_DONO: readonly Permission[] = ["reports:export"];
  * Só da T.I. A Gestão da T.I. é a tela de quem cuida do sistema, e nem o dono
  * entra: é dele que o registro também guarda os passos, e quem é vigiado não
  * guarda a chave do próprio registro.
+ *
+ * Remover corredor mora aqui pelo mesmo motivo de fundo: desfazer estrutura é
+ * trabalho de quem cuida do sistema, não de quem o usa — por mais alto que
+ * esteja na empresa.
  */
-const DA_TI: readonly Permission[] = ["audit:read"];
+const DA_TI: readonly Permission[] = ["audit:read", "structure:remove"];
 
 export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   /** O dono tem tudo, menos a tela da T.I. — e tem o relatório, que é só dele. */
@@ -63,6 +88,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   ADMIN: PERMISSIONS.filter(
     (p) => !DO_DONO.includes(p) && !DA_TI.includes(p) && p !== "users:rename",
   ),
+  /**
+   * Gerente: opera o estoque, aprova liberações e acrescenta corredor quando a
+   * empresa monta estante nova. É o que o separa do supervisor — até aqui os
+   * dois papéis tinham a mesma lista.
+   */
   MANAGER: [
     "stock:read",
     "stock:write",
@@ -70,6 +100,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "stock:move",
     "status:request",
     "status:approve",
+    "structure:extend",
     "reports:read",
   ],
   /** Supervisor do estoque: opera o estoque e aprova liberações. */
@@ -114,7 +145,8 @@ export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
   TI_ADMIN:
     "Administra o sistema inteiro e cuida dos acessos da equipe: concede, ajusta e retira permissões conforme a empresa pedir.",
   ADMIN: "Administra o sistema, mas não mexe nos acessos de ninguém.",
-  MANAGER: "Opera o estoque e decide os pedidos de liberação.",
+  MANAGER:
+    "Opera o estoque, decide os pedidos de liberação e acrescenta corredor quando o galpão cresce.",
   SUPERVISOR: "Opera o estoque e decide os pedidos de liberação.",
   EMPLOYEE: "Consulta o estoque, movimenta e pede liberação de lote retido.",
 };
@@ -185,7 +217,11 @@ export function roleCan(role: UserRole, permission: Permission): boolean {
  * gravação, um ajuste antigo — de antes de a capacidade virar do papel —
  * continuaria valendo calado e contradizendo a regra de hoje.
  */
-export const ROLE_ONLY_PERMISSIONS: readonly Permission[] = ["audit:read", "reports:export"];
+export const ROLE_ONLY_PERMISSIONS: readonly Permission[] = [
+  "audit:read",
+  "reports:export",
+  "structure:remove",
+];
 
 export function effectivePermissions(
   role: UserRole,

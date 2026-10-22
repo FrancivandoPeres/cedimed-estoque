@@ -22,6 +22,9 @@ export const metadata: Metadata = { title: "Painel" };
 
 const SHORTCUT_HREFS = ["/mapa", "/medicamentos/novo", "/medicamentos", "/pesquisa"];
 
+/** Uma linha cheia da grade do mapa, que para em 4 colunas. */
+const CORREDORES_NO_PAINEL = 4;
+
 export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const user = await requirePermission("stock:read");
   // Um instante só, para a saudação, a frase e a data não discordarem entre si.
@@ -94,7 +97,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
       >
         {map && map.corridors.length > 0 ? (
           <div className="p-3 sm:p-4">
-            <WarehouseOverview map={map} dense />
+            {/*
+              O painel mostra uma linha cheia de corredores e para ali. Ele é
+              uma visão de relance do dia; quando o galpão cresce, quem precisa
+              ver estante por estante vai ao mapa, que foi feito para isso.
+            */}
+            <WarehouseOverview map={map} dense limite={CORREDORES_NO_PAINEL} />
             <MapLegend className="mt-4 px-1" />
           </div>
         ) : (

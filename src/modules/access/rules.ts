@@ -86,6 +86,12 @@ export const REASON_MAX = 500;
 export const ELEVATED_PERMISSIONS: readonly Permission[] = [
   "users:manage",
   "structure:manage",
+  /*
+   * Acrescentar corredor entra aqui não por patamar, mas por não ter volta: o
+   * que ela cria não se remove por tela nenhuma. Conceder a alguém fora do
+   * papel dela é decisão que merece o e-mail digitado por extenso.
+   */
+  "structure:extend",
   "stock:delete",
   "status:approve",
 ];

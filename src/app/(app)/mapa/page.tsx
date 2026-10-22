@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { AddCorridorDialog } from "@/components/map/add-corridor-dialog";
+import { CorridorRemovedNotice } from "@/components/map/corridor-removed-notice";
 import { CorridorView } from "@/components/map/corridor-view";
 import { CorridorSwitcher, MapBreadcrumb } from "@/components/map/map-breadcrumb";
 import { MapLegend } from "@/components/map/map-legend";
 import { LevelView } from "@/components/map/level-view";
 import { PositionPanel } from "@/components/map/position-panel";
+import { RemoveCorridorDialog } from "@/components/map/remove-corridor-dialog";
 import { WarehouseOverview } from "@/components/map/warehouse-overview";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -12,8 +15,14 @@ import { formatNumber } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/dal";
 import { can } from "@/modules/auth/permissions";
 import { getPositionDetail } from "@/modules/inventory/queries";
+import {
+  motivoParaNaoRemover,
+  PADRAO_DO_CORREDOR,
+  proximoNumero,
+} from "@/modules/warehouse/expansion";
 import { mapUrl, parseMapParams } from "@/modules/warehouse/map-url";
 import { getWarehouseMap } from "@/modules/warehouse/queries";
+import { db } from "@/db/client";
 
 export const metadata: Metadata = { title: "Mapa do estoque" };
 
@@ -64,14 +73,29 @@ export default async function MapPage({ searchParams }: PageProps<"/mapa">) {
   // ── Nível 1: mapa geral ────────────────────────────────────────────────
   if (!corridorNumber) {
     const { stats } = map;
+    // O corredor novo nasce no formato do vizinho, e só para mostrar na tela:
+    // quem lê o formato de verdade, na hora de criar, é o servidor.
+    const ultimo = map.corridors.at(-1);
     return (
       <>
         <PageHeader
           title="Mapa do estoque"
           description={`${map.name}: ${map.corridors.length} corredores, ${formatNumber(stats.totalPositions)} posições, ${formatNumber(stats.occupiedPositions)} ocupadas. Escolha um corredor.`}
+          actions={
+            can(user, "structure:extend") && (
+              <AddCorridorDialog
+                proximoNumero={proximoNumero(map.corridors.map((c) => c.number))}
+                andares={ultimo?.levels.length ?? PADRAO_DO_CORREDOR.andares}
+                posicoes={ultimo?.levels.at(-1)?.positions.length ?? PADRAO_DO_CORREDOR.posicoes}
+                prefixo={map.codePrefix}
+              />
+            )
+          }
         />
         <WarehouseOverview map={map} />
         <MapLegend className="mt-5" />
+        {/* Chegou aqui vindo de uma remoção: confirma o que acabou de acontecer. */}
+        {params.removedCorridor && <CorridorRemovedNotice numero={params.removedCorridor} />}
       </>
     );
   }
@@ -82,6 +106,14 @@ export default async function MapPage({ searchParams }: PageProps<"/mapa">) {
 
   // ── Nível 2: zoom no corredor ──────────────────────────────────────────
   if (!levelNumber) {
+    /*
+      A consulta do impedimento só roda para quem pode remover — ou seja, a
+      T.I. Para todo o resto da equipe o mapa continua custando o que custava.
+    */
+    const impedimento = can(user, "structure:remove")
+      ? await motivoParaNaoRemover(db, map.id, corridor.number)
+      : null;
+
     return (
       <>
         <MapBreadcrumb
@@ -90,7 +122,19 @@ export default async function MapPage({ searchParams }: PageProps<"/mapa">) {
         <PageHeader
           title={corridorTitle}
           description={`${corridor.stats.occupiedPositions} de ${corridor.stats.totalPositions} posições ocupadas. Escolha um andar ou uma posição.`}
-          actions={<CorridorSwitcher corridors={map.corridors} current={corridor.number} />}
+          actions={
+            <>
+              <CorridorSwitcher corridors={map.corridors} current={corridor.number} />
+              {can(user, "structure:remove") && (
+                <RemoveCorridorDialog
+                  numero={corridor.number}
+                  titulo={corridorTitle}
+                  posicoes={corridor.stats.totalPositions}
+                  impedimento={impedimento}
+                />
+              )}
+            </>
+          }
         />
         <CorridorView
           key={corridor.id}

@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { plural } from "@/lib/format";
 import type { WarehouseMap } from "@/modules/warehouse/map-types";
 import { mapUrl } from "@/modules/warehouse/map-url";
 import { CorridorRack } from "./corridor-rack";
@@ -6,10 +8,32 @@ import { CorridorRack } from "./corridor-rack";
 /**
  * Planta do estoque: corredores lado a lado, como estantes paralelas.
  *
- * A quantidade de colunas depende da largura disponível para o mapa (container query),
- * não da tela: o mesmo componente funciona no painel e na página do mapa.
+ * A grade para em 4 colunas e quebra linha — nunca 5 ou 6 encostados. Com 6
+ * corredores saem 4 em cima e 2 embaixo, na mesma largura de prateleira: é o
+ * que deixa o olho comparar estante com estante sem recontar, e o que evita
+ * errar o corredor na hora de ir buscar.
+ *
+ * Abaixo de 4 colunas quem manda é a largura disponível para o mapa (container
+ * query), não a da tela: o mesmo componente serve o painel e a página do mapa.
  */
-export function WarehouseOverview({ map, dense = false }: { map: WarehouseMap; dense?: boolean }) {
+export function WarehouseOverview({
+  map,
+  dense = false,
+  limite,
+}: {
+  map: WarehouseMap;
+  dense?: boolean;
+  /**
+   * Quantos corredores mostrar, no máximo. O painel usa 4 — uma linha cheia,
+   * do tamanho que o painel foi desenhado. Passar do que cabe ali apertaria
+   * tudo o que está em volta para mostrar prateleira pequena demais para se
+   * ler; quando o galpão cresce, o lugar de ver o mapa inteiro é o mapa.
+   */
+  limite?: number;
+}) {
+  const mostrados = limite ? map.corridors.slice(0, limite) : map.corridors;
+  const escondidos = map.corridors.length - mostrados.length;
+
   return (
     <div className="@container rounded-[var(--radius-panel)] bg-floor-deep p-3 sm:p-5">
       <div
@@ -19,7 +43,7 @@ export function WarehouseOverview({ map, dense = false }: { map: WarehouseMap; d
           dense && "grid-cols-2",
         )}
       >
-        {map.corridors.map((corridor) => (
+        {mostrados.map((corridor) => (
           <CorridorRack
             key={corridor.id}
             corridor={corridor}
@@ -28,6 +52,15 @@ export function WarehouseOverview({ map, dense = false }: { map: WarehouseMap; d
           />
         ))}
       </div>
+
+      {escondidos > 0 && (
+        <Link
+          href={mapUrl.overview()}
+          className="mt-3 block rounded-[var(--radius-slot)] bg-surface px-3 py-2.5 text-center text-sm font-semibold text-ink hover:bg-signal-soft sm:mt-4"
+        >
+          + {plural(escondidos, "corredor", "corredores")} — ver o galpão todo no mapa
+        </Link>
+      )}
     </div>
   );
 }

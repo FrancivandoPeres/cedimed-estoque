@@ -20,16 +20,18 @@ const holder = (role: (typeof USER_ROLES)[number]): AccessHolder => ({
 
 describe("permissões do papel", () => {
   /**
-   * O dono manda em tudo, menos na tela que registra os passos dele. Quem é
-   * vigiado não guarda a chave do próprio registro — e isso vale para o dono
-   * antes de valer para qualquer outro.
+   * O dono manda em tudo, menos no que é da T.I.: a tela que registra os
+   * passos dele, e desfazer estrutura do galpão. Quem é vigiado não guarda a
+   * chave do próprio registro — e isso vale para o dono antes de valer para
+   * qualquer outro.
    */
-  it("OWNER tem tudo, menos a tela da T.I.", () => {
+  it("OWNER tem tudo, menos o que é da T.I.", () => {
+    const daTI = ["audit:read", "structure:remove"] as const;
     for (const permission of PERMISSIONS) {
-      if (permission === "audit:read") continue;
+      if (daTI.includes(permission as (typeof daTI)[number])) continue;
       expect(roleCan("OWNER", permission)).toBe(true);
     }
-    expect(roleCan("OWNER", "audit:read")).toBe(false);
+    for (const permission of daTI) expect(roleCan("OWNER", permission)).toBe(false);
   });
 
   /**
@@ -144,6 +146,57 @@ describe("permissões do papel", () => {
     for (const role of ["OWNER", "ADMIN", "MANAGER", "SUPERVISOR", "EMPLOYEE"] as const) {
       expect(roleCan(role, "audit:read")).toBe(false);
     }
+  });
+
+  /**
+   * Acrescentar e remover são dois poderes, e a divisão é o ponto: a empresa
+   * monta estante nova e quem está no galpão cadastra no mesmo dia. Mexer na
+   * estrutura já existente — e remover, que o sistema não oferece a ninguém —
+   * fica acima do gerente.
+   */
+  it("GERENTE acrescenta corredor, mas não gerencia a estrutura", () => {
+    expect(roleCan("MANAGER", "structure:extend")).toBe(true);
+    expect(roleCan("MANAGER", "structure:manage")).toBe(false);
+  });
+
+  it("acrescentar corredor é do gerente para cima", () => {
+    for (const role of ["OWNER", "TI_ADMIN", "ADMIN", "MANAGER"] as const) {
+      expect(roleCan(role, "structure:extend")).toBe(true);
+    }
+    // Supervisor e funcionário operam o estoque que existe; não o criam.
+    for (const role of ["SUPERVISOR", "EMPLOYEE"] as const) {
+      expect(roleCan(role, "structure:extend")).toBe(false);
+    }
+  });
+
+  /**
+   * O par que governa a estrutura: o galpão cresce pela mão de quem opera e
+   * encolhe só pela mão de quem cuida do sistema. Nem o dono remove.
+   */
+  it("remover corredor é só da T.I. — nem o dono tem", () => {
+    expect(roleCan("TI_ADMIN", "structure:remove")).toBe(true);
+    for (const role of ["OWNER", "ADMIN", "MANAGER", "SUPERVISOR", "EMPLOYEE"] as const) {
+      expect(roleCan(role, "structure:remove")).toBe(false);
+    }
+  });
+
+  it("quem acrescenta corredor não ganha de brinde o poder de remover", () => {
+    for (const role of ["OWNER", "ADMIN", "MANAGER"] as const) {
+      expect(roleCan(role, "structure:extend")).toBe(true);
+      expect(roleCan(role, "structure:remove")).toBe(false);
+    }
+  });
+
+  /**
+   * Capacidade de papel: não se concede nem se retira por ajuste individual.
+   * Sem isso, quem gerencia acessos poderia se dar o poder de apagar
+   * estrutura, que é justamente o que a regra tira das mãos dele.
+   */
+  it("remover corredor não se concede por ajuste individual", () => {
+    const permissions = effectivePermissions("OWNER", [
+      { permission: "structure:remove", granted: true },
+    ]);
+    expect(permissions).not.toContain("structure:remove");
   });
 
   it("corrigir nome de cadastro continua com o dono e com a T.I.", () => {

@@ -113,6 +113,7 @@ export async function getWarehouseMap(warehouseId?: string): Promise<WarehouseMa
     code: warehouse.code,
     name: warehouse.name,
     type: warehouse.type,
+    codePrefix: warehouse.codePrefix,
     corridors: corridorList,
     stats: mergeStats(corridorList.map((c) => c.stats)),
   };

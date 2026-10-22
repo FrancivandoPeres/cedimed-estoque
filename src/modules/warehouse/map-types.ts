@@ -51,6 +51,13 @@ export interface WarehouseMap {
   code: string;
   name: string;
   type: WarehouseType;
+  /**
+   * Prefixo dos códigos de posição (ex.: "RF" em RF-C1-A1-P01); null no
+   * estoque principal. Vem no mapa porque a tela que acrescenta corredor
+   * mostra o endereço das posições antes de criá-las, e endereço sem o
+   * prefixo certo é endereço errado.
+   */
+  codePrefix: string | null;
   corridors: MapCorridor[];
   stats: OccupancyStats;
 }
