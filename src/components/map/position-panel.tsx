@@ -40,6 +40,16 @@ function groupByMedication(items: StockLineWithRelease[]): MedicationGroup[] {
 }
 
 /**
+ * Os números da faixa do cabeçalho: corredor, andar, posição e os totais.
+ *
+ * `font-signage` é a mesma fonte do código da posição logo ao lado e das
+ * etiquetas do galpão — número que se lê de longe, e não texto corrido.
+ * `tabular` mantém os algarismos da mesma largura, para 775 e 1.479 não
+ * dançarem de lugar quando a tela troca de posição.
+ */
+const NUMERO_DA_FAIXA = "font-signage tabular mt-0.5 block text-2xl font-bold leading-none text-ink";
+
+/**
  * Detalhamento da posição: localização e medicamentos guardados, em ordem alfabética.
  * Cada medicamento aparece uma vez, com os seus lotes listados abaixo.
  */
@@ -86,33 +96,40 @@ export function PositionPanel({
               </p>
             )}
           </div>
-          <dl className="tabular flex gap-8 text-sm">
+          {/*
+            O rótulo tinha 14px e o número 16px: quase o mesmo tamanho, e por
+            isso nada se destacava — a faixa inteira parecia miúda. O número é
+            o dado; o rótulo só diz de que ele é. Agora o número vem na fonte
+            de sinalização, do tamanho que se lê de longe, e o rótulo fica
+            discreto por cima dele.
+          */}
+          <dl className="flex gap-x-9 gap-y-3 text-sm">
             <div>
               <dt className="text-steel">Corredor</dt>
-              <dd className="text-base font-semibold">{detail.corridor}</dd>
+              <dd className={NUMERO_DA_FAIXA}>{detail.corridor}</dd>
             </div>
             <div>
               <dt className="text-steel">Andar</dt>
-              <dd className="text-base font-semibold">{detail.level}</dd>
+              <dd className={NUMERO_DA_FAIXA}>{detail.level}</dd>
             </div>
             <div>
               <dt className="text-steel">Posição</dt>
-              <dd className="text-base font-semibold">{formatPositionLabel(detail.number)}</dd>
+              <dd className={NUMERO_DA_FAIXA}>{formatPositionLabel(detail.number)}</dd>
             </div>
           </dl>
           {groups.length > 0 && (
-            <dl className="tabular flex gap-8 border-line text-sm sm:border-l sm:pl-10">
+            <dl className="flex gap-x-9 gap-y-3 border-line text-sm sm:border-l sm:pl-9">
               <div>
                 <dt className="text-steel">Medicamentos</dt>
-                <dd className="text-base font-semibold">{groups.length}</dd>
+                <dd className={NUMERO_DA_FAIXA}>{groups.length}</dd>
               </div>
               <div>
                 <dt className="text-steel">Lotes</dt>
-                <dd className="text-base font-semibold">{detail.items.length}</dd>
+                <dd className={NUMERO_DA_FAIXA}>{detail.items.length}</dd>
               </div>
               <div>
                 <dt className="text-steel">Unidades</dt>
-                <dd className="text-base font-semibold">{formatNumber(units)}</dd>
+                <dd className={NUMERO_DA_FAIXA}>{formatNumber(units)}</dd>
               </div>
             </dl>
           )}
