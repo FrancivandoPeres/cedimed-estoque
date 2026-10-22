@@ -479,3 +479,33 @@ export const structureEvents = pgTable(
     check("structure_events_corridor_positive", sql`${t.corridorNumber} > 0`),
   ],
 );
+
+// ─── Avisos para uma pessoa (somente inserção, com leitura marcada) ────────
+
+export const USER_NOTICE_TYPES = ["DISPLAY_NAME_RESET"] as const;
+export type UserNoticeType = (typeof USER_NOTICE_TYPES)[number];
+
+/**
+ * Recado do sistema para uma pessoa, mostrado na próxima vez que ela abrir
+ * uma tela.
+ *
+ * O texto não é guardado aqui, só o tipo e o detalhe. Recado gravado por
+ * extenso envelhece: muda a redação, e o que já foi enviado continua com a
+ * frase velha. Guardando o tipo, a frase mora na tela e vale para todos.
+ */
+export const userNotices = pgTable(
+  "user_notices",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    type: text("type", { enum: USER_NOTICE_TYPES }).notNull(),
+    /** O que o recado precisa citar — por ora, o apelido retirado. */
+    detail: text("detail"),
+    /** Quando a pessoa deu por lida; nulo enquanto não viu. */
+    readAt: timestamp("read_at", { withTimezone: true, mode: "date" }),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [index("user_notices_pendentes_idx").on(t.userId, t.readAt)],
+);

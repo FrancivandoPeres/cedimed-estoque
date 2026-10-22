@@ -4,9 +4,15 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/db/client";
 import { USER_ROLES } from "@/db/schema";
-import { requirePermission } from "@/modules/auth/dal";
+import { requirePermission, requireUser } from "@/modules/auth/dal";
 import { PERMISSIONS } from "@/modules/auth/permissions";
 import { applyAccessChange, loadTarget } from "./apply-change";
+import {
+  cancelarApelido,
+  ContaNaoEncontradaError,
+  marcarAvisoLido,
+  SemApelidoError,
+} from "./moderate-display-name";
 import { AccountNameSchema, renameUser, UserNotFoundError } from "./rename-user";
 import { AccessRuleError, assertCanManageUser, REASON_MAX } from "./rules";
 
@@ -124,4 +130,58 @@ export async function renameUserAction(
   // O nome aparece no menu, no rastro e na matriz: o layout inteiro refaz.
   revalidatePath("/", "layout");
   return { saved: true };
+}
+
+export type CancelarApelidoState =
+  | { error?: string; cancelado?: { apelido: string; nomeDoCadastro: string } }
+  | undefined;
+
+/**
+ * A T.I. cancela o apelido de alguém e devolve o nome do cadastro.
+ *
+ * `users:moderate-name` é capacidade de papel: só da T.I., nem o dono tem, e
+ * não se concede por ajuste individual. O botão vive na Gestão da T.I., que
+ * já é tela fechada — mas tela esconde, não defende, e a conferência de
+ * verdade é esta linha.
+ */
+export async function cancelarApelidoAction(
+  _state: CancelarApelidoState,
+  formData: FormData,
+): Promise<CancelarApelidoState> {
+  const actor = await requirePermission("users:moderate-name");
+
+  const targetUserId = String(formData.get("targetUserId") ?? "").trim();
+  if (!targetUserId) return { error: "Conta inválida. Atualize a página." };
+
+  try {
+    const cancelado = await cancelarApelido(db, actor.id, targetUserId);
+    revalidatePath("/", "layout");
+    return { cancelado };
+  } catch (error) {
+    if (error instanceof SemApelidoError || error instanceof ContaNaoEncontradaError) {
+      return { error: error.message };
+    }
+    console.error("Falha ao cancelar o apelido", error);
+    return { error: "Não foi possível cancelar agora. Tente de novo." };
+  }
+}
+
+/**
+ * A pessoa deu o recado por lido.
+ *
+ * Não confere permissão nenhuma de propósito: todo mundo pode dar por lido o
+ * próprio recado. Quem é o dono, quem decide é o servidor pela sessão — o
+ * identificador que chega do navegador só entra na condição junto com ele.
+ */
+export async function marcarAvisoLidoAction(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  const noticeId = String(formData.get("aviso") ?? "").trim();
+  if (!noticeId) return;
+
+  try {
+    await marcarAvisoLido(db, user.id, noticeId);
+  } catch (error) {
+    console.error("Falha ao marcar o aviso como lido", error);
+  }
+  revalidatePath("/", "layout");
 }

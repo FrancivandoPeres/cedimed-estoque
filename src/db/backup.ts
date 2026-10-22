@@ -43,6 +43,8 @@ export const TABLE_ORDER = [
   // Depois de warehouses e users, de quem depende; não depende de corridors.
   { nome: "structure_events", tabela: schema.structureEvents },
   { nome: "release_requests", tabela: schema.releaseRequests },
+  // Depois de users, de quem depende.
+  { nome: "user_notices", tabela: schema.userNotices },
   { nome: "login_attempts", tabela: schema.loginAttempts },
 ] as const satisfies readonly { nome: string; tabela: Table }[];
 

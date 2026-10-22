@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CancelarApelido } from "@/components/ti/cancelar-apelido";
 import { RankingMovimento } from "@/components/ti/ranking-movimento";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -242,6 +243,22 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
                     </p>
                     <p>Motivo: {entry.reason}</p>
                   </div>
+
+                  {/*
+                    O botão só aparece quando o apelido desta linha é o que a
+                    conta usa HOJE. Nas linhas antigas ele seria uma armadilha:
+                    cancelaria o apelido atual achando que desfaz aquele.
+                  */}
+                  {entry.action === "DISPLAY_NAME_CHANGED" &&
+                    entry.newValue &&
+                    entry.newValue === entry.targetDisplayName && (
+                      <CancelarApelido
+                        targetUserId={entry.targetId}
+                        apelido={entry.newValue}
+                        nomeDoCadastro={entry.targetName}
+                        email={entry.targetEmail}
+                      />
+                    )}
                 </li>
               ))}
             </ul>

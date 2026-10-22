@@ -101,6 +101,12 @@ export interface AccessAuditEntry {
   actorRole: UserRole;
   targetId: string;
   targetName: string;
+  /**
+   * Apelido que a conta usa HOJE. A tela compara com o `newValue` da linha
+   * para saber se aquele apelido ainda está valendo: cancelar um apelido que
+   * já foi trocado por outro seria desfazer o passado, não o presente.
+   */
+  targetDisplayName: string | null;
   /** Identifica a conta sem ambiguidade — dois nomes podem ser iguais. */
   targetEmail: string;
   targetRole: UserRole;
@@ -137,6 +143,7 @@ export async function listAccessAudit({
       actorRole: actorUser.role,
       targetId: targetUser.id,
       targetName: targetUser.name,
+      targetDisplayName: targetUser.displayName,
       targetEmail: targetUser.email,
       targetRole: targetUser.role,
     })

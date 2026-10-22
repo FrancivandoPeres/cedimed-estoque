@@ -51,6 +51,16 @@ export const PERMISSIONS = [
    * dela já está em etiqueta e em movimentação antiga.
    */
   "structure:remove",
+  /**
+   * Cancelar o apelido que alguém escolheu para si e devolver o nome do
+   * cadastro. Só da T.I., e nem o dono tem.
+   *
+   * O apelido é escolha da pessoa, e continua sendo — isto não é editar o
+   * apelido dos outros, é retirar o que não é nome nem sobrenome. Quem é
+   * dono da empresa manda no estoque; quem cuida do sistema é que zela pelo
+   * que fica escrito nele.
+   */
+  "users:moderate-name",
   /** Abrir o livro-razão: toda alteração de conta e de acesso, de todo mundo. */
   "audit:read",
 ] as const;
@@ -77,7 +87,7 @@ const DO_DONO: readonly Permission[] = ["reports:export"];
  * trabalho de quem cuida do sistema, não de quem o usa — por mais alto que
  * esteja na empresa.
  */
-const DA_TI: readonly Permission[] = ["audit:read", "structure:remove"];
+const DA_TI: readonly Permission[] = ["audit:read", "structure:remove", "users:moderate-name"];
 
 export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   /** O dono tem tudo, menos a tela da T.I. — e tem o relatório, que é só dele. */
@@ -221,6 +231,7 @@ export const ROLE_ONLY_PERMISSIONS: readonly Permission[] = [
   "audit:read",
   "reports:export",
   "structure:remove",
+  "users:moderate-name",
 ];
 
 export function effectivePermissions(

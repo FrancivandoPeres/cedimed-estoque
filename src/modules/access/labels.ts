@@ -139,6 +139,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
 const NOMES_FORA_DO_CARDAPIO: Record<string, string> = {
   "audit:read": "Acessos: Ler o registro da T.I.",
   "structure:remove": "Estrutura física: Remover corredor",
+  "users:moderate-name": "Acessos: Cancelar apelido",
 };
 
 export const AUDIT_ACTION_LABELS: Record<AccessAuditAction, string> = {

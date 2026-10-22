@@ -26,7 +26,12 @@ describe("permissões do papel", () => {
    * qualquer outro.
    */
   it("OWNER tem tudo, menos o que é da T.I.", () => {
-    const daTI = ["audit:read", "structure:remove"] as const;
+    /*
+     * Escrita à mão de propósito, e não derivada de DA_TI: assim cada
+     * capacidade nova que vire da T.I. quebra este teste e obriga alguém a
+     * decidir, em vez de entrar na lista sem ninguém olhar.
+     */
+    const daTI = ["audit:read", "structure:remove", "users:moderate-name"] as const;
     for (const permission of PERMISSIONS) {
       if (daTI.includes(permission as (typeof daTI)[number])) continue;
       expect(roleCan("OWNER", permission)).toBe(true);

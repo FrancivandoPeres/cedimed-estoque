@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { SearchForm } from "@/components/inventory/search-form";
 import { AppNav } from "@/components/shell/app-nav";
+import { AvisoAoUsuario } from "@/components/shell/aviso-ao-usuario";
 import { Brand } from "@/components/shell/brand";
 import { MobileMenu } from "@/components/shell/mobile-menu";
 import { FOOTER_BUTTON } from "@/components/shell/footer-button";
@@ -9,6 +10,8 @@ import { ProfileButton } from "@/components/shell/profile-button";
 import { SideRail } from "@/components/shell/side-rail";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { UpdateNotice } from "@/components/shell/update-notice";
+import { db } from "@/db/client";
+import { avisoPendente } from "@/modules/access/moderate-display-name";
 import { logout } from "@/modules/auth/actions";
 import { requireUser } from "@/modules/auth/dal";
 import { treatmentName } from "@/modules/auth/display-name";
@@ -24,9 +27,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const theme = isTheme(escolhido) ? escolhido : DEFAULT_THEME;
   const items = NAV_ITEMS.filter((item) => can(user, item.permission));
   // Aviso no menu: pedidos de liberação esperando quem pode aprovar.
-  const [pendingReleases, heldTotals] = await Promise.all([
+  const [pendingReleases, heldTotals, aviso] = await Promise.all([
     can(user, "status:approve") ? countPendingReleaseRequests() : 0,
     getHeldStockTotals(),
+    // Recado do sistema para esta pessoa, se houver um esperando.
+    avisoPendente(db, user.id),
   ]);
 
   return (
@@ -116,6 +121,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
       {/* Versão que esta aba carregou; o aviso compara com a publicada. */}
       <UpdateNotice carregada={currentVersion()} />
+
+      {/*
+        Recado esperando: sobe em qualquer tela que a pessoa abra, e some
+        quando ela dá por lido. Fica aqui, no layout, porque o recado é para
+        a pessoa — não para a tela em que ela por acaso entrou.
+      */}
+      {aviso && (
+        <AvisoAoUsuario id={aviso.id} apelido={aviso.detail} nomeDoCadastro={user.name} />
+      )}
     </div>
   );
 }
