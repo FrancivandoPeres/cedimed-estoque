@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, or, sql } from "drizzle-orm";
 import type { db as Database } from "@/db/client";
 import {
   corridors,
@@ -380,6 +380,33 @@ export async function removerCorredor(
   userId: string,
 ): Promise<CorredorRemovido> {
   return database.transaction(async (tx) => {
+    /*
+     * Tranca as posições deste corredor e dos de cima ANTES de conferir se
+     * foram usados. Sem isso há uma fresta entre a conferência e a escrita, e
+     * nela cabe uma entrada de estoque: a conferência diria "corredor 5 está
+     * limpo", a entrada chegaria, e a renumeração trocaria o endereço debaixo
+     * do remédio que acabou de ser guardado — o estrago que esta trava inteira
+     * existe para impedir.
+     *
+     * A remoção em si não precisaria disto: é um DELETE, e a chave estrangeira
+     * `restrict` o barraria de qualquer jeito. A renumeração é um UPDATE, e
+     * UPDATE não esbarra em chave nenhuma — ficaria sem rede.
+     *
+     * `for update` conflita com o `for key share` que o Postgres tira ao
+     * conferir a chave estrangeira de um stock_item novo, então a entrada
+     * concorrente espera esta transação terminar. A ordem fixa por id evita
+     * que duas remoções simultâneas travem uma na outra.
+     */
+    await tx.execute(sql`
+      select p.id
+      from positions p
+      join levels l on l.id = p.level_id
+      join corridors c on c.id = l.corridor_id
+      where c.warehouse_id = ${warehouseId} and c.number >= ${corridorNumber}
+      order by p.id
+      for update of p, c
+    `);
+
     const impedimento = await motivoParaNaoRemover(
       tx as unknown as Db,
       warehouseId,
