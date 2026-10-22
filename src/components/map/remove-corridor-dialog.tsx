@@ -22,12 +22,15 @@ export function RemoveCorridorDialog({
   titulo,
   posicoes,
   impedimento,
+  renumerados,
 }: {
   numero: number;
   titulo: string;
   posicoes: number;
   /** Motivo pelo qual não dá para remover; null quando dá. */
   impedimento: string | null;
+  /** Números dos corredores que descem um ao remover este. */
+  renumerados: number[];
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -57,6 +60,7 @@ export function RemoveCorridorDialog({
             titulo={titulo}
             posicoes={posicoes}
             impedimento={impedimento}
+            renumerados={renumerados}
             onClose={() => dialogRef.current?.close()}
           />
         )}
@@ -70,12 +74,14 @@ function RemoveForm({
   titulo,
   posicoes,
   impedimento,
+  renumerados,
   onClose,
 }: {
   numero: number;
   titulo: string;
   posicoes: number;
   impedimento: string | null;
+  renumerados: number[];
   onClose: () => void;
 }) {
   const [state, action, pending] = useActionState<RemoverCorredorState, FormData>(
@@ -121,14 +127,31 @@ function RemoveForm({
             </div>
 
             {/*
-              O número volta à fila. Dizer isso aqui fecha a dúvida de quem
-              lembra que o sistema nunca reaproveita número de corredor: ele
-              não reaproveita o de um corredor que foi usado. Este não foi.
+              Quem confirma precisa saber que outros corredores mudam de nome
+              junto. É a parte da ação que não acontece onde se está olhando.
             */}
-            <p className="mt-4 rounded-[var(--radius-panel)] border border-attention/30 bg-attention-soft px-4 py-3 text-sm text-attention-ink">
-              O número {numero} volta a ficar livre para o próximo corredor acrescentado. Isso é
-              seguro justamente porque nenhuma etiqueta nem movimentação aponta para ele.
-            </p>
+            {renumerados.length > 0 ? (
+              <div className="mt-4 rounded-[var(--radius-panel)] border border-attention/30 bg-attention-soft px-4 py-3 text-sm text-attention-ink">
+                <p className="font-semibold">
+                  {renumerados.length === 1
+                    ? "Um corredor muda de número"
+                    : `${renumerados.length} corredores mudam de número`}
+                </p>
+                <p className="mt-1">
+                  Para a numeração não ficar com buraco, os de cima descem um:{" "}
+                  <span className="font-signage tabular font-bold">
+                    {renumerados.map((n) => `${n} → ${n - 1}`).join(", ")}
+                  </span>
+                  . O endereço das posições deles acompanha. É seguro porque nenhum foi usado —
+                  não há etiqueta impressa nem movimentação apontando para esses números.
+                </p>
+              </div>
+            ) : (
+              <p className="mt-4 rounded-[var(--radius-panel)] border border-attention/30 bg-attention-soft px-4 py-3 text-sm text-attention-ink">
+                É o último corredor, então nenhum outro muda de número. O {numero} volta a ficar
+                livre para o próximo acrescentado.
+              </p>
+            )}
           </>
         )}
       </div>

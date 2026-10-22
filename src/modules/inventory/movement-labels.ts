@@ -16,6 +16,7 @@ export const MOVEMENT_TYPE_LABELS: Record<StockMovementType, string> = {
 export const STRUCTURE_EVENT_LABELS: Record<StructureEventType, string> = {
   CORRIDOR_ADDED: "Corredor criado",
   CORRIDOR_REMOVED: "Corredor removido",
+  CORRIDOR_RENUMBERED: "Corredor renumerado",
 };
 
 /** O que a tela trata como um tipo só, na ordem em que o filtro oferece. */
@@ -38,4 +39,5 @@ export const MOVEMENT_TYPE_CLASSES: Record<TimelineType, string> = {
   // A estrutura usa o amarelo da sinalização de piso: fala do galpão, não do lote.
   CORRIDOR_ADDED: "bg-signal-soft text-attention-ink",
   CORRIDOR_REMOVED: "bg-danger-soft text-danger",
+  CORRIDOR_RENUMBERED: "bg-floor-deep text-ink-soft",
 };

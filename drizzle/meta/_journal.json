@@ -57,6 +57,13 @@
       "when": 1792685580786,
       "tag": "0007_careless_slyde",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792687962145,
+      "tag": "0008_needy_wendell_vaughn",
+      "breakpoints": true
     }
   ]
 }

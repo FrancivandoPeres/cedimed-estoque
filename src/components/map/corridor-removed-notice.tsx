@@ -15,7 +15,14 @@ import { Button } from "@/components/ui/button";
  * o aviso do endereço — recarregar a página não confirma de novo uma remoção
  * que já foi confirmada.
  */
-export function CorridorRemovedNotice({ numero }: { numero: number }) {
+export function CorridorRemovedNotice({
+  numero,
+  desceram,
+}: {
+  numero: number;
+  /** Quantos corredores desceram de número para fechar o buraco. */
+  desceram: number;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -56,8 +63,22 @@ export function CorridorRemovedNotice({ numero }: { numero: number }) {
         </h2>
 
         <p className="mt-2 text-pretty leading-relaxed text-ink-soft">
-          Ele e todas as posições dele saíram do mapa. O número {numero} volta a ficar livre para
-          o próximo corredor acrescentado.
+          Ele e todas as posições dele saíram do mapa.
+          {desceram > 0 ? (
+            <>
+              {" "}
+              {desceram === 1
+                ? "O corredor que vinha depois dele desceu"
+                : `Os ${desceram} corredores que vinham depois dele desceram`}{" "}
+              um número, e o endereço das posições acompanhou — a numeração segue seguida, sem
+              buraco.
+            </>
+          ) : (
+            <>
+              {" "}
+              Era o último, então nenhum outro mudou de número.
+            </>
+          )}
         </p>
 
         <Button type="button" size="lg" onClick={fechar} autoFocus className="mt-6 w-full">

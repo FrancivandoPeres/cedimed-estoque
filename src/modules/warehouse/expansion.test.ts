@@ -166,7 +166,12 @@ describe("removerCorredor", () => {
     const { numero } = await acrescentarCorredor(t.db, warehouseId, t.userId);
 
     expect(await motivoParaNaoRemover(t.db, warehouseId, numero)).toBeNull();
-    expect(await removerCorredor(t.db, warehouseId, numero, t.userId)).toEqual({ numero: 3, posicoes: 24 });
+    // Era o último, então ninguém precisou descer de número.
+    expect(await removerCorredor(t.db, warehouseId, numero, t.userId)).toEqual({
+      numero: 3,
+      posicoes: 24,
+      renumerados: [],
+    });
 
     expect(
       await t.db.query.corridors.findFirst({ where: eq(schema.corridors.number, 3) }),
@@ -225,6 +230,113 @@ describe("removerCorredor", () => {
     const motivo = await motivoParaNaoRemover(t.db, warehouseId, 1);
     expect(motivo).toMatch(/único corredor/i);
     await expect(removerCorredor(t.db, warehouseId, 1, t.userId)).rejects.toBeInstanceOf(EstruturaError);
+  });
+
+  /**
+   * O pedido do dono: sequência sem buraco. Com 1..5, tirar o 4 faz o 5 virar
+   * 4 — quem anda no galpão conta as estantes em ordem, e um salto de número
+   * é convite a ir à estante errada.
+   */
+  it("fecha o buraco: os corredores acima descem um número", async () => {
+    await acrescentarCorredor(t.db, warehouseId, t.userId); // 3
+    await acrescentarCorredor(t.db, warehouseId, t.userId); // 4
+    await acrescentarCorredor(t.db, warehouseId, t.userId); // 5
+
+    const removido = await removerCorredor(t.db, warehouseId, 3, t.userId);
+
+    expect(removido.renumerados).toEqual([
+      { de: 4, para: 3 },
+      { de: 5, para: 4 },
+    ]);
+
+    const numeros = (
+      await t.db
+        .select({ number: schema.corridors.number })
+        .from(schema.corridors)
+        .orderBy(asc(schema.corridors.number))
+    ).map((c) => c.number);
+    expect(numeros).toEqual([1, 2, 3, 4]);
+  });
+
+  it("o endereço das posições acompanha o número novo", async () => {
+    await acrescentarCorredor(t.db, warehouseId, t.userId); // 3
+    await acrescentarCorredor(t.db, warehouseId, t.userId); // 4
+
+    await removerCorredor(t.db, warehouseId, 3, t.userId);
+
+    const codigos = (
+      await t.db.select({ code: schema.positions.code }).from(schema.positions)
+    ).map((p) => p.code);
+
+    // O que era C4 virou C3; não sobrou endereço nenhum do número antigo.
+    expect(codigos).toContain("C3-A1-P01");
+    expect(codigos).toContain("C3-A3-P08");
+    expect(codigos.some((c) => c.startsWith("C4-"))).toBe(false);
+    // E nenhum endereço repetido, que é o que o banco não deixaria passar.
+    expect(new Set(codigos).size).toBe(codigos.length);
+  });
+
+  it("a renumeração fica registrada, de → para", async () => {
+    await acrescentarCorredor(t.db, warehouseId, t.userId); // 3
+    await acrescentarCorredor(t.db, warehouseId, t.userId); // 4
+
+    await removerCorredor(t.db, warehouseId, 3, t.userId);
+
+    const [renumeracao] = await t.db
+      .select()
+      .from(schema.structureEvents)
+      .where(eq(schema.structureEvents.type, "CORRIDOR_RENUMBERED"));
+
+    expect(renumeracao).toMatchObject({ previousNumber: 4, corridorNumber: 3, userId: t.userId });
+  });
+
+  /**
+   * O perigo que a renumeração traz, e a razão de ela ser condicional: descer
+   * o número troca o endereço das posições. Se o corredor de cima já guardou
+   * medicamento, a etiqueta impressa na prateleira passaria a discordar do
+   * sistema, e quem fosse buscar iria à estante errada.
+   */
+  it("recusa renumerar corredor de cima que já foi usado", async () => {
+    // O corredor 1 do galpão de teste já tem estoque; o 2 fica livre.
+    const [{ id: medicationId }] = await t.db
+      .insert(schema.medications)
+      .values({ name: "Dipirona 500mg", code: "MED-002" })
+      .returning({ id: schema.medications.id });
+    const [{ id: batchId }] = await t.db
+      .insert(schema.batches)
+      .values({ medicationId, batchNumber: "L002", expiryDate: "2030-01-01" })
+      .returning({ id: schema.batches.id });
+    await t.db
+      .insert(schema.stockItems)
+      .values({ batchId, positionId: t.positionIds["C2-A1-P01"], quantity: 10 });
+
+    // Um corredor 3 novo e limpo. Remover o 3 não mexe em ninguém: tudo bem.
+    await acrescentarCorredor(t.db, warehouseId, t.userId);
+    expect(await motivoParaNaoRemover(t.db, warehouseId, 3)).toBeNull();
+
+    // Mas o corredor 2, que tem estoque, está acima do 1. Remover o 1 exigiria
+    // renumerar o 2 — e isso não pode.
+    const motivo = await motivoParaNaoRemover(t.db, warehouseId, 1);
+    expect(motivo).toMatch(/já foi usado|já foram usados/i);
+    await expect(removerCorredor(t.db, warehouseId, 1, t.userId)).rejects.toBeInstanceOf(
+      EstruturaError,
+    );
+
+    // E nada se mexeu por ter tentado.
+    const numeros = (
+      await t.db
+        .select({ number: schema.corridors.number })
+        .from(schema.corridors)
+        .orderBy(asc(schema.corridors.number))
+    ).map((c) => c.number);
+    expect(numeros).toEqual([1, 2, 3]);
+  });
+
+  it("remover o último não renumera ninguém", async () => {
+    const criado = await acrescentarCorredor(t.db, warehouseId, t.userId);
+    const removido = await removerCorredor(t.db, warehouseId, criado.numero, t.userId);
+
+    expect(removido.renumerados).toEqual([]);
   });
 
   it("avisa quando o corredor já não existe", async () => {

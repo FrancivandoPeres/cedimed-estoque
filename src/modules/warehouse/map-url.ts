@@ -10,7 +10,10 @@ export const mapUrl = {
    * só para o aviso saber o que confirmar; a tela do corredor removido não
    * chega a existir no caminho.
    */
-  afterRemoval: (corridor: number) => `/mapa?removido=${corridor}`,
+  afterRemoval: (corridor: number, desceram = 0) =>
+    desceram > 0
+      ? `/mapa?removido=${corridor}&desceram=${desceram}`
+      : `/mapa?removido=${corridor}`,
 };
 
 export function parseMapParams(params: Record<string, string | string[] | undefined>) {
@@ -28,5 +31,7 @@ export function parseMapParams(params: Record<string, string | string[] | undefi
     positionCode: one("posicao")?.trim().toUpperCase() || undefined,
     registeredItemId: one("registrado"),
     removedCorridor: int("removido"),
+    /** Quantos corredores desceram de número junto com a remoção. */
+    renumberedCount: int("desceram") ?? 0,
   };
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "structure_events" ADD COLUMN "previous_number" integer;

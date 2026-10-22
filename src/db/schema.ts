@@ -428,7 +428,12 @@ export const loginAttempts = pgTable("login_attempts", {
 
 // ─── Mudanças na estrutura física (somente inserção) ───────────────────────
 
-export const STRUCTURE_EVENT_TYPES = ["CORRIDOR_ADDED", "CORRIDOR_REMOVED"] as const;
+export const STRUCTURE_EVENT_TYPES = [
+  "CORRIDOR_ADDED",
+  "CORRIDOR_REMOVED",
+  /** Corredor que desceu de número porque um anterior saiu. */
+  "CORRIDOR_RENUMBERED",
+] as const;
 export type StructureEventType = (typeof STRUCTURE_EVENT_TYPES)[number];
 
 /**
@@ -454,8 +459,10 @@ export const structureEvents = pgTable(
     warehouseId: text("warehouse_id")
       .notNull()
       .references(() => warehouses.id, { onDelete: "restrict" }),
-    /** Número do corredor como estava no momento. Não é chave estrangeira. */
+    /** Número do corredor como ficou. Não é chave estrangeira. */
     corridorNumber: integer("corridor_number").notNull(),
+    /** Só na renumeração: o número que o corredor tinha antes. */
+    previousNumber: integer("previous_number"),
     levelCount: integer("level_count").notNull(),
     positionCount: integer("position_count").notNull(),
     /** Primeiro e último endereço, para o registro falar sozinho (ex.: C5-A1-P01). */

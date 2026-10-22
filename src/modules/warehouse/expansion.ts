@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, or } from "drizzle-orm";
 import type { db as Database } from "@/db/client";
 import {
   corridors,
@@ -246,49 +246,76 @@ export async function acrescentarCorredor(
  * montada. Esta função diz isso antes de tentar, para a pessoa ler um motivo
  * em vez de um erro do banco.
  */
+/**
+ * Dos corredores pedidos, quais já guardaram medicamento ou tiveram
+ * movimentação — ou seja, quais têm endereço que já circulou fora do sistema.
+ */
+async function corredoresUsados(database: Db, corridorIds: string[]): Promise<Set<string>> {
+  if (corridorIds.length === 0) return new Set();
+
+  const comEstoque = await database
+    .select({ corridorId: levels.corridorId })
+    .from(stockItems)
+    .innerJoin(positions, eq(positions.id, stockItems.positionId))
+    .innerJoin(levels, eq(levels.id, positions.levelId))
+    .where(inArray(levels.corridorId, corridorIds))
+    .groupBy(levels.corridorId);
+
+  const comMovimento = await database
+    .select({ corridorId: levels.corridorId })
+    .from(stockMovements)
+    .innerJoin(
+      positions,
+      or(
+        eq(positions.id, stockMovements.fromPositionId),
+        eq(positions.id, stockMovements.toPositionId),
+      ),
+    )
+    .innerJoin(levels, eq(levels.id, positions.levelId))
+    .where(inArray(levels.corridorId, corridorIds))
+    .groupBy(levels.corridorId);
+
+  return new Set([...comEstoque, ...comMovimento].map((linha) => linha.corridorId));
+}
+
 export async function motivoParaNaoRemover(
   database: Db,
   warehouseId: string,
   corridorNumber: number,
 ): Promise<string | null> {
-  const corredor = await database.query.corridors.findFirst({
-    where: and(eq(corridors.warehouseId, warehouseId), eq(corridors.number, corridorNumber)),
-  });
+  const doEstoque = await database
+    .select({ id: corridors.id, number: corridors.number })
+    .from(corridors)
+    .where(eq(corridors.warehouseId, warehouseId))
+    .orderBy(asc(corridors.number));
+
+  const corredor = doEstoque.find((c) => c.number === corridorNumber);
   if (!corredor) return "Este corredor não existe mais. Atualize o mapa.";
 
-  const [quantos] = await database
-    .select({ total: count() })
-    .from(corridors)
-    .where(eq(corridors.warehouseId, warehouseId));
-  if ((quantos?.total ?? 0) <= 1) {
+  if (doEstoque.length <= 1) {
     return "É o único corredor do estoque. Removê-lo deixaria o galpão sem mapa nenhum.";
   }
 
-  const doCorredor = database
-    .select({ id: positions.id })
-    .from(positions)
-    .innerJoin(levels, eq(levels.id, positions.levelId))
-    .where(eq(levels.corridorId, corredor.id));
+  /*
+   * Os de cima entram na conta junto com o que sai, porque eles vão descer de
+   * número para a sequência não ficar com buraco — e descer de número troca o
+   * endereço das posições. Um corredor que já guardou medicamento tem etiqueta
+   * impressa na prateleira dizendo C6; renumerá-lo para C5 faria a etiqueta
+   * mentir, e quem fosse buscar iria à estante errada.
+   */
+  const acima = doEstoque.filter((c) => c.number > corridorNumber);
+  const usados = await corredoresUsados(database, [corredor.id, ...acima.map((c) => c.id)]);
 
-  const [guardados] = await database
-    .select({ total: count() })
-    .from(stockItems)
-    .where(inArray(stockItems.positionId, doCorredor));
-  if ((guardados?.total ?? 0) > 0) {
-    return "Este corredor já guardou medicamento. As posições dele estão presas ao histórico e não podem ser apagadas.";
+  if (usados.has(corredor.id)) {
+    return "Este corredor já guardou medicamento ou teve movimentação. As posições dele estão presas ao histórico e não podem ser apagadas.";
   }
 
-  const [movimentados] = await database
-    .select({ total: count() })
-    .from(stockMovements)
-    .where(
-      or(
-        inArray(stockMovements.fromPositionId, doCorredor),
-        inArray(stockMovements.toPositionId, doCorredor),
-      ),
-    );
-  if ((movimentados?.total ?? 0) > 0) {
-    return "Já houve movimentação nas posições deste corredor. O histórico aponta para elas e não pode ficar órfão.";
+  const impedidos = acima.filter((c) => usados.has(c.id)).map((c) => c.number);
+  if (impedidos.length > 0) {
+    const lista = impedidos.join(", ");
+    return `Para não deixar buraco na numeração, os corredores acima descem um número ao remover este — e ${
+      impedidos.length === 1 ? `o corredor ${lista} já foi usado` : `os corredores ${lista} já foram usados`
+    }. Mudar o número deles faria a etiqueta da prateleira discordar do sistema.`;
   }
 
   return null;
@@ -297,6 +324,46 @@ export async function motivoParaNaoRemover(
 export interface CorredorRemovido {
   numero: number;
   posicoes: number;
+  /** Corredores que desceram de número para fechar o buraco: 6 → 5, 7 → 6… */
+  renumerados: { de: number; para: number }[];
+}
+
+/**
+ * Reescreve o número de um corredor e o endereço de todas as posições dele.
+ *
+ * Só é chamada para corredor que nunca foi usado — `motivoParaNaoRemover`
+ * garante isso antes. Sem essa garantia, isto seria reescrever endereço que já
+ * está impresso em etiqueta e gravado em movimentação antiga.
+ *
+ * O código é refeito por `buildPositionCode`, e não por substituição de texto
+ * no código antigo: a forma do endereço tem um dono só no sistema, e trocar
+ * "C6" por "C5" na marra criaria um segundo.
+ */
+async function renumerarCorredor(
+  tx: Db,
+  corridorId: string,
+  novoNumero: number,
+  prefixo: string | null,
+): Promise<void> {
+  const vagas = await tx
+    .select({ id: positions.id, andar: levels.number, posicao: positions.number })
+    .from(positions)
+    .innerJoin(levels, eq(levels.id, positions.levelId))
+    .where(eq(levels.corridorId, corridorId));
+
+  for (const vaga of vagas) {
+    await tx
+      .update(positions)
+      .set({
+        code: buildPositionCode(
+          { corridor: novoNumero, level: vaga.andar, position: vaga.posicao },
+          prefixo,
+        ),
+      })
+      .where(eq(positions.id, vaga.id));
+  }
+
+  await tx.update(corridors).set({ number: novoNumero }).where(eq(corridors.id, corridorId));
 }
 
 /**
@@ -319,6 +386,10 @@ export async function removerCorredor(
       corridorNumber,
     );
     if (impedimento) throw new EstruturaError(impedimento);
+
+    const warehouse = (await tx.query.warehouses.findFirst({
+      where: eq(warehouses.id, warehouseId),
+    }))!;
 
     const corredor = (await tx.query.corridors.findFirst({
       where: and(eq(corridors.warehouseId, warehouseId), eq(corridors.number, corridorNumber)),
@@ -364,6 +435,46 @@ export async function removerCorredor(
       userId,
     });
 
-    return { numero: corridorNumber, posicoes: apagadas };
+    /*
+     * Fecha o buraco: cada corredor acima desce um número.
+     *
+     * Em ordem crescente, e isso não é detalhe — o número e o código da
+     * posição são únicos no banco. Descendo o 6 para 5 primeiro (o 5 acabou de
+     * sair, então está livre), depois o 7 para 6, nunca há dois corredores
+     * disputando o mesmo número. Na ordem inversa, o primeiro esbarraria em si
+     * mesmo.
+     *
+     * Só chega aqui corredor nunca usado: `motivoParaNaoRemover` barra antes
+     * se algum dos de cima tiver histórico.
+     */
+    const acima = await tx
+      .select({ id: corridors.id, number: corridors.number })
+      .from(corridors)
+      .where(and(eq(corridors.warehouseId, warehouseId), gt(corridors.number, corridorNumber)))
+      .orderBy(asc(corridors.number));
+
+    const renumerados: { de: number; para: number }[] = [];
+    for (const vizinho of acima) {
+      const novo = vizinho.number - 1;
+      await renumerarCorredor(tx as unknown as Db, vizinho.id, novo, warehouse.codePrefix);
+      renumerados.push({ de: vizinho.number, para: novo });
+
+      await tx.insert(structureEvents).values({
+        type: "CORRIDOR_RENUMBERED",
+        warehouseId,
+        corridorNumber: novo,
+        previousNumber: vizinho.number,
+        levelCount: 0,
+        positionCount: 0,
+        firstCode: buildPositionCode(
+          { corridor: novo, level: 1, position: 1 },
+          warehouse.codePrefix,
+        ),
+        lastCode: "",
+        userId,
+      });
+    }
+
+    return { numero: corridorNumber, posicoes: apagadas, renumerados };
   });
 }

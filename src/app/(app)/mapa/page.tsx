@@ -95,7 +95,12 @@ export default async function MapPage({ searchParams }: PageProps<"/mapa">) {
         <WarehouseOverview map={map} />
         <MapLegend className="mt-5" />
         {/* Chegou aqui vindo de uma remoção: confirma o que acabou de acontecer. */}
-        {params.removedCorridor && <CorridorRemovedNotice numero={params.removedCorridor} />}
+        {params.removedCorridor && (
+          <CorridorRemovedNotice
+            numero={params.removedCorridor}
+            desceram={params.renumberedCount}
+          />
+        )}
       </>
     );
   }
@@ -131,6 +136,9 @@ export default async function MapPage({ searchParams }: PageProps<"/mapa">) {
                   titulo={corridorTitle}
                   posicoes={corridor.stats.totalPositions}
                   impedimento={impedimento}
+                  renumerados={map.corridors
+                    .filter((c) => c.number > corridor.number)
+                    .map((c) => c.number)}
                 />
               )}
             </>

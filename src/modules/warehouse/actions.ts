@@ -110,8 +110,9 @@ export async function removerCorredorAction(
   const warehouse = await getDefaultWarehouse();
   if (!warehouse) return { error: "Nenhum estoque cadastrado." };
 
+  let desceram = 0;
   try {
-    await removerCorredor(db, warehouse.id, numero, user.id);
+    desceram = (await removerCorredor(db, warehouse.id, numero, user.id)).renumerados.length;
   } catch (error) {
     if (error instanceof EstruturaError) return { error: error.message };
     console.error("Falha ao remover corredor", error);
@@ -130,5 +131,5 @@ export async function removerCorredorAction(
    * `redirect` funciona lançando — fica fora do try de propósito, senão o
    * catch acima o engoliria como se fosse falha na remoção.
    */
-  redirect(mapUrl.afterRemoval(numero));
+  redirect(mapUrl.afterRemoval(numero, desceram));
 }
