@@ -1,5 +1,18 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, lte, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  gte,
+  inArray,
+  lte,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
 import { alphabetical, treatmentNameSql } from "@/db/sql";
@@ -9,6 +22,7 @@ import {
   positions,
   type StockMovementType,
   stockMovements,
+  structureEvents,
   suppliers,
   users,
 } from "@/db/schema";
@@ -87,20 +101,24 @@ function buildWhere(filters: MovementFilters): SQL | undefined {
  * Movimentações em ordem cronológica inversa, com paginação.
  * Registros antigos podem não ter saldo anterior/posterior: vêm como null.
  */
-export async function listMovements(filters: MovementFilters = {}): Promise<MovementPage> {
-  const where = buildWhere(filters);
-  const page = Math.max(1, Math.trunc(filters.page ?? 1));
+/**
+ * O detalhe das movimentações de uma página, pelos identificadores.
+ *
+ * Separado de `listMovements` porque a tela de Movimentações mostra também as
+ * mudanças de estrutura: quem decide quais linhas entram na página é a união
+ * das duas fontes (ver timeline-queries.ts), e só depois se busca o detalhe
+ * dos poucos identificadores escolhidos.
+ */
+export async function movementRowsByIds(
+  ids: string[],
+  conexao: typeof db = db,
+): Promise<MovementRow[]> {
+  if (ids.length === 0) return [];
+  return selectMovements(conexao).where(inArray(stockMovements.id, ids));
+}
 
-  const [{ total }] = await db
-    .select({ total: count() })
-    .from(stockMovements)
-    .innerJoin(batches, eq(batches.id, stockMovements.batchId))
-    .where(where);
-
-  const pageCount = Math.max(1, Math.ceil(total / MOVEMENTS_PAGE_SIZE));
-  const current = Math.min(page, pageCount);
-
-  const rows = await db
+function selectMovements(conexao: typeof db = db) {
+  return conexao
     .select({
       id: stockMovements.id,
       createdAt: stockMovements.createdAt,
@@ -136,6 +154,23 @@ export async function listMovements(filters: MovementFilters = {}): Promise<Move
     .innerJoin(users, eq(users.id, stockMovements.userId))
     .leftJoin(fromPosition, eq(fromPosition.id, stockMovements.fromPositionId))
     .leftJoin(toPosition, eq(toPosition.id, stockMovements.toPositionId))
+    .$dynamic();
+}
+
+export async function listMovements(filters: MovementFilters = {}): Promise<MovementPage> {
+  const where = buildWhere(filters);
+  const page = Math.max(1, Math.trunc(filters.page ?? 1));
+
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(stockMovements)
+    .innerJoin(batches, eq(batches.id, stockMovements.batchId))
+    .where(where);
+
+  const pageCount = Math.max(1, Math.ceil(total / MOVEMENTS_PAGE_SIZE));
+  const current = Math.min(page, pageCount);
+
+  const rows = await selectMovements()
     .where(where)
     .orderBy(desc(stockMovements.createdAt), desc(stockMovements.id))
     .limit(MOVEMENTS_PAGE_SIZE)
@@ -164,7 +199,28 @@ export async function getMovementFilterOptions() {
         email: users.email,
       })
       .from(users)
-      .innerJoin(stockMovements, eq(stockMovements.userId, users.id))
+      /*
+       * Quem aparece na lista também aparece no filtro — e a lista traz as
+       * mudanças de estrutura. Com um innerJoin só nas movimentações, quem
+       * nunca mexeu em lote mas acrescentou um corredor ficaria de fora do
+       * filtro, e não haveria como procurar o que ele fez.
+       */
+      .where(
+        or(
+          exists(
+            db
+              .select({ um: sql`1` })
+              .from(stockMovements)
+              .where(eq(stockMovements.userId, users.id)),
+          ),
+          exists(
+            db
+              .select({ um: sql`1` })
+              .from(structureEvents)
+              .where(eq(structureEvents.userId, users.id)),
+          ),
+        ),
+      )
       .groupBy(users.id, users.name, users.displayName, users.email)
       .orderBy(asc(sql`lower(coalesce(${users.displayName}, ${users.name}))`)),
   ]);

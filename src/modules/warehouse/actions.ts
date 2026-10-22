@@ -70,13 +70,13 @@ export type NovoCorredorState = { error?: string; criado?: CorredorAcrescentado 
  * de banco, com a T.I.
  */
 export async function acrescentarCorredorAction(): Promise<NovoCorredorState> {
-  await requirePermission("structure:extend");
+  const user = await requirePermission("structure:extend");
 
   const warehouse = await getDefaultWarehouse();
   if (!warehouse) return { error: "Nenhum estoque cadastrado para receber o corredor." };
 
   try {
-    const criado = await acrescentarCorredor(db, warehouse.id);
+    const criado = await acrescentarCorredor(db, warehouse.id, user.id);
     revalidatePath("/", "layout");
     return { criado };
   } catch (error) {
@@ -100,7 +100,7 @@ export async function removerCorredorAction(
   _state: RemoverCorredorState,
   formData: FormData,
 ): Promise<RemoverCorredorState> {
-  await requirePermission("structure:remove");
+  const user = await requirePermission("structure:remove");
 
   const numero = Number(formData.get("corredor"));
   if (!Number.isInteger(numero) || numero < 1) {
@@ -111,7 +111,7 @@ export async function removerCorredorAction(
   if (!warehouse) return { error: "Nenhum estoque cadastrado." };
 
   try {
-    await removerCorredor(db, warehouse.id, numero);
+    await removerCorredor(db, warehouse.id, numero, user.id);
   } catch (error) {
     if (error instanceof EstruturaError) return { error: error.message };
     console.error("Falha ao remover corredor", error);

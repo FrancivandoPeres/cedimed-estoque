@@ -6,6 +6,7 @@ import {
   positions,
   stockItems,
   stockMovements,
+  structureEvents,
   warehouses,
 } from "@/db/schema";
 import { buildPositionCode } from "./position-code";
@@ -144,6 +145,7 @@ export async function formatosDoEstoque(
 export async function acrescentarCorredor(
   database: Db,
   warehouseId: string,
+  userId: string,
 ): Promise<CorredorAcrescentado> {
   return database.transaction(async (tx) => {
     const warehouse = await tx.query.warehouses.findFirst({
@@ -200,6 +202,28 @@ export async function acrescentarCorredor(
 
       criadas += (await tx.insert(positions).values(linhas).returning({ id: positions.id })).length;
     }
+
+    /*
+     * O registro entra na mesma transação que cria o corredor: ou as duas
+     * coisas acontecem, ou nenhuma. Corredor que nasce sem dono registrado é
+     * exatamente o que não pode escapar.
+     */
+    await tx.insert(structureEvents).values({
+      type: "CORRIDOR_ADDED",
+      warehouseId: warehouse.id,
+      corridorNumber: numero,
+      levelCount: formato.andares,
+      positionCount: criadas,
+      firstCode: buildPositionCode(
+        { corridor: numero, level: 1, position: 1 },
+        warehouse.codePrefix,
+      ),
+      lastCode: buildPositionCode(
+        { corridor: numero, level: formato.andares, position: formato.posicoes },
+        warehouse.codePrefix,
+      ),
+      userId,
+    });
 
     return { numero, andares: formato.andares, posicoes: formato.posicoes, criadas };
   });
@@ -286,6 +310,7 @@ export async function removerCorredor(
   database: Db,
   warehouseId: string,
   corridorNumber: number,
+  userId: string,
 ): Promise<CorredorRemovido> {
   return database.transaction(async (tx) => {
     const impedimento = await motivoParaNaoRemover(
@@ -305,6 +330,17 @@ export async function removerCorredor(
       .where(eq(levels.corridorId, corredor.id));
     const idsDosAndares = andares.map((andar) => andar.id);
 
+    /*
+     * Os endereços são lidos ANTES de apagar: depois não há de onde tirá-los,
+     * e é por eles que o registro fica legível para quem ler daqui a um ano.
+     */
+    const codigos = await tx
+      .select({ code: positions.code })
+      .from(positions)
+      .innerJoin(levels, eq(levels.id, positions.levelId))
+      .where(eq(levels.corridorId, corredor.id))
+      .orderBy(asc(levels.number), asc(positions.number));
+
     let apagadas = 0;
     if (idsDosAndares.length > 0) {
       apagadas = (
@@ -316,6 +352,17 @@ export async function removerCorredor(
       await tx.delete(levels).where(eq(levels.corridorId, corredor.id));
     }
     await tx.delete(corridors).where(eq(corridors.id, corredor.id));
+
+    await tx.insert(structureEvents).values({
+      type: "CORRIDOR_REMOVED",
+      warehouseId,
+      corridorNumber,
+      levelCount: idsDosAndares.length,
+      positionCount: apagadas,
+      firstCode: codigos[0]?.code ?? "",
+      lastCode: codigos.at(-1)?.code ?? "",
+      userId,
+    });
 
     return { numero: corridorNumber, posicoes: apagadas };
   });

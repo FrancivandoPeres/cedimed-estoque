@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb, type TestDb } from "@/test/test-db";
@@ -83,8 +83,23 @@ describe("acrescentarCorredor", () => {
     ]);
   });
 
+  it("grava quem acrescentou, na mesma transação", async () => {
+    const criado = await acrescentarCorredor(t.db, warehouseId, t.userId);
+
+    const [evento] = await t.db.select().from(schema.structureEvents);
+    expect(evento).toMatchObject({
+      type: "CORRIDOR_ADDED",
+      corridorNumber: criado.numero,
+      levelCount: 3,
+      positionCount: 24,
+      firstCode: "C3-A1-P01",
+      lastCode: "C3-A3-P08",
+      userId: t.userId,
+    });
+  });
+
   it("cria o corredor seguinte igual aos outros, sem ninguém escolher medida", async () => {
-    const criado = await acrescentarCorredor(t.db, warehouseId);
+    const criado = await acrescentarCorredor(t.db, warehouseId, t.userId);
 
     expect(criado).toEqual({ numero: 3, andares: 3, posicoes: 8, criadas: 24 });
 
@@ -95,7 +110,7 @@ describe("acrescentarCorredor", () => {
   });
 
   it("endereça as posições novas pela mesma regra de código do resto do galpão", async () => {
-    await acrescentarCorredor(t.db, warehouseId);
+    await acrescentarCorredor(t.db, warehouseId, t.userId);
 
     const codigos = (
       await t.db.select({ code: schema.positions.code }).from(schema.positions)
@@ -111,7 +126,7 @@ describe("acrescentarCorredor", () => {
   it("não mexe em nada do que já estava no galpão", async () => {
     const antes = await t.db.select({ code: schema.positions.code }).from(schema.positions);
 
-    await acrescentarCorredor(t.db, warehouseId);
+    await acrescentarCorredor(t.db, warehouseId, t.userId);
 
     const depois = await t.db.select({ code: schema.positions.code }).from(schema.positions);
     const sobreviveram = depois.map((p) => p.code);
@@ -120,8 +135,8 @@ describe("acrescentarCorredor", () => {
   });
 
   it("acrescenta um atrás do outro, todos do mesmo tamanho", async () => {
-    const terceiro = await acrescentarCorredor(t.db, warehouseId);
-    const quarto = await acrescentarCorredor(t.db, warehouseId);
+    const terceiro = await acrescentarCorredor(t.db, warehouseId, t.userId);
+    const quarto = await acrescentarCorredor(t.db, warehouseId, t.userId);
 
     expect([terceiro.numero, quarto.numero]).toEqual([3, 4]);
     expect(quarto).toMatchObject({ andares: 3, posicoes: 8, criadas: 24 });
@@ -129,13 +144,13 @@ describe("acrescentarCorredor", () => {
 
   it("para no teto de corredores em vez de deixar o galpão crescer sem fim", async () => {
     const faltam = LIMITES_DO_CORREDOR.corredores - 2;
-    for (let i = 0; i < faltam; i++) await acrescentarCorredor(t.db, warehouseId);
+    for (let i = 0; i < faltam; i++) await acrescentarCorredor(t.db, warehouseId, t.userId);
 
-    await expect(acrescentarCorredor(t.db, warehouseId)).rejects.toBeInstanceOf(EstruturaError);
+    await expect(acrescentarCorredor(t.db, warehouseId, t.userId)).rejects.toBeInstanceOf(EstruturaError);
   });
 
   it("avisa quando o estoque não existe mais", async () => {
-    await expect(acrescentarCorredor(t.db, "nao-existe")).rejects.toBeInstanceOf(EstruturaError);
+    await expect(acrescentarCorredor(t.db, "nao-existe", t.userId)).rejects.toBeInstanceOf(EstruturaError);
   });
 });
 
@@ -148,10 +163,10 @@ describe("removerCorredor", () => {
   afterEach(() => t.cleanup());
 
   it("apaga o corredor que nunca foi usado, com andares e posições", async () => {
-    const { numero } = await acrescentarCorredor(t.db, warehouseId);
+    const { numero } = await acrescentarCorredor(t.db, warehouseId, t.userId);
 
     expect(await motivoParaNaoRemover(t.db, warehouseId, numero)).toBeNull();
-    expect(await removerCorredor(t.db, warehouseId, numero)).toEqual({ numero: 3, posicoes: 24 });
+    expect(await removerCorredor(t.db, warehouseId, numero, t.userId)).toEqual({ numero: 3, posicoes: 24 });
 
     expect(
       await t.db.query.corridors.findFirst({ where: eq(schema.corridors.number, 3) }),
@@ -161,10 +176,10 @@ describe("removerCorredor", () => {
   });
 
   it("não mexe nos corredores vizinhos", async () => {
-    const { numero } = await acrescentarCorredor(t.db, warehouseId);
+    const { numero } = await acrescentarCorredor(t.db, warehouseId, t.userId);
     const antes = await t.db.select({ code: schema.positions.code }).from(schema.positions);
 
-    await removerCorredor(t.db, warehouseId, numero);
+    await removerCorredor(t.db, warehouseId, numero, t.userId);
 
     const depois = (
       await t.db.select({ code: schema.positions.code }).from(schema.positions)
@@ -196,7 +211,7 @@ describe("removerCorredor", () => {
 
     const motivo = await motivoParaNaoRemover(t.db, warehouseId, 1);
     expect(motivo).toMatch(/já guardou medicamento/i);
-    await expect(removerCorredor(t.db, warehouseId, 1)).rejects.toBeInstanceOf(EstruturaError);
+    await expect(removerCorredor(t.db, warehouseId, 1, t.userId)).rejects.toBeInstanceOf(EstruturaError);
 
     // E a prova de que nada foi apagado por tentar.
     expect(
@@ -205,16 +220,16 @@ describe("removerCorredor", () => {
   });
 
   it("recusa deixar o estoque sem corredor nenhum", async () => {
-    await removerCorredor(t.db, warehouseId, 2);
+    await removerCorredor(t.db, warehouseId, 2, t.userId);
 
     const motivo = await motivoParaNaoRemover(t.db, warehouseId, 1);
     expect(motivo).toMatch(/único corredor/i);
-    await expect(removerCorredor(t.db, warehouseId, 1)).rejects.toBeInstanceOf(EstruturaError);
+    await expect(removerCorredor(t.db, warehouseId, 1, t.userId)).rejects.toBeInstanceOf(EstruturaError);
   });
 
   it("avisa quando o corredor já não existe", async () => {
     expect(await motivoParaNaoRemover(t.db, warehouseId, 99)).toMatch(/não existe/i);
-    await expect(removerCorredor(t.db, warehouseId, 99)).rejects.toBeInstanceOf(EstruturaError);
+    await expect(removerCorredor(t.db, warehouseId, 99, t.userId)).rejects.toBeInstanceOf(EstruturaError);
   });
 
   /**
@@ -222,10 +237,51 @@ describe("removerCorredor", () => {
    * correto justamente porque só se remove corredor que nunca foi usado: não
    * há etiqueta nem histórico apontando para o código que volta a existir.
    */
+  /**
+   * A propriedade que justifica a tabela existir: o registro da remoção não
+   * pode apontar para o corredor removido, senão some junto com ele — e some
+   * justamente o que mais importa guardar.
+   */
+  it("o registro da remoção sobrevive ao corredor que descreve", async () => {
+    const criado = await acrescentarCorredor(t.db, warehouseId, t.userId);
+    await removerCorredor(t.db, warehouseId, criado.numero, t.userId);
+
+    expect(
+      await t.db.query.corridors.findFirst({ where: eq(schema.corridors.number, 3) }),
+    ).toBeUndefined();
+
+    const eventos = await t.db
+      .select()
+      .from(schema.structureEvents)
+      .orderBy(asc(schema.structureEvents.createdAt));
+
+    expect(eventos).toHaveLength(2);
+    expect(eventos.map((e) => e.type)).toEqual(["CORRIDOR_ADDED", "CORRIDOR_REMOVED"]);
+    expect(eventos.every((e) => e.corridorNumber === 3)).toBe(true);
+    expect(eventos.every((e) => e.userId === t.userId)).toBe(true);
+  });
+
+  it("o registro guarda o tamanho e os endereços, que já não existem no banco", async () => {
+    const criado = await acrescentarCorredor(t.db, warehouseId, t.userId);
+    await removerCorredor(t.db, warehouseId, criado.numero, t.userId);
+
+    const [, remocao] = await t.db
+      .select()
+      .from(schema.structureEvents)
+      .orderBy(asc(schema.structureEvents.createdAt));
+
+    expect(remocao).toMatchObject({
+      levelCount: 3,
+      positionCount: 24,
+      firstCode: "C3-A1-P01",
+      lastCode: "C3-A3-P08",
+    });
+  });
+
   it("o número removido volta a ser o próximo, por nunca ter sido usado", async () => {
-    const criado = await acrescentarCorredor(t.db, warehouseId);
-    await removerCorredor(t.db, warehouseId, criado.numero);
-    const denovo = await acrescentarCorredor(t.db, warehouseId);
+    const criado = await acrescentarCorredor(t.db, warehouseId, t.userId);
+    await removerCorredor(t.db, warehouseId, criado.numero, t.userId);
+    const denovo = await acrescentarCorredor(t.db, warehouseId, t.userId);
 
     expect(denovo.numero).toBe(criado.numero);
   });

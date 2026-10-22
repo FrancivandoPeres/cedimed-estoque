@@ -425,3 +425,50 @@ export const loginAttempts = pgTable("login_attempts", {
     .notNull()
     .$defaultFn(() => new Date()),
 });
+
+// ─── Mudanças na estrutura física (somente inserção) ───────────────────────
+
+export const STRUCTURE_EVENT_TYPES = ["CORRIDOR_ADDED", "CORRIDOR_REMOVED"] as const;
+export type StructureEventType = (typeof STRUCTURE_EVENT_TYPES)[number];
+
+/**
+ * Quem criou e quem apagou corredor, e quando. Nasce da mesma exigência das
+ * movimentações: nada no galpão acontece sem ficar registrado.
+ *
+ * Não cabia em `stock_movements` — lá `batch_id` é obrigatório e `quantity`
+ * tem de ser maior que zero, porque aquela tabela conta a vida de um lote de
+ * medicamento. Corredor não tem lote nem quantidade. As duas aparecem juntas
+ * na tela de Movimentações, numa linha do tempo só.
+ *
+ * Repare no que NÃO há aqui: referência a `corridors.id`. Seria o natural, e
+ * seria errado — ao remover o corredor, a linha que registra a remoção iria
+ * junto, e some justamente o que mais importa guardar. Por isso o número, os
+ * andares e as posições ficam gravados soltos, como estavam no momento do
+ * fato. O registro sobrevive ao que ele descreve.
+ */
+export const structureEvents = pgTable(
+  "structure_events",
+  {
+    id: id(),
+    type: text("type", { enum: STRUCTURE_EVENT_TYPES }).notNull(),
+    warehouseId: text("warehouse_id")
+      .notNull()
+      .references(() => warehouses.id, { onDelete: "restrict" }),
+    /** Número do corredor como estava no momento. Não é chave estrangeira. */
+    corridorNumber: integer("corridor_number").notNull(),
+    levelCount: integer("level_count").notNull(),
+    positionCount: integer("position_count").notNull(),
+    /** Primeiro e último endereço, para o registro falar sozinho (ex.: C5-A1-P01). */
+    firstCode: text("first_code").notNull(),
+    lastCode: text("last_code").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [
+    index("structure_events_created_idx").on(t.createdAt),
+    index("structure_events_user_idx").on(t.userId),
+    check("structure_events_corridor_positive", sql`${t.corridorNumber} > 0`),
+  ],
+);

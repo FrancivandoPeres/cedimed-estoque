@@ -1,7 +1,7 @@
 import { Button, ButtonLink } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/field";
 import {
-  MOVEMENT_TYPE_LABELS,
+  TIMELINE_TYPE_LABELS,
   MOVEMENT_TYPE_OPTIONS,
 } from "@/modules/inventory/movement-labels";
 
@@ -80,7 +80,7 @@ export function MovementFiltersForm({ medications, users, current }: Props) {
             <option value="">Todos</option>
             {MOVEMENT_TYPE_OPTIONS.map((type) => (
               <option key={type} value={type}>
-                {MOVEMENT_TYPE_LABELS[type]}
+                {TIMELINE_TYPE_LABELS[type]}
               </option>
             ))}
           </select>

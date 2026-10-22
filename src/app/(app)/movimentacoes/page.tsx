@@ -4,23 +4,27 @@ import { ExpiryText } from "@/components/inventory/stock-badges";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
-import { STOCK_MOVEMENT_TYPES, type StockMovementType } from "@/db/schema";
+import { STOCK_MOVEMENT_TYPES, STRUCTURE_EVENT_TYPES } from "@/db/schema";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatIsoDate, formatNumber, plural } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/dal";
 import { getExpiryState } from "@/modules/inventory/expiry";
-import { MOVEMENT_TYPE_CLASSES, MOVEMENT_TYPE_LABELS } from "@/modules/inventory/movement-labels";
+import { MOVEMENT_TYPE_CLASSES, TIMELINE_TYPE_LABELS } from "@/modules/inventory/movement-labels";
+import { getMovementFilterOptions } from "@/modules/inventory/movements-queries";
 import {
-  getMovementFilterOptions,
-  listMovements,
-  type MovementFilters,
-} from "@/modules/inventory/movements-queries";
+  listTimeline,
+  type TimelineFilters,
+  type TimelineFilterType,
+} from "@/modules/inventory/timeline-queries";
 import { mapUrl } from "@/modules/warehouse/map-url";
 import { MovementFiltersForm } from "./filters-form";
 
 export const metadata: Metadata = { title: "Movimentações de estoque" };
 
-function readFilters(params: Record<string, string | string[] | undefined>): MovementFilters {
+/** Tipos que o filtro aceita: movimentação de lote e mudança de estrutura. */
+const TIPOS_DA_LINHA = [...STOCK_MOVEMENT_TYPES, ...STRUCTURE_EVENT_TYPES] as readonly string[];
+
+function readFilters(params: Record<string, string | string[] | undefined>): TimelineFilters {
   const one = (key: string) => {
     const value = params[key];
     return typeof value === "string" && value.trim() ? value.trim() : undefined;
@@ -30,9 +34,7 @@ function readFilters(params: Record<string, string | string[] | undefined>): Mov
   return {
     medicationId: one("medicamento"),
     userId: one("usuario"),
-    type: STOCK_MOVEMENT_TYPES.includes(type as StockMovementType)
-      ? (type as StockMovementType)
-      : undefined,
+    type: type && TIPOS_DA_LINHA.includes(type) ? (type as TimelineFilterType) : undefined,
     from: one("de"),
     to: one("ate"),
     page: Number.isInteger(page) && page > 0 ? page : 1,
@@ -55,7 +57,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
   const filters = readFilters(params);
 
   const [{ rows, total, page, pageCount }, options] = await Promise.all([
-    listMovements(filters),
+    listTimeline(filters),
     getMovementFilterOptions(),
   ]);
 
@@ -98,6 +100,51 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
             {/* Celular: cada movimentação vira um cartão, sem rolagem lateral. */}
             <ul className="divide-y divide-line md:hidden">
               {rows.map((row) => {
+                /*
+                  Mudança de estrutura não tem lote, quantidade nem saldo. Em
+                  vez de um cartão com metade dos campos vazios, ela ganha o
+                  seu: o que mudou no galpão, e quem mudou.
+                */
+                if (row.kind === "STRUCTURE") {
+                  return (
+                    <li key={row.id} className="px-4 py-3.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-ink">Corredor {row.corridorNumber}</p>
+                          <p className="tabular text-xs text-steel">
+                            {formatDateTime(row.createdAt)}
+                          </p>
+                        </div>
+                        <span
+                          className={cn(
+                            "inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-semibold",
+                            MOVEMENT_TYPE_CLASSES[row.type],
+                          )}
+                        >
+                          {TIMELINE_TYPE_LABELS[row.type]}
+                        </span>
+                      </div>
+                      <p className="tabular mt-2 text-sm text-steel">
+                        {row.levelCount} {row.levelCount === 1 ? "andar" : "andares"},{" "}
+                        {formatNumber(row.positionCount)}{" "}
+                        {row.positionCount === 1 ? "posição" : "posições"}
+                        {row.firstCode && (
+                          <>
+                            {" "}
+                            — <span className="font-signage font-bold text-ink">{row.firstCode}</span>{" "}
+                            a <span className="font-signage font-bold text-ink">{row.lastCode}</span>
+                          </>
+                        )}
+                      </p>
+                      <p className="mt-2 text-xs text-steel">
+                        <span className="min-w-0">
+                          {row.userName} <span className="break-all">({row.userEmail})</span>
+                        </span>
+                      </p>
+                    </li>
+                  );
+                }
+
                 const position = row.fromPositionCode ?? row.toPositionCode;
                 return (
                   <li key={row.id} className="px-4 py-3.5">
@@ -114,7 +161,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                           MOVEMENT_TYPE_CLASSES[row.type],
                         )}
                       >
-                        {MOVEMENT_TYPE_LABELS[row.type]}
+                        {TIMELINE_TYPE_LABELS[row.type]}
                       </span>
                     </div>
 
@@ -202,6 +249,60 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((row) => {
+                  /*
+                    A linha de estrutura não preenche Medicamento, Lote,
+                    Validade, Quantidade, Saldo nem Posição — ela não fala de
+                    lote. Em vez de seis células vazias, que o olho lê como
+                    dado faltando, uma só atravessa as seis e conta o que
+                    mudou. Tipo, quem e quando continuam alinhados com o
+                    resto da tabela, que é o que se compara ao percorrer a
+                    coluna de baixo para cima.
+                  */
+                  if (row.kind === "STRUCTURE") {
+                    return (
+                      <tr key={row.id} className="align-top hover:bg-floor/60">
+                        <td className="px-5 py-3">
+                          <span
+                            className={cn(
+                              "inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-semibold",
+                              MOVEMENT_TYPE_CLASSES[row.type],
+                            )}
+                          >
+                            {TIMELINE_TYPE_LABELS[row.type]}
+                          </span>
+                        </td>
+                        <td colSpan={6} className="px-4 py-3">
+                          <p className="font-semibold text-ink">Corredor {row.corridorNumber}</p>
+                          <p className="tabular text-xs text-steel">
+                            {row.levelCount} {row.levelCount === 1 ? "andar" : "andares"},{" "}
+                            {formatNumber(row.positionCount)}{" "}
+                            {row.positionCount === 1 ? "posição" : "posições"}
+                            {row.firstCode && (
+                              <>
+                                {" "}
+                                —{" "}
+                                <span className="font-signage font-bold text-ink">
+                                  {row.firstCode}
+                                </span>{" "}
+                                a{" "}
+                                <span className="font-signage font-bold text-ink">
+                                  {row.lastCode}
+                                </span>
+                              </>
+                            )}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="block font-medium text-ink">{row.userName}</span>
+                          <span className="block text-xs text-steel">{row.userEmail}</span>
+                        </td>
+                        <td className="tabular whitespace-nowrap px-5 py-3">
+                          {formatDateTime(row.createdAt)}
+                        </td>
+                      </tr>
+                    );
+                  }
+
                   const position = row.fromPositionCode ?? row.toPositionCode;
                   return (
                     <tr key={row.id} className="align-top hover:bg-floor/60">
@@ -212,7 +313,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                             MOVEMENT_TYPE_CLASSES[row.type],
                           )}
                         >
-                          {MOVEMENT_TYPE_LABELS[row.type]}
+                          {TIMELINE_TYPE_LABELS[row.type]}
                         </span>
                       </td>
                       <td className="px-4 py-3">
