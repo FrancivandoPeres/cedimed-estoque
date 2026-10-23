@@ -1,13 +1,6 @@
-import { and, count, countDistinct, desc, eq, gt, gte, isNotNull, lte, sql } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, gte, sql } from "drizzle-orm";
 import type { db as Database } from "@/db/client";
-import {
-  batches,
-  loginAttempts,
-  medications,
-  stockMovements,
-  suppliers,
-  users,
-} from "@/db/schema";
+import { batches, medications, stockMovements, suppliers } from "@/db/schema";
 
 type Db = typeof Database;
 
@@ -134,39 +127,4 @@ export async function topFornecedores(
       desc(sql`sum(${stockMovements.quantity})`),
     )
     .limit(5);
-}
-
-export interface ContasResumo {
-  ativas: number;
-  /** Cadastrados que nunca entraram: acesso criado e nunca usado. */
-  nuncaEntraram: number;
-  /** Sem entrar há 30 dias ou mais: candidato a desativar. */
-  parados: number;
-  /** Travados pelo limite de tentativas agora. */
-  travados: number;
-}
-
-/** O estado das contas — a parte do galpão que é da T.I. e de mais ninguém. */
-export async function resumoDasContas(db: Db, agora = new Date()): Promise<ContasResumo> {
-  const trintaDias = desde(30, agora);
-
-  const [[ativas], [nunca], [parados], [travados]] = await Promise.all([
-    db.select({ n: count() }).from(users).where(eq(users.active, true)),
-    db
-      .select({ n: count() })
-      .from(users)
-      .where(and(eq(users.active, true), sql`${users.lastLoginAt} is null`)),
-    db
-      .select({ n: count() })
-      .from(users)
-      .where(and(eq(users.active, true), isNotNull(users.lastLoginAt), lte(users.lastLoginAt, trintaDias))),
-    db.select({ n: count() }).from(loginAttempts).where(gt(loginAttempts.blockedUntil, agora)),
-  ]);
-
-  return {
-    ativas: ativas.n,
-    nuncaEntraram: nunca.n,
-    parados: parados.n,
-    travados: travados.n,
-  };
 }

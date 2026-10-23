@@ -3,7 +3,6 @@ import * as schema from "@/db/schema";
 import { createTestDb, type TestDb } from "@/test/test-db";
 import {
   desde,
-  resumoDasContas,
   topEntradas,
   topFornecedores,
   topSaidas,
@@ -150,21 +149,6 @@ describe("topFornecedores", () => {
     const r = await topFornecedores(t.db, 30, agora);
     expect(r[0].units).toBe(r[1].units);
     expect(r[0].name).toBe("Panpharma");
-  });
-});
-
-describe("resumoDasContas", () => {
-  it("conta quem nunca entrou", async () => {
-    const r = await resumoDasContas(t.db, agora);
-    expect(r.ativas).toBeGreaterThan(0);
-    expect(r.nuncaEntraram).toBeGreaterThan(0);
-  });
-
-  it("separa quem entrou mas sumiu há mais de 30 dias", async () => {
-    await t.db.update(schema.users).set({ lastLoginAt: dias(40) });
-    const r = await resumoDasContas(t.db, agora);
-    expect(r.parados).toBeGreaterThan(0);
-    expect(r.nuncaEntraram).toBe(0);
   });
 });
 

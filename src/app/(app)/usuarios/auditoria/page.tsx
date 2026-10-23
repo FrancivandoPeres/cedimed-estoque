@@ -21,7 +21,6 @@ import { formatCnpj } from "@/modules/suppliers/cnpj";
 import {
   isPeriodo,
   type Periodo,
-  resumoDasContas,
   topEntradas,
   topFornecedores,
   topSaidas,
@@ -47,11 +46,10 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
   const dias: Periodo = isPeriodo(diasParam) ? (Number(diasParam) as Periodo) : 30;
   const paginaPedida = Number(typeof params.pagina === "string" ? params.pagina : 1);
 
-  const [entradas, saidas, fornecedores, contas, historico] = await Promise.all([
+  const [entradas, saidas, fornecedores, historico] = await Promise.all([
     topEntradas(db, dias),
     topSaidas(db, dias),
     topFornecedores(db, dias),
-    resumoDasContas(db),
     listAccessAuditPage({
       actions: TROCA_DE_NOME,
       page: Number.isInteger(paginaPedida) && paginaPedida > 0 ? paginaPedida : 1,
@@ -153,18 +151,6 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
             </ol>
           )}
         </Panel>
-
-        {/*
-          As contas não são um cartão: são uma faixa de estado, como o quadro
-          de avisos na porta do galpão. Forma diferente porque o assunto é
-          diferente — aqui não há ranking nenhum, só quatro números a conferir.
-        */}
-        <div className="flex flex-wrap gap-x-10 gap-y-4 rounded-[var(--radius-panel)] border border-line bg-surface px-5 py-4">
-          <Numero valor={contas.ativas} label="contas ativas" />
-          <Numero valor={contas.nuncaEntraram} label="nunca entraram" alerta={contas.nuncaEntraram > 0} />
-          <Numero valor={contas.parados} label="sem entrar há 30 dias" alerta={contas.parados > 0} />
-          <Numero valor={contas.travados} label="travadas por tentativa de senha" alerta={contas.travados > 0} />
-        </div>
 
         {/*
           Histórico dos Nomes.
@@ -287,21 +273,5 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
         />
       </div>
     </>
-  );
-}
-
-function Numero({ valor, label, alerta }: { valor: number; label: string; alerta?: boolean }) {
-  return (
-    <p className="flex items-baseline gap-2">
-      <span
-        className={cn(
-          "font-signage tabular text-2xl font-bold",
-          alerta && valor > 0 ? "text-attention-ink" : "text-ink",
-        )}
-      >
-        {valor}
-      </span>
-      <span className="text-sm text-steel">{label}</span>
-    </p>
   );
 }
