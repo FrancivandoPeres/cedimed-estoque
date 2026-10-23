@@ -151,6 +151,7 @@ export const AUDIT_ACTION_LABELS: Record<AccessAuditAction, string> = {
   USER_DEACTIVATED: "Acesso desativado",
   NAME_CHANGED: "Nome do cadastro corrigido",
   DISPLAY_NAME_CHANGED: "Nome de tratamento trocado",
+  NAME_HISTORY_CLEARED: "Tela limpa pela T.I.",
 };
 
 /**
@@ -189,4 +190,5 @@ export const AUDIT_ACTION_TONES: Record<AccessAuditAction, string> = {
   USER_DEACTIVATED: "bg-danger-soft text-danger",
   NAME_CHANGED: "bg-signal-soft text-attention-ink",
   DISPLAY_NAME_CHANGED: "bg-floor-deep text-ink-soft",
+  NAME_HISTORY_CLEARED: "bg-signal-soft text-attention-ink",
 };

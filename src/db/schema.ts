@@ -94,6 +94,15 @@ export const ACCESS_AUDIT_ACTIONS = [
   "NAME_CHANGED",
   /** A própria pessoa trocou o nome pelo qual quer ser chamada. */
   "DISPLAY_NAME_CHANGED",
+  /**
+   * A T.I. limpou a tela do Histórico dos Nomes.
+   *
+   * Não apaga nada: é uma marca de onde a tela passa a começar. As trocas
+   * anteriores continuam gravadas e voltam a aparecer em "ver tudo". A marca
+   * entra no próprio livro-razão porque limpar a vista também é um ato, e ato
+   * de quem guarda o registro é o que mais precisa ficar registrado.
+   */
+  "NAME_HISTORY_CLEARED",
 ] as const;
 export type AccessAuditAction = (typeof ACCESS_AUDIT_ACTIONS)[number];
 

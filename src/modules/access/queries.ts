@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
 import {
@@ -188,14 +188,24 @@ export async function listAccessAuditPage(
     actions,
     page = 1,
     pageSize = NOMES_POR_PAGINA,
+    desde,
   }: {
     actions?: readonly AccessAuditAction[];
     page?: number;
     pageSize?: number;
+    /**
+     * Mostra só o que veio deste instante em diante. É assim que a tela do
+     * Histórico dos Nomes começa na última limpeza, sem nada ser apagado.
+     */
+    desde?: Date | null;
   } = {},
   conexao: typeof db = db,
 ): Promise<PaginaDeAuditoria> {
-  const onde = actions && actions.length > 0 ? inArray(accessAuditLog.action, actions) : undefined;
+  const condicoes = [
+    actions && actions.length > 0 ? inArray(accessAuditLog.action, actions) : undefined,
+    desde ? gte(accessAuditLog.createdAt, desde) : undefined,
+  ].filter((c) => c !== undefined);
+  const onde = condicoes.length > 0 ? and(...condicoes) : undefined;
 
   const [{ total }] = await conexao
     .select({ total: count() })

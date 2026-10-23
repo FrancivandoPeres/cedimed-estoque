@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, lt } from "drizzle-orm";
 import type { db as Database } from "@/db/client";
 import { accessAuditLog, userNotices, users } from "@/db/schema";
 
@@ -113,4 +113,73 @@ export async function marcarAvisoLido(
     .update(userNotices)
     .set({ readAt: new Date() })
     .where(and(eq(userNotices.id, noticeId), eq(userNotices.userId, userId)));
+}
+
+/* ── Limpar a tela do Histórico dos Nomes ────────────────────────────────── */
+
+/**
+ * Limpar a tela não apaga nada, e essa diferença é o ponto.
+ *
+ * O painel promete, escrito nele: "a linha aparece aqui — e fica". A seção
+ * existe para não haver trapaça, e registro que se apaga não prova coisa
+ * alguma — quem pudesse limpar poderia agir e sumir com o próprio rastro.
+ *
+ * O que a limpeza faz é gravar uma marca: a partir daqui, a tela começa. As
+ * trocas anteriores continuam no banco, voltam em "ver tudo", e a marca
+ * aparece como um cartão dizendo quem limpou e quando. Assim a vista fica
+ * limpa sem que nada deixe de ser demonstrável.
+ */
+export interface HistoricoLimpo {
+  /** Quantas trocas saíram da vista. */
+  ocultadas: number;
+}
+
+export async function limparHistoricoDeNomes(
+  database: Db,
+  actorId: string,
+): Promise<HistoricoLimpo> {
+  return database.transaction(async (tx) => {
+    const agora = new Date();
+
+    const [{ total }] = await tx
+      .select({ total: count() })
+      .from(accessAuditLog)
+      .where(
+        and(
+          inArray(accessAuditLog.action, ["NAME_CHANGED", "DISPLAY_NAME_CHANGED"]),
+          lt(accessAuditLog.createdAt, agora),
+        ),
+      );
+
+    await tx.insert(accessAuditLog).values({
+      actorId,
+      // A marca não é sobre uma pessoa; é sobre a tela. O alvo é quem limpou.
+      targetUserId: actorId,
+      action: "NAME_HISTORY_CLEARED",
+      permission: null,
+      previousValue: String(total),
+      newValue: null,
+      reason: "A T.I. limpou a tela. As trocas anteriores continuam gravadas.",
+      createdAt: agora,
+    });
+
+    return { ocultadas: total };
+  });
+}
+
+/**
+ * O instante da última limpeza; null se nunca houve.
+ *
+ * A tela mostra as trocas a partir daí — e a própria marca junto, para a
+ * limpeza nunca ser silenciosa.
+ */
+export async function marcoDaLimpeza(database: Db): Promise<Date | null> {
+  const [marco] = await database
+    .select({ createdAt: accessAuditLog.createdAt })
+    .from(accessAuditLog)
+    .where(eq(accessAuditLog.action, "NAME_HISTORY_CLEARED"))
+    .orderBy(desc(accessAuditLog.createdAt))
+    .limit(1);
+
+  return marco?.createdAt ?? null;
 }

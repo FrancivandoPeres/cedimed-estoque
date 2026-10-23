@@ -10,6 +10,7 @@ import { applyAccessChange, loadTarget } from "./apply-change";
 import {
   cancelarApelido,
   ContaNaoEncontradaError,
+  limparHistoricoDeNomes,
   marcarAvisoLido,
   SemApelidoError,
 } from "./moderate-display-name";
@@ -184,4 +185,26 @@ export async function marcarAvisoLidoAction(formData: FormData): Promise<void> {
     console.error("Falha ao marcar o aviso como lido", error);
   }
   revalidatePath("/", "layout");
+}
+
+export type LimparHistoricoState = { error?: string; ocultadas?: number } | undefined;
+
+/**
+ * A T.I. limpa a tela do Histórico dos Nomes.
+ *
+ * Não apaga nada — grava a marca de onde a tela passa a começar. A diferença
+ * está em moderate-display-name.ts, e é o que permite a seção continuar
+ * valendo como prova depois de limpa.
+ */
+export async function limparHistoricoAction(): Promise<LimparHistoricoState> {
+  const actor = await requirePermission("users:moderate-name");
+
+  try {
+    const { ocultadas } = await limparHistoricoDeNomes(db, actor.id);
+    revalidatePath("/usuarios/auditoria");
+    return { ocultadas };
+  } catch (error) {
+    console.error("Falha ao limpar o histórico de nomes", error);
+    return { error: "Não foi possível limpar agora. Tente de novo." };
+  }
 }

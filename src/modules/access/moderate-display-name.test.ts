@@ -6,9 +6,12 @@ import {
   avisoPendente,
   cancelarApelido,
   ContaNaoEncontradaError,
+  limparHistoricoDeNomes,
   marcarAvisoLido,
+  marcoDaLimpeza,
   SemApelidoError,
 } from "./moderate-display-name";
+import { listAccessAuditPage } from "./queries";
 
 let t: TestDb;
 let gugu: string;
@@ -128,5 +131,116 @@ describe("marcarAvisoLido", () => {
     await marcarAvisoLido(t.db, gugu, aviso.id);
 
     expect(await avisoPendente(t.db, funcionario)).not.toBeNull();
+  });
+});
+
+describe("limparHistoricoDeNomes", () => {
+  async function trocas(quantas: number) {
+    for (let i = 0; i < quantas; i++) {
+      await t.db.insert(schema.accessAuditLog).values({
+        actorId: funcionario,
+        targetUserId: funcionario,
+        action: "DISPLAY_NAME_CHANGED",
+        permission: null,
+        previousValue: `a${i}`,
+        newValue: `b${i}`,
+        reason: `troca ${i}`,
+      });
+    }
+  }
+
+  /** A promessa escrita na tela: a linha fica. Limpar é sobre a vista. */
+  it("não apaga uma linha sequer do banco", async () => {
+    await trocas(5);
+
+    await limparHistoricoDeNomes(t.db, gugu);
+
+    const guardadas = await t.db
+      .select()
+      .from(schema.accessAuditLog)
+      .where(eq(schema.accessAuditLog.action, "DISPLAY_NAME_CHANGED"));
+    expect(guardadas).toHaveLength(5);
+  });
+
+  it("conta quantas saíram da vista", async () => {
+    await trocas(7);
+
+    expect(await limparHistoricoDeNomes(t.db, gugu)).toEqual({ ocultadas: 7 });
+  });
+
+  it("deixa a marca com quem limpou e quando", async () => {
+    await trocas(3);
+
+    await limparHistoricoDeNomes(t.db, gugu);
+
+    const [marca] = await t.db
+      .select()
+      .from(schema.accessAuditLog)
+      .where(eq(schema.accessAuditLog.action, "NAME_HISTORY_CLEARED"));
+    expect(marca).toMatchObject({ actorId: gugu, previousValue: "3" });
+  });
+
+  it("a partir da marca, a tela começa do zero", async () => {
+    await trocas(4);
+    await limparHistoricoDeNomes(t.db, gugu);
+
+    const marco = await marcoDaLimpeza(t.db);
+    const visiveis = await listAccessAuditPage(
+      { actions: ["NAME_CHANGED", "DISPLAY_NAME_CHANGED"], desde: marco },
+      t.db,
+    );
+
+    expect(visiveis.total).toBe(0);
+  });
+
+  it("o que vem depois da limpeza aparece normalmente", async () => {
+    await trocas(4);
+    await limparHistoricoDeNomes(t.db, gugu);
+    await trocas(2);
+
+    const marco = await marcoDaLimpeza(t.db);
+    const visiveis = await listAccessAuditPage(
+      { actions: ["NAME_CHANGED", "DISPLAY_NAME_CHANGED"], desde: marco },
+      t.db,
+    );
+
+    expect(visiveis.total).toBe(2);
+  });
+
+  /** "Ver tudo" é a prova de que nada se perdeu. */
+  it("sem a marca, tudo continua lá", async () => {
+    await trocas(4);
+    await limparHistoricoDeNomes(t.db, gugu);
+
+    const tudo = await listAccessAuditPage(
+      { actions: ["NAME_CHANGED", "DISPLAY_NAME_CHANGED"] },
+      t.db,
+    );
+
+    expect(tudo.total).toBe(4);
+  });
+
+  it("limpar de novo move a marca para a limpeza mais recente", async () => {
+    await trocas(3);
+    await limparHistoricoDeNomes(t.db, gugu);
+    await trocas(2);
+    const segunda = await limparHistoricoDeNomes(t.db, gugu);
+
+    // A segunda conta as 5 que existem, não só as 2 de depois da primeira:
+    // ela é sobre o que some da vista agora, e a vista é o banco inteiro.
+    expect(segunda.ocultadas).toBe(5);
+
+    const marco = await marcoDaLimpeza(t.db);
+    const visiveis = await listAccessAuditPage(
+      { actions: ["NAME_CHANGED", "DISPLAY_NAME_CHANGED"], desde: marco },
+      t.db,
+    );
+    expect(visiveis.total).toBe(0);
+  });
+
+  it("sem limpeza nenhuma, não há marca", async () => {
+    await trocas(2);
+
+    expect(await marcoDaLimpeza(t.db)).toBeNull();
   });
 });

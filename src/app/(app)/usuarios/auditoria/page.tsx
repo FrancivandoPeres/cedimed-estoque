@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CancelarApelido } from "@/components/ti/cancelar-apelido";
+import { LimparHistorico } from "@/components/ti/limpar-historico";
 import { RankingMovimento } from "@/components/ti/ranking-movimento";
 import { PageHeader } from "@/components/ui/page-header";
 import { Paginacao, paginaHref } from "@/components/ui/paginacao";
@@ -13,6 +14,7 @@ import {
   AUDIT_ACTION_TONES,
   describeAuditValue,
 } from "@/modules/access/labels";
+import { marcoDaLimpeza } from "@/modules/access/moderate-display-name";
 import { listAccessAuditPage } from "@/modules/access/queries";
 import { requirePermission } from "@/modules/auth/dal";
 import { ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
@@ -36,7 +38,16 @@ export const metadata: Metadata = { title: "Gestão da T.I." };
  * responder uma pergunta só: quem trocou qual nome. Misturar os outros tipos
  * aqui obrigaria a filtrar antes de ler, e a pergunta se perderia no meio.
  */
-const TROCA_DE_NOME: AccessAuditAction[] = ["NAME_CHANGED", "DISPLAY_NAME_CHANGED"];
+/*
+  A marca da limpeza entra junto, de propósito: depois de limpar, a tela
+  mostra um cartão dizendo que foi limpa, por quem e quando. Limpeza que não
+  deixa vestígio seria o oposto do que esta seção existe para fazer.
+*/
+const TROCA_DE_NOME: AccessAuditAction[] = [
+  "NAME_CHANGED",
+  "DISPLAY_NAME_CHANGED",
+  "NAME_HISTORY_CLEARED",
+];
 
 export default async function GestaoTiPage({ searchParams }: PageProps<"/usuarios/auditoria">) {
   await requirePermission("audit:read");
@@ -46,6 +57,10 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
   const dias: Periodo = isPeriodo(diasParam) ? (Number(diasParam) as Periodo) : 30;
   const paginaPedida = Number(typeof params.pagina === "string" ? params.pagina : 1);
 
+  // "?tudo=1" ignora a marca da limpeza: é a prova de que nada se perdeu.
+  const verTudo = params.tudo === "1";
+  const marco = verTudo ? null : await marcoDaLimpeza(db);
+
   const [entradas, saidas, fornecedores, historico] = await Promise.all([
     topEntradas(db, dias),
     topSaidas(db, dias),
@@ -53,9 +68,13 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
     listAccessAuditPage({
       actions: TROCA_DE_NOME,
       page: Number.isInteger(paginaPedida) && paginaPedida > 0 ? paginaPedida : 1,
+      desde: marco,
     }),
   ]);
   const { entries } = historico;
+
+  // Quantas trocas o botão "Limpar tela" faria sair da vista agora.
+  const limpaveis = entries.filter((e) => e.action !== "NAME_HISTORY_CLEARED").length;
 
   const url = (proximosDias: number) =>
     proximosDias === 30 ? "/usuarios/auditoria" : `/usuarios/auditoria?dias=${proximosDias}`;
@@ -160,7 +179,37 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
           por quê — com os dois e-mails à vista, porque nome é justamente a
           coisa que muda aqui, e e-mail não.
         */}
-        <Panel id="historico-dos-nomes" title="Histórico dos Nomes" count={historico.total}>
+        <Panel
+          id="historico-dos-nomes"
+          title="Histórico dos Nomes"
+          count={historico.total}
+          action={
+            <div className="flex flex-wrap items-center gap-3">
+              {/*
+                O caminho de volta. Existe sempre que houve limpeza, e é ele
+                que sustenta a promessa do diálogo: o que saiu da tela está a
+                um clique de distância, para quem precisar conferir.
+              */}
+              {marco && (
+                <Link
+                  href="/usuarios/auditoria?tudo=1#historico-dos-nomes"
+                  className="text-xs font-semibold text-ink underline-offset-4 hover:underline"
+                >
+                  Ver tudo, inclusive o que foi limpo
+                </Link>
+              )}
+              {verTudo && (
+                <Link
+                  href="/usuarios/auditoria#historico-dos-nomes"
+                  className="text-xs font-semibold text-ink underline-offset-4 hover:underline"
+                >
+                  Voltar à tela limpa
+                </Link>
+              )}
+              {!verTudo && <LimparHistorico quantidade={limpaveis} />}
+            </div>
+          }
+        >
           {entries.length === 0 ? (
             <EmptyState title="Nenhum nome foi trocado ainda">
               Quando alguém mudar como quer ser chamado, ou a T.I. corrigir o nome de um cadastro,
@@ -196,6 +245,25 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
                     </span>
                   </div>
 
+                  {/*
+                    A marca da limpeza não tem antes nem depois: ela não troca
+                    nome nenhum. Mostrá-la no formato dos outros cartões diria
+                    "sem nome escolhido → sem nome escolhido", que é ruído.
+                  */}
+                  {entry.action === "NAME_HISTORY_CLEARED" ? (
+                    <p className="mt-3 text-ink">
+                      <span className="font-signage text-lg font-bold">
+                        A tela foi limpa daqui para trás
+                      </span>
+                      <span className="mt-0.5 block text-sm text-steel">
+                        {entry.previousValue === "1"
+                          ? "1 troca saiu desta vista"
+                          : `${entry.previousValue ?? 0} trocas saíram desta vista`}{" "}
+                        — nenhuma foi apagada, todas continuam em &ldquo;ver tudo&rdquo;.
+                      </span>
+                    </p>
+                  ) : (
+                  <>
                   {/* A troca é o assunto do cartão, então é ela que fica grande. */}
                   <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <span className="text-steel line-through">
@@ -211,6 +279,8 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
                   <p className="mt-0.5 break-all text-xs text-steel">
                     na conta {entry.targetEmail}
                   </p>
+                  </>
+                  )}
 
                   {/*
                     Quem fez, pelo e-mail, depois de uma linha: é a prova, não
