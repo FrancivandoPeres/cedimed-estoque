@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
 import {
@@ -160,4 +160,79 @@ export async function listAccessAudit({
   const filtered = condicoes.length > 0 ? base.where(and(...condicoes)) : base;
 
   return filtered.orderBy(desc(accessAuditLog.createdAt)).limit(limit);
+}
+
+export const NOMES_POR_PAGINA = 10;
+
+export interface PaginaDeAuditoria {
+  entries: AccessAuditEntry[];
+  total: number;
+  page: number;
+  pageCount: number;
+}
+
+/**
+ * O mesmo histórico, em páginas.
+ *
+ * `listAccessAudit` continua existindo para quem quer um pedaço do começo —
+ * o histórico de uma pessoa na tela dela, por exemplo, onde uma lista curta
+ * basta e paginar atrapalharia. Esta é para a tela que lista tudo e precisa
+ * parar de crescer.
+ *
+ * A contagem roda junto com a busca, e não depois: a tela mostra "página 2 de
+ * 6" e o 6 precisa ser do mesmo instante que as linhas, senão o número
+ * promete uma página que já não existe.
+ */
+export async function listAccessAuditPage(
+  {
+    actions,
+    page = 1,
+    pageSize = NOMES_POR_PAGINA,
+  }: {
+    actions?: readonly AccessAuditAction[];
+    page?: number;
+    pageSize?: number;
+  } = {},
+  conexao: typeof db = db,
+): Promise<PaginaDeAuditoria> {
+  const onde = actions && actions.length > 0 ? inArray(accessAuditLog.action, actions) : undefined;
+
+  const [{ total }] = await conexao
+    .select({ total: count() })
+    .from(accessAuditLog)
+    .where(onde);
+
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const atual = Math.min(Math.max(1, Math.trunc(page)), pageCount);
+
+  const entries = await conexao
+    .select({
+      id: accessAuditLog.id,
+      action: accessAuditLog.action,
+      permission: accessAuditLog.permission,
+      previousValue: accessAuditLog.previousValue,
+      newValue: accessAuditLog.newValue,
+      reason: accessAuditLog.reason,
+      createdAt: accessAuditLog.createdAt,
+      actorName: actorUser.name,
+      actorEmail: actorUser.email,
+      actorRole: actorUser.role,
+      targetId: targetUser.id,
+      targetName: targetUser.name,
+      targetDisplayName: targetUser.displayName,
+      targetEmail: targetUser.email,
+      targetRole: targetUser.role,
+    })
+    .from(accessAuditLog)
+    .innerJoin(actorUser, eq(actorUser.id, accessAuditLog.actorId))
+    .innerJoin(targetUser, eq(targetUser.id, accessAuditLog.targetUserId))
+    .where(onde)
+    // O id desempata linhas do mesmo instante: sem ele, duas gravadas no
+    // mesmo segundo podem trocar de lugar entre uma página e outra, e uma
+    // delas aparece duas vezes enquanto a outra some.
+    .orderBy(desc(accessAuditLog.createdAt), desc(accessAuditLog.id))
+    .limit(pageSize)
+    .offset((atual - 1) * pageSize);
+
+  return { entries, total, page: atual, pageCount };
 }

@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 
 export function Panel({
+  id,
   title,
   titleHref,
   count,
@@ -12,6 +13,8 @@ export function Panel({
   children,
   className,
 }: {
+  /** Âncora, para um link poder trazer o leitor de volta a este painel. */
+  id?: string;
   title?: string;
   /** Torna o título um link para a tela própria do assunto do painel. */
   titleHref?: string;
@@ -36,8 +39,12 @@ export function Panel({
 
   return (
     <section
+      id={id}
       className={cn("rounded-[var(--radius-panel)] border border-line bg-surface", className)}
       aria-label={title}
+      /* Com âncora, o navegador para um respiro acima em vez de colar o
+         painel no topo da janela. */
+      style={id ? { scrollMarginTop: "1.5rem" } : undefined}
     >
       {title && (
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">

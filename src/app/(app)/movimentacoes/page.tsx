@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExpiryText } from "@/components/inventory/stock-badges";
-import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import { Paginacao, paginaHref } from "@/components/ui/paginacao";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { STOCK_MOVEMENT_TYPES, STRUCTURE_EVENT_TYPES } from "@/db/schema";
 import { cn } from "@/lib/cn";
@@ -39,16 +39,6 @@ function readFilters(params: Record<string, string | string[] | undefined>): Tim
     to: one("ate"),
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
-}
-
-/** Mantém os filtros ao trocar de página. */
-function pageHref(params: Record<string, string | string[] | undefined>, page: number) {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (typeof value === "string" && value.trim() && key !== "pagina") query.set(key, value);
-  }
-  query.set("pagina", String(page));
-  return `/movimentacoes?${query}`;
 }
 
 export default async function MovementsPage({ searchParams }: PageProps<"/movimentacoes">) {
@@ -371,31 +361,12 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
         )}
       </Panel>
 
-      {pageCount > 1 && (
-        <nav aria-label="Páginas" className="mt-4 flex items-center justify-between gap-4">
-          <p className="tabular text-sm text-steel">
-            Página {page} de {pageCount}
-          </p>
-          <div className="flex gap-2">
-            <ButtonLink
-              href={pageHref(params, page - 1)}
-              variant="secondary"
-              aria-disabled={page === 1}
-              className={cn(page === 1 && "pointer-events-none opacity-50")}
-            >
-              Anterior
-            </ButtonLink>
-            <ButtonLink
-              href={pageHref(params, page + 1)}
-              variant="secondary"
-              aria-disabled={page === pageCount}
-              className={cn(page === pageCount && "pointer-events-none opacity-50")}
-            >
-              Próxima
-            </ButtonLink>
-          </div>
-        </nav>
-      )}
+      <Paginacao
+        pagina={page}
+        total={pageCount}
+        href={(n) => paginaHref(params, n, { base: "/movimentacoes" })}
+        className="mt-4"
+      />
     </>
   );
 }

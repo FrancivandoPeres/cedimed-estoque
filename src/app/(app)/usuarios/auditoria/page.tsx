@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CancelarApelido } from "@/components/ti/cancelar-apelido";
 import { RankingMovimento } from "@/components/ti/ranking-movimento";
 import { PageHeader } from "@/components/ui/page-header";
+import { Paginacao, paginaHref } from "@/components/ui/paginacao";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import type { AccessAuditAction } from "@/db/schema";
 import { cn } from "@/lib/cn";
@@ -12,7 +13,7 @@ import {
   AUDIT_ACTION_TONES,
   describeAuditValue,
 } from "@/modules/access/labels";
-import { listAccessAudit } from "@/modules/access/queries";
+import { listAccessAuditPage } from "@/modules/access/queries";
 import { requirePermission } from "@/modules/auth/dal";
 import { ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
 import { db } from "@/db/client";
@@ -40,17 +41,23 @@ const TROCA_DE_NOME: AccessAuditAction[] = ["NAME_CHANGED", "DISPLAY_NAME_CHANGE
 
 export default async function GestaoTiPage({ searchParams }: PageProps<"/usuarios/auditoria">) {
   await requirePermission("audit:read");
-  const { dias: diasParam } = await searchParams;
+  const params = await searchParams;
+  const { dias: diasParam } = params;
 
   const dias: Periodo = isPeriodo(diasParam) ? (Number(diasParam) as Periodo) : 30;
+  const paginaPedida = Number(typeof params.pagina === "string" ? params.pagina : 1);
 
-  const [entradas, saidas, fornecedores, contas, entries] = await Promise.all([
+  const [entradas, saidas, fornecedores, contas, historico] = await Promise.all([
     topEntradas(db, dias),
     topSaidas(db, dias),
     topFornecedores(db, dias),
     resumoDasContas(db),
-    listAccessAudit({ actions: TROCA_DE_NOME }),
+    listAccessAuditPage({
+      actions: TROCA_DE_NOME,
+      page: Number.isInteger(paginaPedida) && paginaPedida > 0 ? paginaPedida : 1,
+    }),
   ]);
+  const { entries } = historico;
 
   const url = (proximosDias: number) =>
     proximosDias === 30 ? "/usuarios/auditoria" : `/usuarios/auditoria?dias=${proximosDias}`;
@@ -167,7 +174,7 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
           por quê — com os dois e-mails à vista, porque nome é justamente a
           coisa que muda aqui, e e-mail não.
         */}
-        <Panel title="Histórico dos Nomes" count={entries.length}>
+        <Panel id="historico-dos-nomes" title="Histórico dos Nomes" count={historico.total}>
           {entries.length === 0 ? (
             <EmptyState title="Nenhum nome foi trocado ainda">
               Quando alguém mudar como quer ser chamado, ou a T.I. corrigir o nome de um cadastro,
@@ -264,6 +271,20 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
             </ul>
           )}
         </Panel>
+
+        {/*
+          A âncora leva de volta ao bloco ao trocar de página. Esta tela tem
+          vários assuntos acima; sem ela, quem vai para a página 2 cai no topo
+          e precisa rolar de novo até onde estava lendo.
+        */}
+        <Paginacao
+          pagina={historico.page}
+          total={historico.pageCount}
+          href={(n) =>
+            paginaHref(params, n, { ancora: "historico-dos-nomes", base: "/usuarios/auditoria" })
+          }
+          className="mt-4"
+        />
       </div>
     </>
   );
