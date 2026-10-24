@@ -100,13 +100,13 @@ export default async function SuppliersPage() {
                 Fornecedor
               </th>
               <th scope="col" className="px-4 py-2.5 text-right font-semibold">
-                Notas
+                Qnt de Notas
               </th>
               <th scope="col" className="px-4 py-2.5 text-right font-semibold">
                 Lotes
               </th>
               <th scope="col" className="px-4 py-2.5 text-right font-semibold">
-                Medicamentos
+                Qnt de Medicamentos
               </th>
               <th scope="col" className="px-4 py-2.5 text-right font-semibold">
                 Unidades hoje
