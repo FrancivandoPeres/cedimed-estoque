@@ -28,8 +28,11 @@ export interface DashboardSummary {
  * Quantas linhas cada lista do painel mostra. O painel é um resumo: passando
  * disso, a tela própria do alerta (`/vencimentos`, `/estoque-baixo`) é o lugar
  * de ver a lista inteira.
+ *
+ * São quatro para os três painéis da linha terminarem na mesma altura do
+ * Resumo do estoque, que não cresce com o movimento do dia.
  */
-export const DASHBOARD_LIST_LIMIT = 7;
+export const DASHBOARD_LIST_LIMIT = 4;
 
 export async function getDashboardSummary(now: Date = new Date()): Promise<DashboardSummary> {
   const { attentionLimit } = expiryThresholds(now);
