@@ -45,5 +45,21 @@ export default defineConfig({
     // Subir o Postgres em processo (PGlite) leva alguns segundos na primeira vez.
     hookTimeout: 30_000,
     testTimeout: 30_000,
+    /*
+     * Teto de processos em paralelo.
+     *
+     * Sem teto, o Vitest abre um processo por arquivo de teste — hoje são 34 —
+     * e cada um sobe o seu próprio Postgres. A máquina não tem fôlego para
+     * tantos ao mesmo tempo: a subida do banco passa dos 30 segundos e a
+     * preparação do teste falha por tempo, sem nada de errado no código.
+     *
+     * O pior desse defeito não é falhar, é falhar às vezes: quem vê vermelho
+     * que some ao rodar de novo aprende a desconfiar da suíte, e no dia em que
+     * a falha for de verdade ela vai ser tratada como mais uma dessas.
+     *
+     * Quatro é mais rápido do que sem teto (99s contra 139s), porque disputar
+     * processador custa mais do que esperar a vez.
+     */
+    maxWorkers: 4,
   },
 });
