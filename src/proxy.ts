@@ -22,7 +22,15 @@ export async function proxy(request: NextRequest) {
    */
   const aberta = request.nextUrl.pathname === "/api/versao";
 
-  if (!session && !aberta && request.nextUrl.pathname.startsWith("/api/")) {
+  /**
+   * A cópia de segurança é chamada pelo agendador da Vercel, que não tem
+   * cookie para apresentar. Ela não fica aberta por isso: a autorização dela é
+   * um segredo no cabeçalho, conferido dentro da própria rota. Sem o segredo,
+   * a resposta é 401 e o banco não chega a ser lido.
+   */
+  const porSegredo = request.nextUrl.pathname === "/api/copia-de-seguranca";
+
+  if (!session && !aberta && !porSegredo && request.nextUrl.pathname.startsWith("/api/")) {
     return Response.json({ error: "Sessão expirada." }, { status: 401 });
   }
 
@@ -34,7 +42,7 @@ export async function proxy(request: NextRequest) {
   headers.set("Content-Security-Policy", csp);
 
   const response =
-    !session && !isLogin && !aberta
+    !session && !isLogin && !aberta && !porSegredo
       ? NextResponse.redirect(new URL("/login", request.nextUrl))
       : NextResponse.next({ request: { headers } });
 

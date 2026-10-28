@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CancelarApelido } from "@/components/ti/cancelar-apelido";
+import { EstadoDasCopias } from "@/components/ti/estado-das-copias";
 import { LimparHistorico } from "@/components/ti/limpar-historico";
 import { RankingMovimento } from "@/components/ti/ranking-movimento";
 import { PageHeader } from "@/components/ui/page-header";
@@ -16,6 +17,7 @@ import {
 } from "@/modules/access/labels";
 import { marcoDaLimpeza } from "@/modules/access/moderate-display-name";
 import { listAccessAuditPage } from "@/modules/access/queries";
+import { estadoDasCopias } from "@/modules/backup/estado";
 import { requirePermission } from "@/modules/auth/dal";
 import { ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
 import { db } from "@/db/client";
@@ -61,7 +63,7 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
   const verTudo = params.tudo === "1";
   const marco = verTudo ? null : await marcoDaLimpeza(db);
 
-  const [entradas, saidas, fornecedores, historico] = await Promise.all([
+  const [entradas, saidas, fornecedores, historico, copias] = await Promise.all([
     topEntradas(db, dias),
     topSaidas(db, dias),
     topFornecedores(db, dias),
@@ -70,6 +72,8 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
       page: Number.isInteger(paginaPedida) && paginaPedida > 0 ? paginaPedida : 1,
       desde: marco,
     }),
+    // Nunca lança: no pior caso devolve "não deu para conferir", e a tela abre.
+    estadoDasCopias(),
   ]);
   const { entries } = historico;
 
@@ -104,6 +108,12 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
 
       {/* A operação: o que entra, o que sai, o que não sai, de quem vem. */}
       <div className="space-y-6">
+        {/*
+          A saúde da cópia de segurança vem antes de tudo, de propósito: é a
+          única informação desta tela que, se ninguém olhar, cobra caro depois.
+        */}
+        <EstadoDasCopias estado={copias} />
+
         {/*
           Entrada e saída lado a lado — as duas direções da porta do galpão.
           Escalas independentes, de propósito: cada bloco é medido pelo seu

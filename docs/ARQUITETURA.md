@@ -247,6 +247,8 @@ cor, meça de novo.
 ```bash
 npm run db:migrate   # aplica migrações pendentes (seguro, não apaga dados)
 npm run db:seed      # cria estrutura física faltante e o usuário OWNER
+npm run db:backup    # cópia de segurança à mão, em data/backups
+npm run db:ensaio    # prova que a cópia volta, num banco descartável
 npm run dev
 ```
 
@@ -331,3 +333,76 @@ primeiro acesso.
 O certificado do pooler não é assinado por autoridade pública, então a conexão
 vai criptografada mas sem conferir o certificado do servidor
 (`rejectUnauthorized: false`), que é o arranjo padrão de Supabase com Vercel.
+
+## 10. Cópia de segurança (outubro/2026)
+
+O banco é o sistema. Código perdido se refaz a partir do git; lançamento de
+medicamento perdido não se refaz de memória.
+
+### Como funciona
+
+Todo dia, às 6h UTC (3h de Brasília), o agendador da Vercel chama
+`GET /api/copia-de-seguranca`. A rota lê o banco inteiro, compacta e guarda o
+arquivo no Blob da Vercel, **privado** — a cópia carrega e-mail e hash de senha
+de todo mundo, e publicada seria vazamento com outro nome.
+
+O armazenamento fica fora do Supabase de propósito: guardar a cópia no mesmo
+lugar que ela existe para socorrer é guardar a chave reserva dentro do carro.
+
+### Por que não há risco de conta
+
+O arquivo tem ~250 KB, ~44 KB compactado. Um ano inteiro ocupa ~16 MB, contra
+1 GB incluídos no plano gratuito — 1,6%. E a Vercel, no Hobby, não cobra
+excedente: se estourasse, ela bloquearia o Blob até o mês virar. Não existe
+caminho para uma fatura inesperada.
+
+### O efeito de lado que vale tanto quanto
+
+O Supabase gratuito suspende projeto com pouca atividade em 7 dias — e o
+sistema começa a responder 500. A leitura diária da cópia conta como
+atividade, então os 7 dias nunca se completam. A mesma rotina guarda os dados
+e mantém o sistema de pé.
+
+### Autorização
+
+A rota não depende de sessão (o agendador não tem cookie) e **não é aberta**:
+ela confere `CRON_SECRET` no cabeçalho `Authorization`, com comparação de tempo
+constante. O proxy deixa o caminho passar justamente porque a conferência
+acontece dentro da rota. Sem o segredo configurado, a rota responde 401 —
+falha fechada, nunca aberta.
+
+### Quantas cópias ficam
+
+Toda cópia dos últimos 30 dias, mais uma de cada mês do último ano. A regra
+vive em `modules/backup/retencao.ts`, separada do envio, porque apagar a cópia
+errada é o tipo de defeito que só aparece quando já não há como voltar atrás.
+
+### A parte que as pessoas esquecem
+
+**Falha silenciosa é pior que não ter backup.** Quem confia numa cópia de três
+meses atrás está pior do que quem sabe que não tem nenhuma. Por isso a tela de
+Gestão da T.I. mostra a idade da última cópia, em dias, com aviso a partir de
+3 dias e alarme a partir de 7 — que é o mesmo prazo em que o banco hiberna.
+
+### Ensaiar a restauração
+
+```bash
+npm run db:ensaio          # usa a cópia mais recente de data/backups
+npm run db:ensaio -- <arquivo.json|.json.gz>
+```
+
+Sobe um Postgres descartável dentro do processo (PGlite), aplica as migrações
+do zero, restaura e confere linha por linha. **Não toca no banco de verdade.**
+
+Existe teste de restauração na suíte, mas ele usa dados que inventa. O ensaio
+usa o arquivo real — é o que pega uma data que virou texto ou um campo novo
+que ninguém pôs em `TABLE_ORDER`.
+
+### Ligar numa conta nova
+
+1. Vercel > Storage > Create > Blob, e **Connect Project** no `cedimed-estoque`
+   (isso preenche `BLOB_READ_WRITE_TOKEN` sozinho).
+2. Settings > Environment Variables: `CRON_SECRET`, com um valor gerado por
+   `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+3. Publicar. O cron aparece em Settings > Cron Jobs e pode ser disparado à mão
+   para conferir.

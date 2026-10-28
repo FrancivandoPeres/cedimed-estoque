@@ -18,9 +18,11 @@
     "db:merge-duplicates": "tsx src/db/merge-duplicate-medications.ts",
     "user:create": "tsx src/db/create-user.ts",
     "db:import-sqlite": "tsx src/db/import-from-sqlite.ts",
-    "codigo": "node scripts/exportar-codigo.mjs"
+    "codigo": "node scripts/exportar-codigo.mjs",
+    "db:ensaio": "tsx src/db/ensaio-restauracao.ts"
   },
   "dependencies": {
+    "@vercel/blob": "^2.8.2",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.2",
     "jose": "^6.2.12",
