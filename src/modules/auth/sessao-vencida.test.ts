@@ -35,10 +35,16 @@ describe("sessaoVencida", () => {
   });
 
   it("não derruba quem entrou no mesmo segundo da troca", () => {
-    // O `iat` é contado em segundos cheios; sem a folga, um arredondamento
-    // derrubaria a sessão recém-criada com a senha nova.
+    // Os dois lados em segundos cheios: no mesmo segundo eles empatam, e
+    // empate não vence. É o que protege a sessão recém-criada com a senha nova.
     expect(sessaoVencida(AGORA, segundos(AGORA))).toBe(false);
-    expect(sessaoVencida(AGORA, segundos(AGORA) - 1)).toBe(false);
+  });
+
+  it("derruba a sessão do segundo anterior ao corte", () => {
+    // Sem folga nenhuma: um segundo de tolerância não protegeria ninguém —
+    // só deixaria passar a sessão nascida antes da troca, que é a que precisa
+    // cair.
+    expect(sessaoVencida(AGORA, segundos(AGORA) - 1)).toBe(true);
   });
 
   it("derruba cartão sem data de emissão — é de antes deste campo existir", () => {

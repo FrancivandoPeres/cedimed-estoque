@@ -2,7 +2,6 @@
 
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import * as z from "zod";
 import { db } from "@/db/client";
@@ -11,6 +10,7 @@ import { requireUser } from "./dal";
 import { DisplayNameSchema } from "./display-name";
 import { hashPassword, verifyPassword } from "./password";
 import { checkLoginBlock, clearLoginFailures, registerLoginFailure } from "./rate-limit";
+import { requestIp } from "./request-ip";
 import { createSession, deleteSession } from "./session";
 
 const LoginSchema = z.object({
@@ -69,14 +69,6 @@ export async function login(_state: LoginState, formData: FormData): Promise<Log
 
 function blockMessage(minutes: number) {
   return `Muitas tentativas. Tente de novo em ${minutes} ${minutes === 1 ? "minuto" : "minutos"}.`;
-}
-
-/** Endereço de origem informado pela Vercel; nulo quando não dá para saber. */
-async function requestIp(): Promise<string | null> {
-  const header = await headers();
-  const forwarded = header.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || header.get("x-real-ip")?.trim();
-  return ip || null;
 }
 
 export async function logout() {

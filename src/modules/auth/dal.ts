@@ -70,15 +70,22 @@ export const getCurrentUser = cache(async () => {
  * daí, a aba que a pessoa tinha aberta para de ser aceita — trocar a senha e
  * deixar a sessão viva seria trocar a fechadura sem recolher a chave.
  *
- * Um segundo de folga porque o `iat` do cartão é contado em segundos cheios:
- * sem ela, quem entrasse no mesmo segundo da troca seria derrubado por um
- * arredondamento.
+ * A comparação é em segundos cheios dos dois lados, que é a unidade do `iat`.
+ * Quem entra depois da troca não é derrubado por arredondamento: entrando no
+ * mesmo segundo do corte, os dois valores empatam, e empate não vence. Folga
+ * maior que isso não protegeria ninguém — deixaria passar sessão nascida
+ * antes do corte, que é exatamente a que precisa cair.
+ *
+ * Sobra um segundo de imprecisão, herdado do `iat`: quem entrou na mesma
+ * fração de segundo em que a senha foi trocada continua valendo. Fechar isso
+ * exigiria numerar as sessões na conta, e a diferença prática é nenhuma —
+ * ninguém escolhe o instante em que a T.I. troca uma senha.
  */
 export function sessaoVencida(corte: Date | null, emitidaEm: number | undefined): boolean {
   if (!corte) return false;
   // Cartão sem data de emissão é de antes deste campo existir: não vale mais.
   if (emitidaEm === undefined) return true;
-  return emitidaEm + 1 < Math.floor(corte.getTime() / 1000);
+  return emitidaEm < Math.floor(corte.getTime() / 1000);
 }
 
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;

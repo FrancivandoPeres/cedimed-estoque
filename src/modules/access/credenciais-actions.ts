@@ -8,6 +8,12 @@ import { users } from "@/db/schema";
 import { requirePermission } from "@/modules/auth/dal";
 import { verifyPassword } from "@/modules/auth/password";
 import {
+  checkLoginBlock,
+  clearLoginFailures,
+  registerLoginFailure,
+} from "@/modules/auth/rate-limit";
+import { requestIp } from "@/modules/auth/request-ip";
+import {
   ContaNaoEncontradaError,
   definirSenha,
   EmailEmUsoError,
@@ -32,26 +38,51 @@ export type CredencialState =
 
 const Alvo = z.object({ targetUserId: z.string().min(1, { error: "Conta inválida." }) });
 
+const SENHA_ERRADA = "A sua senha não confere. A mudança não foi feita.";
+
+function travado(minutos: number) {
+  return `Muitas tentativas. Tente de novo em ${minutos} ${minutos === 1 ? "minuto" : "minutos"}.`;
+}
+
 /**
- * Confere a senha de quem está mexendo.
+ * Confere a senha de quem está mexendo, com a mesma trava do login.
  *
- * É a defesa contra o cenário mais comum de todos, que não é invasão nenhuma:
- * o computador do balcão ficou destravado com o sistema aberto. Sem isto,
- * qualquer pessoa que passasse ali trocaria a senha do sistema inteiro em
- * meio minuto.
+ * A confirmação existe contra o cenário mais comum de todos, que não é
+ * invasão nenhuma: o computador do balcão ficou destravado com o sistema
+ * aberto. Mas é justamente nesse cenário que ela viraria um teste de senha
+ * sem limite — quem está ali já passou pela porta e pode tentar à vontade.
+ * Sem contagem, a defesa custaria alguns minutos para ser vencida.
  *
- * Erra a senha, nada acontece — nem a troca, nem metade dela.
+ * A contagem é a do login, pela mesma chave (e-mail e origem), de propósito:
+ * as duas são tentativas de adivinhar a mesma senha, e separar os contadores
+ * daria o dobro de chances a quem tenta pelos dois caminhos. Travar aqui
+ * tranca também a entrada, que é o que se quer.
+ *
+ * Devolve `null` quando a senha confere; a mensagem do erro quando não.
  */
-async function confirmaQuemEstaMexendo(actorId: string, senha: string): Promise<boolean> {
+async function confirmaQuemEstaMexendo(
+  actor: { id: string; email: string },
+  senha: string,
+): Promise<string | null> {
+  const ip = await requestIp();
+
+  // Trava antes de conferir: nada de testar senha sem limite.
+  const bloqueio = await checkLoginBlock(db, actor.email, ip);
+  if (bloqueio) return travado(bloqueio.minutesLeft);
+
   const [conta] = await db
     .select({ passwordHash: users.passwordHash })
     .from(users)
-    .where(eq(users.id, actorId));
-  if (!conta) return false;
-  return verifyPassword(senha, conta.passwordHash);
-}
+    .where(eq(users.id, actor.id));
 
-const SENHA_ERRADA = "A sua senha não confere. A mudança não foi feita.";
+  if (conta && (await verifyPassword(senha, conta.passwordHash))) {
+    await clearLoginFailures(db, actor.email, ip);
+    return null;
+  }
+
+  const agoraTravou = await registerLoginFailure(db, actor.email, ip);
+  return agoraTravou ? travado(agoraTravou.minutesLeft) : SENHA_ERRADA;
+}
 
 export async function trocarEmailAction(
   _state: CredencialState,
@@ -69,9 +100,8 @@ export async function trocarEmailAction(
   });
   if (!parsed.success) return { erro: primeiroErro(parsed.error) };
 
-  if (!(await confirmaQuemEstaMexendo(actor.id, parsed.data.confirmation))) {
-    return { erro: SENHA_ERRADA };
-  }
+  const recusa = await confirmaQuemEstaMexendo(actor, parsed.data.confirmation);
+  if (recusa) return { erro: recusa };
 
   try {
     const feito = await trocarEmail(db, actor, alvo.data.targetUserId, {
@@ -102,9 +132,8 @@ export async function definirSenhaAction(
   });
   if (!parsed.success) return { erro: primeiroErro(parsed.error) };
 
-  if (!(await confirmaQuemEstaMexendo(actor.id, parsed.data.confirmation))) {
-    return { erro: SENHA_ERRADA };
-  }
+  const recusa = await confirmaQuemEstaMexendo(actor, parsed.data.confirmation);
+  if (recusa) return { erro: recusa };
 
   try {
     const feito = await definirSenha(db, actor, alvo.data.targetUserId, {
