@@ -152,6 +152,8 @@ export const AUDIT_ACTION_LABELS: Record<AccessAuditAction, string> = {
   NAME_CHANGED: "Nome do cadastro corrigido",
   DISPLAY_NAME_CHANGED: "Nome de tratamento trocado",
   NAME_HISTORY_CLEARED: "Tela limpa pela T.I.",
+  EMAIL_CHANGED: "E-mail de login trocado",
+  PASSWORD_RESET: "Senha definida pela T.I.",
 };
 
 /**
@@ -191,4 +193,6 @@ export const AUDIT_ACTION_TONES: Record<AccessAuditAction, string> = {
   NAME_CHANGED: "bg-signal-soft text-attention-ink",
   DISPLAY_NAME_CHANGED: "bg-floor-deep text-ink-soft",
   NAME_HISTORY_CLEARED: "bg-signal-soft text-attention-ink",
+  EMAIL_CHANGED: "bg-signal-soft text-attention-ink",
+  PASSWORD_RESET: "bg-danger-soft text-danger",
 };

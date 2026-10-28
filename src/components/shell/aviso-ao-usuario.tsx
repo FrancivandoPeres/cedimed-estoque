@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import type { UserNoticeType } from "@/db/schema";
 import { marcarAvisoLidoAction } from "@/modules/access/actions";
 
 /**
@@ -11,19 +13,21 @@ import { marcarAvisoLidoAction } from "@/modules/access/actions";
  * e o detalhe, então mudar a redação vale para todos, inclusive para os
  * recados que já estão esperando.
  *
- * O tom importa tanto quanto o conteúdo. A pessoa não fez nada de errado no
- * sentido grave — escolheu um apelido que não serve —, e o recado precisa
- * dizer isso sem repreender: o que ela tem de fazer é escolher outro, ou
- * deixar como está.
+ * O tom importa tanto quanto o conteúdo. Em nenhum destes casos a pessoa fez
+ * algo de errado em sentido grave — escolheu um apelido que não serve, perdeu
+ * a senha, teve o e-mail corrigido. O recado diz o que mudou e o que fazer,
+ * sem repreender.
  */
 export function AvisoAoUsuario({
   id,
-  apelido,
+  tipo,
+  detalhe,
   nomeDoCadastro,
 }: {
   id: string;
-  /** O apelido que foi retirado; null em recados antigos sem detalhe. */
-  apelido: string | null;
+  tipo: UserNoticeType;
+  /** O que o recado precisa citar: o apelido retirado, o e-mail novo. */
+  detalhe: string | null;
   nomeDoCadastro: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -31,6 +35,8 @@ export function AvisoAoUsuario({
   useEffect(() => {
     dialogRef.current?.showModal();
   }, []);
+
+  const { titulo, corpo } = textoDoAviso(tipo, detalhe, nomeDoCadastro);
 
   return (
     <dialog
@@ -58,29 +64,10 @@ export function AvisoAoUsuario({
         </span>
 
         <h2 id="aviso-ao-usuario" className="font-signage mt-4 text-2xl font-bold">
-          Seu apelido foi retirado
+          {titulo}
         </h2>
 
-        <p className="mt-2 text-pretty leading-relaxed text-ink-soft">
-          {apelido ? (
-            <>
-              A T.I. retirou o apelido{" "}
-              <span className="font-semibold text-ink">{apelido}</span> da sua conta. Você voltou a
-              aparecer como{" "}
-              <span className="font-semibold text-ink">{nomeDoCadastro}</span>.
-            </>
-          ) : (
-            <>
-              A T.I. retirou o apelido da sua conta. Você voltou a aparecer como{" "}
-              <span className="font-semibold text-ink">{nomeDoCadastro}</span>.
-            </>
-          )}
-        </p>
-
-        <p className="mt-3 text-pretty leading-relaxed text-ink-soft">
-          Você pode escolher outro em <span className="font-semibold text-ink">Meu perfil</span> —
-          use seu nome ou sobrenome. Ou deixe o nome do cadastro, que já está valendo.
-        </p>
+        {corpo}
 
         <Button type="submit" size="lg" autoFocus className="mt-6 w-full">
           Entendido
@@ -88,4 +75,84 @@ export function AvisoAoUsuario({
       </form>
     </dialog>
   );
+}
+
+function Paragrafo({ children }: { children: ReactNode }) {
+  return <p className="mt-2 text-pretty leading-relaxed text-ink-soft">{children}</p>;
+}
+
+function Forte({ children }: { children: ReactNode }) {
+  return <span className="font-semibold text-ink">{children}</span>;
+}
+
+function textoDoAviso(
+  tipo: UserNoticeType,
+  detalhe: string | null,
+  nomeDoCadastro: string,
+): { titulo: string; corpo: ReactNode } {
+  if (tipo === "EMAIL_CHANGED_BY_TI") {
+    return {
+      titulo: "Seu e-mail de entrada mudou",
+      corpo: (
+        <>
+          <Paragrafo>
+            A T.I. trocou o e-mail com que você entra no sistema
+            {detalhe ? (
+              <>
+                {" "}
+                para <Forte>{detalhe}</Forte>.
+              </>
+            ) : (
+              "."
+            )}
+          </Paragrafo>
+          <Paragrafo>
+            Da próxima vez, entre com ele. <Forte>Sua senha continua a mesma.</Forte>
+          </Paragrafo>
+        </>
+      ),
+    };
+  }
+
+  if (tipo === "PASSWORD_RESET_BY_TI") {
+    return {
+      titulo: "Sua senha foi trocada",
+      corpo: (
+        <>
+          <Paragrafo>
+            A T.I. definiu uma senha nova para a sua conta e entregou a você. É com ela que você
+            entra a partir de agora.
+          </Paragrafo>
+          <Paragrafo>
+            Se não foi você quem pediu, <Forte>procure a T.I. agora</Forte>.
+          </Paragrafo>
+        </>
+      ),
+    };
+  }
+
+  return {
+    titulo: "Seu apelido foi retirado",
+    corpo: (
+      <>
+        <Paragrafo>
+          {detalhe ? (
+            <>
+              A T.I. retirou o apelido <Forte>{detalhe}</Forte> da sua conta. Você voltou a
+              aparecer como <Forte>{nomeDoCadastro}</Forte>.
+            </>
+          ) : (
+            <>
+              A T.I. retirou o apelido da sua conta. Você voltou a aparecer como{" "}
+              <Forte>{nomeDoCadastro}</Forte>.
+            </>
+          )}
+        </Paragrafo>
+        <Paragrafo>
+          Você pode escolher outro em <Forte>Meu perfil</Forte> — use seu nome ou sobrenome. Ou
+          deixe o nome do cadastro, que já está valendo.
+        </Paragrafo>
+      </>
+    ),
+  };
 }

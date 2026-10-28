@@ -406,3 +406,57 @@ que ninguém pôs em `TABLE_ORDER`.
    `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
 3. Publicar. O cron aparece em Settings > Cron Jobs e pode ser disparado à mão
    para conferir.
+
+## 11. Logins e senhas (outubro/2026)
+
+Tela própria em `/usuarios/logins`, alcançada por um botão no topo da Gestão
+da T.I. Responde "quem entra e com qual e-mail" — pergunta diferente da do
+livro-razão ao lado, que é "o que mudou e quem mexeu".
+
+### A senha não aparece, porque não existe para aparecer
+
+O banco guarda a marca irreversível da senha (bcrypt), nunca a senha. Não há
+de onde lê-la, e é essa ausência que faz um vazamento do banco não virar um
+vazamento das contas. A coluna "Senha" mostra **quando** a T.I. definiu a
+última, lido do livro-razão — não uma coluna nova, que só teria como novidade
+a chance de discordar do registro.
+
+O que a T.I. pode é **definir uma senha nova**. Ela aparece **uma vez**, na
+resposta da ação, e não é gravada em lugar nenhum — nem no registro, que anota
+só que houve troca e se foi sorteada ou escolhida.
+
+### As três portas de cada mudança
+
+1. `requirePermission("audit:read")` — a capacidade da T.I.
+2. A **senha de quem está mexendo**, conferida no servidor. É a defesa contra
+   o caso mais comum, que não é invasão: o computador do balcão destravado com
+   o sistema aberto.
+3. `assertCanManageUser` dentro da transação — ninguém mexe no próprio login,
+   e só se mexe em quem está abaixo na hierarquia. As mesmas regras do resto
+   do acesso, não uma cópia.
+
+### O corte de sessão
+
+`users.sessions_valid_from` guarda a data a partir da qual uma sessão vale. Ao
+definir senha nova, o corte avança para agora, e a DAL recusa todo cartão
+assinado antes dele (`sessaoVencida`, comparando com o `iat` do JWT).
+
+Sem isso, trocar a senha não tiraria o acesso: a aba que a pessoa deixou
+aberta seguiria trabalhando até vencer sozinha, dez horas depois. Cartão sem
+`iat` — de antes deste campo existir — é tratado como vencido, que é o lado
+seguro.
+
+### O que a pessoa fica sabendo
+
+Toda troca gera um recado em `user_notices`, mostrado na próxima tela que ela
+abrir: o e-mail novo, ou que a senha foi trocada e que procure a T.I. se não
+foi ela quem pediu. Mesma regra do cancelamento de apelido — a T.I. não mexe
+na conta de ninguém em silêncio.
+
+### O que ainda falta
+
+**Ninguém troca a própria senha**, nem a T.I.: o freio nº 1 vale para todos, e
+não existe tela de "minha senha" em lugar nenhum. Quem esquecer a própria
+senha hoje depende de outra pessoa acima na hierarquia — e, no caso da T.I.,
+do banco. Uma tela de troca da própria senha resolve os dois casos e é o
+próximo passo natural desta.

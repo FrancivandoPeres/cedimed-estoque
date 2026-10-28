@@ -128,7 +128,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         a pessoa — não para a tela em que ela por acaso entrou.
       */}
       {aviso && (
-        <AvisoAoUsuario id={aviso.id} apelido={aviso.detail} nomeDoCadastro={user.name} />
+        <AvisoAoUsuario
+          id={aviso.id}
+          tipo={aviso.type}
+          detalhe={aviso.detail}
+          nomeDoCadastro={user.name}
+        />
       )}
     </div>
   );

@@ -54,6 +54,19 @@ export const users = pgTable("users", {
   active: boolean("active").notNull().default(true),
   /** Carimbado a cada login bem-sucedido; nulo em quem nunca entrou. */
   lastLoginAt: timestamp("last_login_at", { withTimezone: true, mode: "date" }),
+  /**
+   * Sessão emitida antes deste instante não vale mais.
+   *
+   * A sessão é um cartão assinado que o navegador guarda por dez horas, e o
+   * servidor não tem lista de quem está dentro para riscar um nome. Então a
+   * conta carrega a data de corte: quando a T.I. troca a senha de alguém, o
+   * corte avança, e todo cartão emitido antes dele deixa de ser aceito na
+   * requisição seguinte.
+   *
+   * Sem isto, trocar a senha de quem saiu da empresa não tiraria o acesso
+   * dela — a aba aberta continuaria trabalhando até o cartão vencer sozinho.
+   */
+  sessionsValidFrom: timestamp("sessions_valid_from", { withTimezone: true, mode: "date" }),
   ...timestamps,
 });
 
@@ -103,6 +116,16 @@ export const ACCESS_AUDIT_ACTIONS = [
    * de quem guarda o registro é o que mais precisa ficar registrado.
    */
   "NAME_HISTORY_CLEARED",
+  /** A T.I. trocou o e-mail de login de alguém. */
+  "EMAIL_CHANGED",
+  /**
+   * A T.I. definiu uma senha nova para alguém que perdeu a sua.
+   *
+   * O registro guarda que houve troca, quem fez e por quê — nunca a senha,
+   * nem a antiga nem a nova. Livro-razão que guardasse senha seria uma
+   * segunda cópia do que o `password_hash` existe para não ter.
+   */
+  "PASSWORD_RESET",
 ] as const;
 export type AccessAuditAction = (typeof ACCESS_AUDIT_ACTIONS)[number];
 
@@ -491,7 +514,13 @@ export const structureEvents = pgTable(
 
 // ─── Avisos para uma pessoa (somente inserção, com leitura marcada) ────────
 
-export const USER_NOTICE_TYPES = ["DISPLAY_NAME_RESET"] as const;
+export const USER_NOTICE_TYPES = [
+  "DISPLAY_NAME_RESET",
+  /** A T.I. trocou o e-mail com que a pessoa entra. */
+  "EMAIL_CHANGED_BY_TI",
+  /** A T.I. definiu uma senha nova para a pessoa. */
+  "PASSWORD_RESET_BY_TI",
+] as const;
 export type UserNoticeType = (typeof USER_NOTICE_TYPES)[number];
 
 /**

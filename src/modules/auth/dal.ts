@@ -31,6 +31,7 @@ export const getCurrentUser = cache(async () => {
       email: users.email,
       role: users.role,
       active: users.active,
+      sessionsValidFrom: users.sessionsValidFrom,
       permission: userPermissions.permission,
       granted: userPermissions.granted,
     })
@@ -40,6 +41,7 @@ export const getCurrentUser = cache(async () => {
 
   const first = rows[0];
   if (!first?.active) return null;
+  if (sessaoVencida(first.sessionsValidFrom, session.issuedAt)) return null;
 
   const overrides: PermissionOverride[] = rows
     .filter((row) => isPermission(row.permission))
@@ -60,6 +62,24 @@ export const getCurrentUser = cache(async () => {
     permissions: effectivePermissions(first.role, overrides),
   };
 });
+
+/**
+ * A sessão foi emitida antes do corte da conta?
+ *
+ * O corte avança quando a T.I. define uma senha nova para alguém. A partir
+ * daí, a aba que a pessoa tinha aberta para de ser aceita — trocar a senha e
+ * deixar a sessão viva seria trocar a fechadura sem recolher a chave.
+ *
+ * Um segundo de folga porque o `iat` do cartão é contado em segundos cheios:
+ * sem ela, quem entrasse no mesmo segundo da troca seria derrubado por um
+ * arredondamento.
+ */
+export function sessaoVencida(corte: Date | null, emitidaEm: number | undefined): boolean {
+  if (!corte) return false;
+  // Cartão sem data de emissão é de antes deste campo existir: não vale mais.
+  if (emitidaEm === undefined) return true;
+  return emitidaEm + 1 < Math.floor(corte.getTime() / 1000);
+}
 
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
 

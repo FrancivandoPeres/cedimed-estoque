@@ -1,6 +1,6 @@
 import { and, count, desc, eq, inArray, isNull, lt } from "drizzle-orm";
 import type { db as Database } from "@/db/client";
-import { accessAuditLog, userNotices, users } from "@/db/schema";
+import { accessAuditLog, type UserNoticeType, userNotices, users } from "@/db/schema";
 
 type Db = typeof Database;
 
@@ -81,7 +81,7 @@ export async function cancelarApelido(
 
 export interface AvisoPendente {
   id: string;
-  type: "DISPLAY_NAME_RESET";
+  type: UserNoticeType;
   detail: string | null;
 }
 

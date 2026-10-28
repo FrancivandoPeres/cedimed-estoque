@@ -4,6 +4,7 @@ import { CancelarApelido } from "@/components/ti/cancelar-apelido";
 import { EstadoDasCopias } from "@/components/ti/estado-das-copias";
 import { LimparHistorico } from "@/components/ti/limpar-historico";
 import { RankingMovimento } from "@/components/ti/ranking-movimento";
+import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Paginacao, paginaHref } from "@/components/ui/paginacao";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -102,6 +103,13 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
             <Link href={url(90)} className={chip(dias === 90)}>
               90 dias
             </Link>
+            {/*
+              Tela própria, não mais uma seção aqui embaixo: "quem entra e
+              como" é outra pergunta que "o que mudou e quem mexeu".
+            */}
+            <ButtonLink href="/usuarios/logins" className="ml-1">
+              Logins e senhas
+            </ButtonLink>
           </div>
         }
       />
