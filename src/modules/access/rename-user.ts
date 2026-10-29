@@ -4,6 +4,7 @@ import type { db as Database } from "@/db/client";
 import { accessAuditLog, users } from "@/db/schema";
 import { AccountNameValue } from "@/modules/auth/account-name";
 import { type AccessHolder, can } from "@/modules/auth/permissions";
+import { assertNomeLivre } from "./nome-em-uso";
 import { REASON_MAX, REASON_MIN } from "./rules";
 
 type Db = typeof Database;
@@ -69,6 +70,11 @@ export async function renameUser(
     if (target.name === input.name) {
       return { previousName: target.name, newName: input.name, changed: false };
     }
+
+    // Vale para a T.I. também: se ela pudesse criar o nome repetido, a
+    // garantia de que "Pedido por Fulano" aponta para uma pessoa só cairia
+    // pelo outro lado.
+    await assertNomeLivre(tx, input.name, targetUserId);
 
     await tx.update(users).set({ name: input.name }).where(eq(users.id, targetUserId));
     await tx.insert(accessAuditLog).values({

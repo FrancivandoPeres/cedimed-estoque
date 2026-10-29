@@ -532,6 +532,21 @@ A regra do que é um nome válido mora em `auth/account-name.ts`, e não dentro
 de uma das telas, porque duas escrevem ali — a pessoa e a T.I. Regra
 duplicada é regra que um dia diverge.
 
+**Dois cadastros não podem ter o mesmo nome** (`nome-em-uso.ts`), e isto é
+consequência direta de abrir o campo. Em Liberações, em Lotes retidos e no
+painel do mapa o pedido aparece como "Pedido por Francivando" — **só o nome,
+sem e-mail ao lado** — e é por ele que quem aprova decide. Enquanto só a T.I.
+escrevia nomes, nome avulso bastava; depois de aberto, bastaria alguém se
+registrar com o nome de um colega para o pedido de liberação parecer de outra
+pessoa.
+
+A comparação ignora caixa e espaço sobrando, a conta desativada continua
+contando (o histórico dela não some, e herdar o nome de quem saiu confundiria
+o rastro igual), e a conferência roda **dentro da transação** que grava —
+fora dela sobraria a fresta em que dois escolhem o mesmo nome ao mesmo tempo
+e os dois passam. Vale para a T.I. também: se ela pudesse criar o nome
+repetido, a garantia cairia pelo outro lado.
+
 ### Tirar o acesso de quem saiu da empresa
 
 A chave é a mesma de sempre — `users.active`, no bloco "Situação do acesso"

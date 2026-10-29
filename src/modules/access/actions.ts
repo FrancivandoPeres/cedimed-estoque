@@ -14,6 +14,7 @@ import {
   marcarAvisoLido,
   SemApelidoError,
 } from "./moderate-display-name";
+import { NomeEmUsoError } from "./nome-em-uso";
 import { AccountNameSchema, renameUser, UserNotFoundError } from "./rename-user";
 import { AccessRuleError, assertCanManageUser, REASON_MAX } from "./rules";
 
@@ -124,6 +125,7 @@ export async function renameUserAction(
     await renameUser(db, actor.id, targetUserId, parsed.data);
   } catch (error) {
     if (error instanceof UserNotFoundError) return { error: error.message };
+    if (error instanceof NomeEmUsoError) return { error: error.message };
     console.error("Falha ao corrigir o nome do cadastro", error);
     return { error: "Não foi possível salvar agora. Tente de novo." };
   }

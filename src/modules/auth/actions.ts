@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 import { db } from "@/db/client";
 import { accessAuditLog, users } from "@/db/schema";
+import { assertNomeLivre, NomeEmUsoError } from "@/modules/access/nome-em-uso";
 import { AccountNameValue } from "./account-name";
 import { requireUser } from "./dal";
 import { DisplayNameSchema } from "./display-name";
@@ -152,6 +153,10 @@ export async function saveDisplayName(
       const trocaOApelido = antes.displayName !== escolhido;
       if (nomeNovo === null && !trocaOApelido) return;
 
+      // Dentro da transação: conferir fora deixaria a fresta em que duas
+      // pessoas escolhem o mesmo nome ao mesmo tempo e as duas passam.
+      if (nomeNovo !== null) await assertNomeLivre(tx, nomeNovo, user.id);
+
       await tx
         .update(users)
         .set({
@@ -189,6 +194,9 @@ export async function saveDisplayName(
       }
     });
   } catch (error) {
+    // Nome repetido é escolha a corrigir, não falha do sistema: a pessoa
+    // precisa ler o porquê para saber o que fazer com o campo.
+    if (error instanceof NomeEmUsoError) return { error: error.message };
     console.error("Falha ao salvar o perfil", error);
     return { error: "Não foi possível salvar agora. Tente de novo." };
   }
