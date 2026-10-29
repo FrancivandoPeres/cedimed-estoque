@@ -416,8 +416,7 @@ livro-razão ao lado, que é "o que mudou e quem mexeu".
 ### A senha não aparece, porque não existe para aparecer
 
 O banco guarda a marca irreversível da senha (bcrypt), nunca a senha. Não há
-de onde lê-la, e é essa ausência que faz um vazamento do banco não virar um
-vazamento das contas. A coluna "Senha" mostra **quando** a T.I. definiu a
+de onde lê-la. A coluna "Senha" mostra **quando** a T.I. definiu a
 última, lido do livro-razão — não uma coluna nova, que só teria como novidade
 a chance de discordar do registro.
 
@@ -440,9 +439,32 @@ ao lado pararia de provar quem mexeu — que é a única coisa que ele faz. Pesa
 mais porque **ninguém troca a própria senha no sistema**, então ela vale para
 sempre.
 
-Três caracteres dão ~185 mil combinações; com a trava de 5 tentativas a cada
-15 minutos do login, adivinhar deixa de ser caminho. Dois dariam ~3 mil, que
-a mesma trava estica para poucos dias.
+Três caracteres dão 175.616 combinações. **Pela tela de login isso basta** —
+com a trava de 5 tentativas a cada 15 minutos, são ~183 dias de tentativa sem
+parar. Dois dariam 3.136, que a mesma trava estica para poucos dias.
+
+### O que este padrão custa, dito sem rodeio
+
+**Com o banco em mãos, o padrão cai.** A trava do login não defende quem já
+tem o arquivo: aí se testa offline, contra a marca do bcrypt. E como o
+formato é conhecido, não se testa o universo das senhas, só o sorteio do fim.
+175.616 tentativas é ~6 horas num núcleo de CPU e **segundos numa placa de
+vídeo comum**. Quem levar o banco — ou um arquivo de cópia de segurança do
+Blob — sai com a senha de todo mundo.
+
+Com os 12 caracteres sorteados de antes, o mesmo ataque é impossível: são
+~10²¹ combinações, e o bcrypt faz a conta não fechar em tempo nenhum.
+
+Então a escolha é essa, e está registrada aqui de propósito: **trocou-se
+resistência a vazamento do banco por uma senha que dá para ditar no balcão.**
+Enquanto o arquivo de cópia estiver guardado, não muda nada no dia a dia. No
+dia em que vazar, muda tudo.
+
+Dois caminhos fecham isso sem perder o balcão, e nenhum foi feito ainda:
+aumentar o sorteio para seis caracteres (`Bruno2026#K7XM9P` — passa a ser
+seguro offline, custa três caracteres a mais para ditar), ou **obrigar a
+pessoa a trocar a senha no primeiro acesso**, o que torna a senha ditada
+descartável e resolve também o "ninguém troca a própria senha" lá embaixo.
 
 Detalhes que existem pelo balcão, não por estética: o nome vai sem acento e
 só com a primeira letra maiúscula (`Conceição` → `Conceicao`), porque cada

@@ -17,8 +17,14 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
  * **A senha não pode ser lida por ninguém, nem pela T.I.** O banco guarda só a
  * marca irreversível dela (bcrypt); quando alguém entra, o sistema refaz a
  * marca e compara. Esta tela não mostra senha porque não existe senha para
- * mostrar — e é essa ausência que faz um vazamento do banco não virar um
- * vazamento das contas de todo mundo.
+ * mostrar.
+ *
+ * **Isso protege menos do que parece desde que a senha passou a seguir o
+ * padrão da casa.** A marca é irreversível, mas só é irreversível na prática
+ * quando não dá para adivinhar o que entrou nela. Com o formato conhecido, a
+ * busca cai para o sorteio do fim — 175.616 tentativas, que uma placa de
+ * vídeo comum refaz em segundos. Quem levar o banco, ou um arquivo de cópia,
+ * sai com as senhas. Ver `senha-padrao.ts`.
  *
  * O que a T.I. pode é **definir uma senha nova** para quem perdeu a sua. A
  * senha nova aparece uma vez, na resposta desta função, para ser entregue à
