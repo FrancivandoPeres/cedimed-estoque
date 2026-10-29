@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 import { db } from "@/db/client";
 import { accessAuditLog, users } from "@/db/schema";
+import { AccountNameValue } from "./account-name";
 import { requireUser } from "./dal";
 import { DisplayNameSchema } from "./display-name";
 import { hashPassword, verifyPassword } from "./password";
@@ -79,17 +80,42 @@ export async function logout() {
 export type ProfileState = { error?: string; saved?: true } | undefined;
 
 /**
- * A própria pessoa escolhe como quer ser chamada no sistema.
+ * A própria pessoa preenche o próprio perfil: o nome completo e o apelido.
  *
- * Mexe só no nome de tratamento de quem está logado — nunca no e-mail, que é
- * a chave do login, nem na conta de outra pessoa. Campo vazio volta ao nome
- * da conta, que é como se desfaz a escolha.
+ * Mexe só na conta de quem está logado — nunca no e-mail, que é a chave do
+ * login, nem na conta de outra pessoa. O apelido vazio volta ao nome do
+ * cadastro, que é como se desfaz a escolha.
+ *
+ * **O nome do cadastro passou a ser editável pela própria pessoa.** Antes era
+ * só a T.I., e a razão era boa: é o nome que assina cada movimentação. Mas
+ * ninguém além da própria pessoa sabe o sobrenome dela, e exigir a T.I. para
+ * isso deixava o sistema inteiro com primeiro nome só.
+ *
+ * O que segurava a regra continua de pé, e é por isso que abrir não a
+ * derruba: toda troca vai para o livro-razão com antes, depois e autor; em
+ * Movimentações o nome aparece ao lado do e-mail, que é quem de fato
+ * identifica a conta; e a T.I. continua podendo corrigir o que alguém
+ * escrever errado. Quem troca não troca em silêncio.
  */
 export async function saveDisplayName(
   _state: ProfileState,
   formData: FormData,
 ): Promise<ProfileState> {
   const user = await requireUser();
+
+  /*
+    O nome completo só é lido quando o formulário o manda. "Voltar a usar o
+    nome do cadastro" é submit do mesmo formulário, e ali o campo vem junto —
+    por isso ele é validado nos dois casos, e só o apelido é que é ignorado.
+  */
+  let nomeDoCadastro: string | null = null;
+  if (formData.has("accountName")) {
+    const parsed = AccountNameValue.safeParse(formData.get("accountName"));
+    if (!parsed.success) {
+      return { error: parsed.error.issues[0]?.message ?? "Revise o nome completo." };
+    }
+    nomeDoCadastro = parsed.data;
+  }
 
   // "voltar a usar este": apaga a escolha e o nome do cadastro volta a valer.
   // É um botão à parte porque limpar o campo e salvar não é óbvio para quem
@@ -113,27 +139,57 @@ export async function saveDisplayName(
      */
     await db.transaction(async (tx) => {
       const [antes] = await tx
-        .select({ displayName: users.displayName })
+        .select({ name: users.name, displayName: users.displayName })
         .from(users)
         .where(eq(users.id, user.id));
 
-      if (!antes || antes.displayName === escolhido) return;
+      if (!antes) return;
 
-      await tx.update(users).set({ displayName: escolhido }).where(eq(users.id, user.id));
-      await tx.insert(accessAuditLog).values({
-        actorId: user.id,
-        targetUserId: user.id,
-        action: "DISPLAY_NAME_CHANGED",
-        permission: null,
-        previousValue: antes.displayName,
-        newValue: escolhido,
-        reason: escolhido
-          ? "Escolha da própria pessoa, em Meu perfil."
-          : "Voltou a usar o nome do cadastro, em Meu perfil.",
-      });
+      // Nulo quando não há o que trocar — o que também deixa o tipo estreito
+      // nos dois usos abaixo, sem repetir a comparação.
+      const nomeNovo =
+        nomeDoCadastro !== null && nomeDoCadastro !== antes.name ? nomeDoCadastro : null;
+      const trocaOApelido = antes.displayName !== escolhido;
+      if (nomeNovo === null && !trocaOApelido) return;
+
+      await tx
+        .update(users)
+        .set({
+          ...(nomeNovo !== null ? { name: nomeNovo } : {}),
+          ...(trocaOApelido ? { displayName: escolhido } : {}),
+        })
+        .where(eq(users.id, user.id));
+
+      // Uma linha por campo: o livro-razão é lido por coluna, e uma linha
+      // misturando os dois esconderia a troca de nome dentro da de apelido.
+      if (nomeNovo !== null) {
+        await tx.insert(accessAuditLog).values({
+          actorId: user.id,
+          targetUserId: user.id,
+          action: "NAME_CHANGED",
+          permission: null,
+          previousValue: antes.name,
+          newValue: nomeNovo,
+          reason: "A própria pessoa completou o nome, em Meu perfil.",
+        });
+      }
+
+      if (trocaOApelido) {
+        await tx.insert(accessAuditLog).values({
+          actorId: user.id,
+          targetUserId: user.id,
+          action: "DISPLAY_NAME_CHANGED",
+          permission: null,
+          previousValue: antes.displayName,
+          newValue: escolhido,
+          reason: escolhido
+            ? "Escolha da própria pessoa, em Meu perfil."
+            : "Voltou a usar o nome do cadastro, em Meu perfil.",
+        });
+      }
     });
   } catch (error) {
-    console.error("Falha ao salvar o nome de tratamento", error);
+    console.error("Falha ao salvar o perfil", error);
     return { error: "Não foi possível salvar agora. Tente de novo." };
   }
 

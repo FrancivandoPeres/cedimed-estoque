@@ -511,6 +511,27 @@ aberta seguiria trabalhando até vencer sozinha, dez horas depois. Cartão sem
 `iat` — de antes deste campo existir — é tratado como vencido, que é o lado
 seguro.
 
+### Meu perfil: o nome completo e o apelido
+
+São dois campos, nesta ordem, e a ordem é a resposta: primeiro **o nome
+completo**, que é o que assina cada movimentação ao lado do e-mail; depois
+**o apelido**, que é preferência. Preferência vem depois do que identifica.
+
+O nome do cadastro passou a ser editável pela própria pessoa. Antes era só a
+T.I., e a razão era boa — mas ninguém além da própria pessoa sabe o sobrenome
+dela, e exigir a T.I. para isso deixava o sistema inteiro com primeiro nome
+só. O que segurava a regra continua de pé: toda troca vai para o livro-razão
+com antes, depois e autor; em Movimentações o nome aparece ao lado do e-mail,
+que é quem de fato identifica a conta; e a T.I. continua podendo corrigir.
+
+O e-mail segue fora de alcance nesta tela, e é o único campo assim. É a chave
+do login e não existe "esqueci minha senha" aqui: quem errasse o próprio
+e-mail ficaria trancado para fora até a T.I. abrir o banco.
+
+A regra do que é um nome válido mora em `auth/account-name.ts`, e não dentro
+de uma das telas, porque duas escrevem ali — a pessoa e a T.I. Regra
+duplicada é regra que um dia diverge.
+
 ### Tirar o acesso de quem saiu da empresa
 
 A chave é a mesma de sempre — `users.active`, no bloco "Situação do acesso"

@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { FOOTER_BUTTON, type FooterTone } from "@/components/shell/footer-button";
 import { BotaoRelatorio } from "@/components/ti/botao-relatorio";
 import { inputClasses } from "@/components/ui/field";
+import { ACCOUNT_NAME_MAX_LENGTH } from "@/modules/auth/account-name";
 import { type ProfileState, saveDisplayName } from "@/modules/auth/actions";
 import { DISPLAY_NAME_MAX_LENGTH } from "@/modules/auth/display-name";
 
@@ -22,7 +23,7 @@ export function ProfileButton({
 }: {
   /** Já resolvido: o nome escolhido, ou o da conta para quem nunca escolheu. */
   name: string;
-  /** O nome que a T.I. cadastrou. Serve de volta para quem quiser desfazer. */
+  /** O nome de quem responde pela conta — agora editável pela própria pessoa. */
   accountName: string;
   email: string;
   /** Só o dono: o relatório da operação em papel, para levar para fora. */
@@ -130,46 +131,54 @@ function ProfilePanel({
         */}
         {podeExportar && <BotaoRelatorio />}
 
-        <div className="border-t border-line pt-5">
-          <label
-            htmlFor="nome-de-tratamento"
-            className="mb-2 block text-sm font-semibold text-ink"
-          >
-            Como você quer aparecer no sistema
-          </label>
+        <div className="space-y-5 border-t border-line pt-5">
+          {/*
+            O nome completo vem primeiro porque é o que a conta precisa para
+            ficar inteira: é ele que assina cada movimentação, ao lado do
+            e-mail. O apelido é preferência, e preferência vem depois do que
+            identifica.
+          */}
+          <div>
+            <label htmlFor="nome-do-cadastro" className="mb-2 block text-sm font-semibold text-ink">
+              Seu nome completo
+            </label>
+            <input
+              id="nome-do-cadastro"
+              name="accountName"
+              type="text"
+              autoFocus
+              required
+              defaultValue={accountName}
+              maxLength={ACCOUNT_NAME_MAX_LENGTH}
+              placeholder="Ex.: Francivando Souza Peres"
+              className={`${inputClasses} w-full`}
+            />
+            <p className="mt-2 text-xs leading-relaxed text-steel">
+              É o nome que assina as suas movimentações, ao lado do seu e-mail. Toda troca fica
+              registrada na Gestão da T.I.
+            </p>
+          </div>
 
-          <div className="flex gap-2">
+          <div>
+            <label htmlFor="nome-de-tratamento" className="mb-2 block text-sm font-semibold text-ink">
+              Como você quer ser chamado
+            </label>
             <input
               id="nome-de-tratamento"
               name="displayName"
               type="text"
-              autoFocus
               defaultValue={name}
               maxLength={DISPLAY_NAME_MAX_LENGTH}
               placeholder="Ex.: Peres"
               aria-invalid={state?.error ? true : undefined}
-              aria-describedby={state?.error ? "nome-de-tratamento-erro" : undefined}
-              className={`${inputClasses} min-w-0 flex-1`}
+              aria-describedby={state?.error ? "perfil-erro" : undefined}
+              className={`${inputClasses} w-full`}
             />
-            <button
-              type="submit"
-              disabled={pending}
-              className="h-11 shrink-0 rounded-[var(--radius-panel)] bg-ink px-4 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-soft disabled:opacity-60"
-            >
-              {pending ? "Salvando…" : "Salvar nome"}
-            </button>
-          </div>
-
-          {state?.error ? (
-            <p id="nome-de-tratamento-erro" role="alert" className="mt-2 text-sm text-danger">
-              {state.error}
-            </p>
-          ) : (
-            <p className="mt-2 text-xs text-steel">
-              Nome do cadastro: <span className="font-semibold text-ink-soft">{accountName}</span>
+            <p className="mt-2 text-xs leading-relaxed text-steel">
+              É como a equipe te chama no menu e na saudação.
               {escolheuOutroNome && (
                 <>
-                  {" · "}
+                  {" "}
                   <button
                     type="submit"
                     name="usarNomeDoCadastro"
@@ -177,12 +186,27 @@ function ProfilePanel({
                     disabled={pending}
                     className="text-steel underline underline-offset-2 hover:text-ink"
                   >
-                    voltar a usar este
+                    Voltar a usar o nome completo
                   </button>
+                  .
                 </>
               )}
             </p>
+          </div>
+
+          {state?.error && (
+            <p id="perfil-erro" role="alert" className="text-sm text-danger">
+              {state.error}
+            </p>
           )}
+
+          <button
+            type="submit"
+            disabled={pending}
+            className="h-11 w-full rounded-[var(--radius-panel)] bg-ink px-4 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-soft disabled:opacity-60"
+          >
+            {pending ? "Salvando…" : "Salvar"}
+          </button>
         </div>
       </div>
     </form>

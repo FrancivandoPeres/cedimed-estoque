@@ -9,13 +9,16 @@ import * as z from "zod";
  * escolhe é ela. Juntar os dois num campo só faria a troca de apelido apagar
  * o nome de quem assinou cada movimentação.
  *
- * Por isso ele vale só onde a pessoa fala consigo mesma: o rodapé do menu e
- * a saudação de entrada. **Nas telas de rastreio — Movimentações, o filtro
- * por usuário, Lotes retidos e Liberações — vale o `name` da conta**, que
- * nenhuma tela altera. Se o apelido valesse ali, bastaria alguém se chamar
- * "Francivando" para o histórico dizer que foi o Francivando quem tirou o
- * remédio. Num distribuidor de medicamento, o rastro tem que apontar para
- * uma pessoa, não para um apelido que ela mesma escolheu hoje.
+ * **O apelido só aparece onde o e-mail aparece junto.** Sozinho ele não
+ * identifica conta nenhuma: quem o escolhe é a própria pessoa, sem ninguém
+ * conferir, e dois funcionários podem escolher igual. Em Movimentações o
+ * e-mail está na mesma célula, e é ele que fecha a identificação — ver
+ * `treatmentNameSql` em db/sql.ts, que precisa concordar com o
+ * `treatmentName` daqui.
+ *
+ * Num distribuidor de medicamento o rastro tem que apontar para uma pessoa,
+ * não para um nome que ela escolheu hoje. É o e-mail que garante isso, e é
+ * por isso que ele é a única coisa desta tela que a pessoa não muda.
  */
 
 /** Cabe na faixa de 272px do menu sem cortar no meio da palavra. */

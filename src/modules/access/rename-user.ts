@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import * as z from "zod";
 import type { db as Database } from "@/db/client";
 import { accessAuditLog, users } from "@/db/schema";
+import { AccountNameValue } from "@/modules/auth/account-name";
 import { type AccessHolder, can } from "@/modules/auth/permissions";
 import { REASON_MAX, REASON_MIN } from "./rules";
 
@@ -22,20 +23,11 @@ export function canRenameUser(actor: AccessHolder): boolean {
   return can(actor, "users:rename");
 }
 
-/** Cabe num nome completo brasileiro sem apertar. */
-export const ACCOUNT_NAME_MAX_LENGTH = 80;
-const temLetra = /\p{L}/u;
+export { ACCOUNT_NAME_MAX_LENGTH } from "@/modules/auth/account-name";
 
+/** O mesmo nome que a pessoa escreve em Meu perfil, mais o motivo que a T.I. deve. */
 export const AccountNameSchema = z.object({
-  name: z
-    .string({ error: "Escreva o nome de quem responde pela conta." })
-    .trim()
-    .min(1, { error: "Escreva o nome de quem responde pela conta." })
-    .max(ACCOUNT_NAME_MAX_LENGTH, {
-      error: `Use no máximo ${ACCOUNT_NAME_MAX_LENGTH} caracteres.`,
-    })
-    .refine((valor) => temLetra.test(valor), { error: "Use letras — é o nome de uma pessoa." })
-    .transform((valor) => valor.replace(/\s+/g, " ")),
+  name: AccountNameValue,
   reason: z
     .string({ error: "Escreva o motivo da correção." })
     .trim()
