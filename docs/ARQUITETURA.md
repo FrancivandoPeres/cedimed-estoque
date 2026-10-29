@@ -511,6 +511,24 @@ aberta seguiria trabalhando até vencer sozinha, dez horas depois. Cartão sem
 `iat` — de antes deste campo existir — é tratado como vencido, que é o lado
 seguro.
 
+### Tirar o acesso de quem saiu da empresa
+
+A chave é a mesma de sempre — `users.active`, no bloco "Situação do acesso"
+da gestão de acesso da pessoa. Desligar corta na mesma hora: a DAL confere
+`active` a cada requisição, então a aba que a pessoa deixou aberta para de
+valer na tela seguinte. Nada é apagado, e o histórico de movimentações
+continua apontando para ela.
+
+Não existe um segundo caminho a partir desta tela, de propósito. Aquele bloco
+confere a hierarquia, exige o e-mail da pessoa digitado por inteiro, impede
+desligar o último que administra o sistema e grava o motivo no livro-razão.
+Repetir isso aqui seria repetir quatro defesas que um dia divergem — e é
+assim que nasce a porta que ninguém sabia que estava aberta.
+
+O que faltava não era a chave, era chegar nela: ela fica no rodapé de uma
+página de permissões, e quem vem tirar um login não vem ajustar permissão.
+A coluna "Ações" leva direto ao bloco, pela âncora de `ancoras.ts`.
+
 ### O que a pessoa fica sabendo
 
 Toda troca gera um recado em `user_notices`, mostrado na próxima tela que ela

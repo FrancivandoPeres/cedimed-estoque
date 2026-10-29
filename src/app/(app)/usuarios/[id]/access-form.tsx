@@ -8,6 +8,7 @@ import { inputClasses } from "@/components/ui/field";
 import type { UserRole } from "@/db/schema";
 import { cn } from "@/lib/cn";
 import { type AccessActionState, saveUserAccessAction } from "@/modules/access/actions";
+import { SITUACAO_DO_ACESSO } from "@/modules/access/ancoras";
 import { PERMISSION_GROUPS, permissionLabel } from "@/modules/access/labels";
 import {
   hasCriticalChange,
@@ -240,7 +241,12 @@ export function AccessForm({
             </div>
           </Card>
 
-          <Card title="Situação do acesso">
+          {/*
+            A âncora é o que a tela de Logins usa para trazer alguém direto
+            até aqui. Sem ela, quem vem tirar o acesso de quem saiu da empresa
+            cai no topo de uma página de permissões e precisa rolar tudo.
+          */}
+          <Card id={SITUACAO_DO_ACESSO} title="Situação do acesso">
             <label className="flex cursor-pointer items-start gap-3 px-5 pb-5">
               <input
                 type="checkbox"
@@ -420,18 +426,24 @@ function describe(change: { summary: string; permission: string | null; action: 
 }
 
 function Card({
+  id,
   title,
   hint,
   action,
   children,
 }: {
+  /** Âncora, para quem chega de outra tela cair direto neste bloco. */
+  id?: string;
   title: string;
   hint?: string;
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
+    <section
+      id={id}
+      className="overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface scroll-mt-6"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-4 pt-4">
         <div>
           <h2 className="font-signage text-lg font-semibold">{title}</h2>

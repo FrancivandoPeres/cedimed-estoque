@@ -7,6 +7,7 @@ import { EmptyState, Panel } from "@/components/ui/panel";
 import { db } from "@/db/client";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
+import { SITUACAO_DO_ACESSO } from "@/modules/access/ancoras";
 import { listarLogins } from "@/modules/access/credenciais";
 import { canManageUser } from "@/modules/access/rules";
 import { requirePermission } from "@/modules/auth/dal";
@@ -178,7 +179,7 @@ function Acoes({
   podeMexer,
   className,
 }: {
-  conta: { id: string; name: string; email: string };
+  conta: { id: string; name: string; email: string; active: boolean };
   euMesmo: boolean;
   podeMexer: boolean;
   className: string;
@@ -206,7 +207,38 @@ function Acoes({
     <div className={className}>
       <TrocarEmail targetUserId={conta.id} nome={conta.name} email={conta.email} />
       <DefinirSenha targetUserId={conta.id} nome={conta.name} />
+      <SituacaoDoAcesso conta={conta} />
     </div>
+  );
+}
+
+/**
+ * Tirar o acesso de quem saiu da empresa.
+ *
+ * É um link, não um botão: a chave mora na gestão de acesso da pessoa, que
+ * confere a hierarquia, exige o e-mail digitado por inteiro, impede desligar
+ * o último que administra o sistema e grava o motivo no livro-razão. Um
+ * segundo caminho até o banco repetiria tudo isso — e repetido um dia
+ * diverge, que é como nasce a porta que ninguém sabia que estava aberta.
+ *
+ * O que faltava não era a chave, era chegar nela: ela fica no rodapé de uma
+ * página de permissões, e quem vem tirar um login não vem ajustar permissão.
+ * A âncora resolve isso.
+ */
+function SituacaoDoAcesso({ conta }: { conta: { id: string; name: string; active: boolean } }) {
+  return (
+    <Link
+      href={`/usuarios/${conta.id}#${SITUACAO_DO_ACESSO}`}
+      className={cn(
+        "rounded-[var(--radius-slot)] border px-2.5 py-1.5 text-xs font-semibold transition-colors",
+        conta.active
+          ? "border-line text-danger hover:border-danger hover:bg-danger-soft"
+          : "border-line text-ink hover:border-steel hover:bg-floor",
+      )}
+    >
+      {conta.active ? "Desativar" : "Reativar"}
+      <span className="sr-only"> o login de {conta.name}</span>
+    </Link>
   );
 }
 
