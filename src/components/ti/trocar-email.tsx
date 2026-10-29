@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { CampoSenha } from "@/components/ui/campo-senha";
 import {
   type CredencialState,
   trocarEmailAction,
@@ -120,12 +121,17 @@ function Formulario({
           <label htmlFor={`motivo-${targetUserId}`} className="text-xs font-semibold text-steel">
             Motivo (fica registrado)
           </label>
-          <input
+          <textarea
             id={`motivo-${targetUserId}`}
             name="reason"
-            type="text"
             required
-            className="mt-1 h-11 w-full rounded-[var(--radius-slot)] border border-line bg-surface px-3 text-sm text-ink outline-offset-2 focus:outline focus:outline-2 focus:outline-signal"
+            rows={2}
+            /* `textarea`, e não `input`: o navegador procura um campo de
+               texto logo acima da senha para oferecer o usuário salvo, e
+               enchia este com o e-mail de quem está logado — que passa no
+               mínimo de caracteres e entraria no registro como motivo de
+               verdade. A heurística não olha para `textarea`. */
+            className="mt-1 w-full resize-y rounded-[var(--radius-slot)] border border-line bg-surface px-3 py-2.5 text-sm leading-relaxed text-ink outline-offset-2 focus:outline focus:outline-2 focus:outline-signal"
           />
         </div>
 
@@ -133,19 +139,26 @@ function Formulario({
           <label htmlFor={`confirma-${targetUserId}`} className="text-xs font-semibold text-steel">
             Confirme com a SUA senha
           </label>
-          <input
+          <CampoSenha
             id={`confirma-${targetUserId}`}
             name="confirmation"
-            type="password"
             required
-            autoComplete="current-password"
+            /* "new-password" não é literalmente verdade: a senha aqui é a
+               que já existe. É, porém, o único valor que o Chrome respeita
+               como "não preencha com a senha guardada" — com "off" ele
+               preenche assim mesmo, e foi o que vimos acontecer.
+
+               Importa porque este campo existe para travar quem encontrou o
+               computador destravado. Um gerenciador que o resolve sozinho
+               desarma a tranca justamente no caso que ela defende. */
+            autoComplete="new-password"
             className="mt-1 h-11 w-full rounded-[var(--radius-slot)] border border-line bg-surface px-3 text-sm text-ink outline-offset-2 focus:outline focus:outline-2 focus:outline-signal"
           />
         </div>
 
         <p className="text-sm leading-relaxed text-ink-soft">
-          A senha não muda. Da próxima entrada em diante, {nome} usa o e-mail novo — e é avisada
-          disso dentro do sistema, para não descobrir na porta.
+          A senha não muda. Da próxima entrada em diante, {nome} usa o e-mail novo — e recebe um
+          aviso disso dentro do sistema, para não descobrir na porta.
         </p>
       </div>
 

@@ -435,6 +435,19 @@ só que houve troca e se foi sorteada ou escolhida.
    e só se mexe em quem está abaixo na hierarquia. As mesmas regras do resto
    do acesso, não uma cópia.
 
+A porta nº 2 só vale se for a pessoa quem a abre. O navegador preenchia esse
+campo sozinho com a senha guardada — e, por achar que o formulário era de
+login, ainda escrevia o e-mail de quem está logado no campo de texto logo
+acima, que ora era o motivo (entrava no registro como motivo de verdade, por
+passar no mínimo de caracteres), ora era a senha nova da outra pessoa.
+
+Três ajustes fecham isso, e todos foram conferidos no navegador, não
+deduzidos: os campos de senha declaram `autocomplete="new-password"` (único
+valor que o Chrome respeita como "não preencha"; com `off` ele preenche assim
+mesmo), e o motivo virou `textarea`, que a heurística não considera campo de
+usuário. Sem um campo de senha de login no formulário, o navegador para de
+procurar o usuário salvo nos campos de cima.
+
 ### O corte de sessão
 
 `users.sessions_valid_from` guarda a data a partir da qual uma sessão vale. Ao

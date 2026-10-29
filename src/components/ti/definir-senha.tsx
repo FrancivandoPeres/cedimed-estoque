@@ -2,6 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { CampoSenha } from "@/components/ui/campo-senha";
 import { SENHA_MIN } from "@/modules/access/credenciais";
 import {
   type CredencialState,
@@ -167,16 +168,21 @@ function Pedido({
             <label htmlFor={`escolhida-${targetUserId}`} className="text-xs font-semibold text-steel">
               A senha que você escolheu
             </label>
-            <input
+            <CampoSenha
               id={`escolhida-${targetUserId}`}
               name="senha"
-              type="text"
               required
               minLength={SENHA_MIN}
-              autoComplete="off"
+              /* "new-password" é o que faz o navegador entender que aqui nasce
+                 uma senha, e não se oferecer para repetir a que ele guardou.
+                 Com "off" ele ignorava e escrevia o e-mail de quem está
+                 logado — virava a senha do outro sem ninguém ver. */
+              autoComplete="new-password"
               className="tabular mt-1 h-11 w-full rounded-[var(--radius-slot)] border border-line bg-surface px-3 text-sm text-ink outline-offset-2 focus:outline focus:outline-2 focus:outline-signal"
             />
-            <p className="mt-1.5 text-xs text-steel">Pelo menos {SENHA_MIN} caracteres.</p>
+            <p className="mt-1.5 text-xs text-steel">
+              Pelo menos {SENHA_MIN} caracteres. Use o olho para conferir antes de criar.
+            </p>
           </div>
         )}
 
@@ -184,12 +190,17 @@ function Pedido({
           <label htmlFor={`motivo-senha-${targetUserId}`} className="text-xs font-semibold text-steel">
             Motivo (fica registrado)
           </label>
-          <input
+          <textarea
             id={`motivo-senha-${targetUserId}`}
             name="reason"
-            type="text"
             required
-            className="mt-1 h-11 w-full rounded-[var(--radius-slot)] border border-line bg-surface px-3 text-sm text-ink outline-offset-2 focus:outline focus:outline-2 focus:outline-signal"
+            rows={2}
+            /* `textarea`, e não `input`: o navegador procura um campo de
+               texto logo acima da senha para oferecer o usuário salvo, e
+               enchia este com o e-mail de quem está logado — que passa no
+               mínimo de caracteres e entraria no registro como motivo de
+               verdade. A heurística não olha para `textarea`. */
+            className="mt-1 w-full resize-y rounded-[var(--radius-slot)] border border-line bg-surface px-3 py-2.5 text-sm leading-relaxed text-ink outline-offset-2 focus:outline focus:outline-2 focus:outline-signal"
           />
         </div>
 
@@ -200,12 +211,19 @@ function Pedido({
           >
             Confirme com a SUA senha
           </label>
-          <input
+          <CampoSenha
             id={`confirma-senha-${targetUserId}`}
             name="confirmation"
-            type="password"
             required
-            autoComplete="current-password"
+            /* "new-password" não é literalmente verdade: a senha aqui é a
+               que já existe. É, porém, o único valor que o Chrome respeita
+               como "não preencha com a senha guardada" — com "off" ele
+               preenche assim mesmo, e foi o que vimos acontecer.
+
+               Importa porque este campo existe para travar quem encontrou o
+               computador destravado. Um gerenciador que o resolve sozinho
+               desarma a tranca justamente no caso que ela defende. */
+            autoComplete="new-password"
             className="mt-1 h-11 w-full rounded-[var(--radius-slot)] border border-line bg-surface px-3 text-sm text-ink outline-offset-2 focus:outline focus:outline-2 focus:outline-signal"
           />
           <p className="mt-1.5 text-xs leading-relaxed text-steel">
@@ -215,8 +233,8 @@ function Pedido({
         </div>
 
         <p className="rounded-[var(--radius-slot)] bg-floor px-3 py-2.5 text-sm leading-relaxed text-ink-soft">
-          Ao concluir: {nome} é avisada dentro do sistema, as sessões abertas dela caem na hora, e
-          a senha aparece <strong className="font-semibold">uma vez só</strong>.
+          Ao concluir: {nome} recebe um aviso dentro do sistema, as sessões abertas dessa conta
+          caem na hora, e a senha aparece <strong className="font-semibold">uma vez só</strong>.
         </p>
       </div>
 
@@ -254,7 +272,7 @@ function Entrega({
     <div className="flex flex-col">
       <header className="border-b border-line px-6 pb-4 pt-6">
         <h2 className="font-signage text-2xl font-bold">Senha criada para {nome}</h2>
-        <p className="mt-1 text-sm text-steel">Entregue a ela. Esta tela não volta.</p>
+        <p className="mt-1 text-sm text-steel">Entregue em mãos. Esta tela não volta.</p>
       </header>
 
       <div className="flex flex-col gap-4 px-6 py-5">
@@ -283,8 +301,8 @@ function Entrega({
         </p>
 
         <ul className="flex flex-col gap-1.5 text-sm text-ink-soft">
-          <li>{nome} foi avisada dentro do sistema.</li>
-          <li>As sessões abertas dela caíram: para entrar, só com a senha nova.</li>
+          <li>{nome} recebeu um aviso dentro do sistema.</li>
+          <li>As sessões abertas dessa conta caíram: para entrar, só com a senha nova.</li>
           <li>Ficou no registro: você, a data e o motivo. A senha, não.</li>
         </ul>
       </div>
