@@ -5,6 +5,7 @@ import type { db as Database } from "@/db/client";
 import { accessAuditLog, userNotices, users } from "@/db/schema";
 import { hashPassword } from "@/modules/auth/password";
 import { AccessRuleError, assertCanManageUser, type Actor, REASON_MAX, REASON_MIN } from "./rules";
+import { comecoDaSenha, SORTEIO_NA_SENHA } from "./senha-padrao";
 
 type Db = typeof Database;
 /** O mesmo banco visto de dentro de uma transação. */
@@ -50,10 +51,27 @@ export function gerarSenha(tamanho = TAMANHO_DA_SENHA_GERADA): string {
   return senha;
 }
 
+
 // ─── O que a tela aceita ───────────────────────────────────────────────────
 
 export const SENHA_MIN = 10;
 export const SENHA_MAX = 72;
+
+/**
+ * A senha no padrão da casa: `Bruno2026#K7X`.
+ *
+ * O começo é o nome da pessoa e o ano, que se dita sem soletrar; o fim é
+ * sorteado, que é o que impede alguém de deduzir a senha do colega olhando a
+ * tela. Ver `senha-padrao.ts` para o porquê da forma.
+ *
+ * Nome curto não produz senha curta: o sorteio cresce até alcançar o mínimo,
+ * em vez de entregar algo mais fraco do que a tela exige de quem digita.
+ */
+export function gerarSenhaDaCasa(nome: string, hoje = new Date()): string {
+  const comeco = comecoDaSenha(nome, hoje);
+  const faltam = Math.max(0, SENHA_MIN - comeco.length - SORTEIO_NA_SENHA);
+  return comeco + gerarSenha(SORTEIO_NA_SENHA + faltam);
+}
 
 const motivo = z
   .string({ error: "Escreva o motivo." })
@@ -270,7 +288,17 @@ export async function definirSenha(
 ): Promise<NovaSenhaResult> {
   const escolhida = input.senha?.trim();
   const gerada = !escolhida;
-  const senha = escolhida || gerarSenha();
+
+  /*
+    A senha da casa começa pelo nome, então ele precisa ser lido antes de ela
+    existir — e a marca, antes da transação, porque o bcrypt é lento de
+    propósito e segurar a transação durante ele travaria a tabela à toa.
+
+    Ler o nome aqui não decide nada: quem pode mexer em quem continua sendo
+    decidido lá dentro, por `assertCanManageUser`. Se a conta não existir, a
+    transação recusa e esta senha é descartada sem nunca ter sido gravada.
+  */
+  const senha = escolhida || gerarSenhaDaCasa(await nomeDe(database, targetUserId));
   const marca = await hashPassword(senha);
 
   return database.transaction(async (tx) => {
@@ -301,6 +329,18 @@ export async function definirSenha(
 
     return { nome: alvo.name, senha, gerada };
   });
+}
+
+/**
+ * O nome de uma conta, só para montar a senha. Vazio quando não existe — a
+ * transação é que recusa a conta inexistente, com o erro que a tela explica.
+ */
+async function nomeDe(database: Db, userId: string): Promise<string> {
+  const [linha] = await database
+    .select({ name: users.name })
+    .from(users)
+    .where(eq(users.id, userId));
+  return linha?.name ?? "";
 }
 
 /** A última troca de senha registrada para alguém — usada pelos testes e pela tela. */

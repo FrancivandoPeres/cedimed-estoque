@@ -425,6 +425,36 @@ O que a T.I. pode é **definir uma senha nova**. Ela aparece **uma vez**, na
 resposta da ação, e não é gravada em lugar nenhum — nem no registro, que anota
 só que houve troca e se foi sorteada ou escolhida.
 
+### O padrão da casa: `Bruno2026#K7X`
+
+A senha que o sistema cria é `Nome` + `ano` + `#` + três sorteados. A forma
+veio da T.I., e a razão dela é o balcão: essa senha é ditada em voz alta ou
+escrita num papel para quem esqueceu a sua, e uma senha sorteada do começo ao
+fim é segura e impossível de passar adiante sem erro.
+
+O final sorteado não é enfeite, e foi acrescentado ao pedido original
+(`Nome+ano+##`, fixo) de propósito. Sem ele o padrão seria inteiro
+adivinhável: o nome está nesta mesma tela e em toda movimentação, o ano
+qualquer um sabe. Qualquer funcionário entraria como o CEO, e o livro-razão
+ao lado pararia de provar quem mexeu — que é a única coisa que ele faz. Pesa
+mais porque **ninguém troca a própria senha no sistema**, então ela vale para
+sempre.
+
+Três caracteres dão ~185 mil combinações; com a trava de 5 tentativas a cada
+15 minutos do login, adivinhar deixa de ser caminho. Dois dariam ~3 mil, que
+a mesma trava estica para poucos dias.
+
+Detalhes que existem pelo balcão, não por estética: o nome vai sem acento e
+só com a primeira letra maiúscula (`Conceição` → `Conceicao`), porque cada
+acento e cada maiúscula no meio é mais uma coisa para explicar ao ditar; o
+sorteio não usa `0 O 1 l I`; e nome curto não vira senha curta — o sorteio
+cresce até alcançar o mínimo de `SENHA_MIN` em vez de entregar menos do que a
+tela exige de quem digita à mão.
+
+A forma mora em `senha-padrao.ts`, sem nada do Node, porque a tela também
+precisa dela para mostrar o começo (`Bruno2026#···`) antes de criar — a senha
+só aparece uma vez, e seria tarde para descobrir o formato depois.
+
 ### As três portas de cada mudança
 
 1. `requirePermission("audit:read")` — a capacidade da T.I.

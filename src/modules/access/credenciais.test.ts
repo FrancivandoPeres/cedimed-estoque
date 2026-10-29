@@ -9,10 +9,13 @@ import {
   definirSenha,
   EmailEmUsoError,
   gerarSenha,
+  gerarSenhaDaCasa,
   listarLogins,
+  SENHA_MIN,
   TAMANHO_DA_SENHA_GERADA,
   trocarEmail,
 } from "./credenciais";
+import { SORTEIO_NA_SENHA } from "./senha-padrao";
 import { AccessRuleError, type Actor } from "./rules";
 
 let t: TestDb;
@@ -69,6 +72,41 @@ describe("gerarSenha", () => {
   it("não repete — senha sorteada igual duas vezes não seria sorteio", () => {
     const sorteadas = new Set(Array.from({ length: 100 }, () => gerarSenha()));
     expect(sorteadas.size).toBe(100);
+  });
+});
+
+describe("gerarSenhaDaCasa", () => {
+  const em2026 = new Date("2026-05-20T12:00:00.000Z");
+
+  it("começa pelo nome e pelo ano, que se dita sem soletrar", () => {
+    expect(gerarSenhaDaCasa("Bruno", em2026)).toMatch(/^Bruno2026#.{3}$/);
+  });
+
+  it("não repete: o final é sorteado de verdade", () => {
+    // Sem isto o padrão seria inteiro adivinhável — o nome está na tela de
+    // logins e o ano qualquer um sabe. Qualquer um entraria como qualquer um.
+    const cem = new Set(Array.from({ length: 100 }, () => gerarSenhaDaCasa("Bruno", em2026)));
+    expect(cem.size).toBe(100);
+  });
+
+  it("nome curto não vira senha curta", () => {
+    // "Ed2026#" + 3 daria 10, mas uma letra só daria 9: o sorteio cresce para
+    // alcançar o mínimo, em vez de entregar menos do que a tela exige.
+    const curta = gerarSenhaDaCasa("A", em2026);
+    expect(curta.length).toBeGreaterThanOrEqual(SENHA_MIN);
+    expect(curta.startsWith("A2026#")).toBe(true);
+  });
+
+  it("nome longo não cresce além do sorteio combinado", () => {
+    const longa = gerarSenhaDaCasa("Francivando", em2026);
+    expect(longa).toHaveLength("Francivando2026#".length + SORTEIO_NA_SENHA);
+  });
+
+  it("não usa caractere que se confunde ao ler em voz alta", () => {
+    const juntas = Array.from({ length: 200 }, () => gerarSenhaDaCasa("Bruno", em2026))
+      .map((senha) => senha.slice("Bruno2026#".length))
+      .join("");
+    expect(juntas).not.toMatch(/[0O1lI]/);
   });
 });
 
@@ -142,6 +180,8 @@ describe("definirSenha", () => {
     const feito = await definirSenha(t.db, ti, gerenteId, { reason: "Esqueceu a senha" });
 
     expect(feito.gerada).toBe(true);
+    // O nome do cadastro é "Marina Alves": a senha começa por ele, não por sorteio.
+    expect(feito.senha).toMatch(new RegExp(`^Marina${new Date().getFullYear()}#`));
     const [conta] = await t.db
       .select({ hash: schema.users.passwordHash })
       .from(schema.users)

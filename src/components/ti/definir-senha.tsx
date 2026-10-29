@@ -4,6 +4,7 @@ import { useActionState, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CampoSenha } from "@/components/ui/campo-senha";
 import { SENHA_MIN } from "@/modules/access/credenciais";
+import { comecoDaSenha, SORTEIO_NA_SENHA } from "@/modules/access/senha-padrao";
 import {
   type CredencialState,
   definirSenhaAction,
@@ -134,10 +135,17 @@ function Pedido({
                 className="mt-0.5 accent-[var(--color-signal)]"
               />
               <span>
-                <span className="block text-sm font-semibold">
-                  O sistema gera uma senha forte
+                <span className="block text-sm font-semibold">O sistema cria a senha</span>
+                {/* Mostrar o começo tira a dúvida antes de criar: a senha só
+                    aparece uma vez, e é tarde para descobrir a forma dela. */}
+                <span className="block text-xs text-steel">
+                  Fica{" "}
+                  <span className="tabular font-semibold text-ink-soft">
+                    {comecoDaSenha(nome)}
+                    {"·".repeat(SORTEIO_NA_SENHA)}
+                  </span>{" "}
+                  — os {SORTEIO_NA_SENHA} últimos sorteados, para ninguém adivinhar a do colega.
                 </span>
-                <span className="block text-xs text-steel">É o recomendado.</span>
               </span>
             </label>
 
