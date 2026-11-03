@@ -81,49 +81,66 @@ export default async function HeldStockPage() {
             aparecem aqui para toda a equipe ver.
           </EmptyState>
         ) : (
-          <ul className="grid gap-px bg-line sm:grid-cols-2 xl:grid-cols-3">
-            {items.map((item) => (
-              <li key={item.stockItemId} className="flex flex-col gap-2 bg-surface p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-ink">{item.medicationName}</p>
-                    <p className="tabular text-xs text-steel">
-                      {item.medicationCode} · lote {item.batchNumber} ·{" "}
-                      {formatNumber(item.quantity)} unidades
-                    </p>
+          /*
+           * Divisória por borda, e o cartão sem fundo próprio (o do painel já
+           * basta): quando a divisa entre linhas cai em pixel fracionário, o
+           * fundo do cartão seguinte, pintado depois, cobria a borda do
+           * anterior e a linha inteira sumia. A margem negativa empurra a borda
+           * da última linha e coluna para fora, onde o overflow-hidden corta —
+           * sobra só a borda do painel.
+           */
+          <div className="overflow-hidden rounded-[var(--radius-panel)]">
+            <ul className="-mr-px -mb-px grid sm:grid-cols-2 xl:grid-cols-3">
+              {items.map((item) => (
+                <li
+                  key={item.stockItemId}
+                  className="flex flex-col gap-2 border-r border-b border-line p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-ink">{item.medicationName}</p>
+                      <p className="tabular text-xs text-steel">
+                        {item.medicationCode} · lote {item.batchNumber} ·{" "}
+                        {formatNumber(item.quantity)} unidades
+                      </p>
+                    </div>
+                    <StockStatusBadge status={item.status} />
                   </div>
-                  <StockStatusBadge status={item.status} />
-                </div>
 
-                <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Link
-                    href={mapUrl.position(item.positionCode)}
-                    className="font-signage tabular rounded-[var(--radius-slot)] bg-floor px-2 py-0.5 text-sm font-bold text-ink hover:bg-signal-soft"
-                  >
-                    {item.positionCode}
-                  </Link>
-                  {item.positionSector && (
-                    <span className="text-xs font-semibold uppercase tracking-wide text-steel">
-                      {item.positionSector}
-                    </span>
-                  )}
-                  <ExpiryText date={item.expiryDate} state={getExpiryState(item.expiryDate)} inline />
-                </p>
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <Link
+                      href={mapUrl.position(item.positionCode)}
+                      className="font-signage tabular rounded-[var(--radius-slot)] bg-floor px-2 py-0.5 text-sm font-bold text-ink hover:bg-signal-soft"
+                    >
+                      {item.positionCode}
+                    </Link>
+                    {item.positionSector && (
+                      <span className="text-xs font-semibold uppercase tracking-wide text-steel">
+                        {item.positionSector}
+                      </span>
+                    )}
+                    <ExpiryText
+                      date={item.expiryDate}
+                      state={getExpiryState(item.expiryDate)}
+                      inline
+                    />
+                  </p>
 
-                <p className="mt-auto text-xs">
-                  {item.pendingRequestBy ? (
-                    <span className="font-semibold text-attention-ink">
-                      Liberação pedida por {item.pendingRequestBy}
-                      {item.pendingRequestAt ? `, ${formatDateTime(item.pendingRequestAt)}` : ""} —
-                      aguardando aprovação
-                    </span>
-                  ) : (
-                    <span className="text-steel">{STOCK_STATUS_DESCRIPTIONS[item.status]}</span>
-                  )}
-                </p>
-              </li>
-            ))}
-          </ul>
+                  <p className="mt-auto text-xs">
+                    {item.pendingRequestBy ? (
+                      <span className="font-semibold text-attention-ink">
+                        Liberação pedida por {item.pendingRequestBy}
+                        {item.pendingRequestAt ? `, ${formatDateTime(item.pendingRequestAt)}` : ""} —
+                        aguardando aprovação
+                      </span>
+                    ) : (
+                      <span className="text-steel">{STOCK_STATUS_DESCRIPTIONS[item.status]}</span>
+                    )}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </Panel>
     </>

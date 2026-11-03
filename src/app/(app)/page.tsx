@@ -58,10 +58,15 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
         actions={<ButtonLink href="/mapa">Abrir mapa do estoque</ButtonLink>}
       />
 
-      <nav aria-label="Atalhos" className="mb-6">
-        <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] border border-line bg-line md:grid-cols-4">
+      {/* Fundo no nav, não em cada atalho: o fundo do atalho seguinte cobria a
+          borda do anterior. Ver Lotes retidos. */}
+      <nav
+        aria-label="Atalhos"
+        className="mb-6 overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface"
+      >
+        <ul className="-mr-px -mb-px grid grid-cols-2 md:grid-cols-4">
           {shortcuts.map((item) => (
-            <li key={item.href} className="bg-surface">
+            <li key={item.href} className="border-r border-b border-line">
               {item.availableInPhase ? (
                 <span
                   aria-disabled="true"
