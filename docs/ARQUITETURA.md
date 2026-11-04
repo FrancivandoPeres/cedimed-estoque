@@ -526,23 +526,10 @@ celular da mesma pessoa. Derrubar todas continua sendo o corte acima. Cookie
 sem `sessionId` — de antes da tabela — é recusado, e cada login apaga as
 sessões vencidas de quem está entrando.
 
-### Cinco minutos fora da tela pedem a senha de novo
-
-O sistema é usado sobretudo no celular, e celular largado com o estoque aberto
-deixa qualquer um dar saída em nome do dono do aparelho. Por decisão da
-empresa, quem fica **mais de 5 minutos fora da tela** (trocou de app, bloqueou
-o celular, deixou a aba no fundo) digita a senha de novo ao voltar.
-
-- Enquanto a tela está à vista, `GuardaDeAusencia` (no layout) faz
-  `POST /api/sessao/sinal` a cada minuto, que renova `sessions.last_seen_at`.
-- Fora da vista, os avisos param. A DAL recusa sessão sem aviso há mais de
-  `AUSENCIA_MAXIMA_MS` (`modules/auth/ausencia.ts`) — **a garantia é do
-  servidor**, e vale mesmo que o celular tenha congelado a página.
-- Ao voltar, a tela antecipa: se ficou fora além do limite, vai direto para
-  `/login?ausente=1`, que explica o porquê em vez de parecer defeito.
-
-Ficar parado lendo, com a tela à vista, não derruba ninguém: a tela continua
-avisando. O limite de dez horas da sessão continua valendo por cima.
+Não há regra de ausência: sair da tela não pede a senha de novo, e a sessão
+vale as dez horas inteiras ou até o Sair. A regra de cinco minutos fora da
+tela chegou a ser publicada e foi retirada por decisão da empresa; a coluna
+`sessions.last_seen_at`, que a sustentava, ficou sem uso.
 
 ### Meu perfil: o nome completo e o apelido
 

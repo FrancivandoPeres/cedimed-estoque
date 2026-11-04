@@ -470,9 +470,10 @@ export const loginAttempts = pgTable("login_attempts", {
  * não derruba o celular da mesma pessoa. Derrubar todas é o
  * `users.sessions_valid_from`, que a troca de senha avança.
  *
- * `last_seen_at` é o que faz o celular largado pedir a senha de novo: a tela
- * aberta avisa a cada minuto que continua ali, e sessão sem aviso por mais de
- * cinco minutos não vale mais (ver `modules/auth/ausencia.ts`).
+ * `last_seen_at` está sem uso. Sustentava a regra de pedir a senha depois de
+ * cinco minutos fora da tela, que a empresa decidiu não ter. Ficou na tabela
+ * porque tirá-la seria outra migração no banco de produção por uma coluna
+ * que não atrapalha; se a regra voltar, ela já está aqui.
  */
 export const sessions = pgTable(
   "sessions",
@@ -484,7 +485,7 @@ export const sessions = pgTable(
     createdAt: timestamps.createdAt,
     /** O mesmo prazo do cookie: passou daqui, não vale nem sem revogação. */
     expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
-    /** Último sinal da tela aberta. Parado há mais de 5 minutos, a sessão cai. */
+    /** Sem uso — ver o comentário da tabela. */
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true, mode: "date" })
       .notNull()
       .$defaultFn(() => new Date()),

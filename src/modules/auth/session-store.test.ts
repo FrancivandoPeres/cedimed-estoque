@@ -2,8 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb, type TestDb } from "@/test/test-db";
-import { AUSENCIA_MAXIMA_MS } from "./ausencia";
-import { abrirSessao, encerrarSessao, registrarSinal, sessaoAberta } from "./session-store";
+import { abrirSessao, encerrarSessao, sessaoAberta } from "./session-store";
 import { SESSION_TTL_SECONDS } from "./session-token";
 
 let t: TestDb;
@@ -40,19 +39,11 @@ describe("sessões no banco", () => {
 
   it("depois do Sair, a sessão não vale mais — nem para uma cópia do cookie", async () => {
     const id = await abrirSessao(t.db, t.userId, agora);
-    // No mesmo instante: o que derruba é o Sair, não a ausência.
     await encerrarSessao(t.db, id, t.userId, agora);
 
     expect(sessaoAberta(await linha(id), agora)).toBe(false);
   });
 
-  it("um aviso atrasado não ressuscita quem saiu", async () => {
-    const id = await abrirSessao(t.db, t.userId, agora);
-    await encerrarSessao(t.db, id, t.userId, agora);
-    await registrarSinal(t.db, id, t.userId, agora);
-
-    expect(sessaoAberta(await linha(id), agora)).toBe(false);
-  });
 
   it("sair num aparelho não derruba o outro", async () => {
     const balcao = await abrirSessao(t.db, t.userId, agora);
@@ -73,53 +64,18 @@ describe("sessões no banco", () => {
     expect(sessaoAberta(await linha(daMarina), agora)).toBe(true);
   });
 
-  it("passado o prazo, a sessão não vale mesmo com a tela aberta avisando", async () => {
+  it("até o fim do prazo a sessão vale, mesmo sem uso — não há regra de ausência", async () => {
     const id = await abrirSessao(t.db, t.userId, agora);
-    const depoisDoPrazo = new Date(agora.getTime() + SESSION_TTL_SECONDS * 1000 + 1000);
-    // A tela avisou um instante antes: o que derruba é o prazo, não a ausência.
-    await registrarSinal(t.db, id, t.userId, new Date(depoisDoPrazo.getTime() - 1000));
+    const quaseNoFim = new Date(agora.getTime() + SESSION_TTL_SECONDS * 1000 - 1000);
 
-    expect(sessaoAberta(await linha(id), depoisDoPrazo)).toBe(false);
+    expect(sessaoAberta(await linha(id), quaseNoFim)).toBe(true);
   });
 
-  describe("celular largado", () => {
-    const MINUTO = 60 * 1000;
+  it("passado o prazo, a sessão não vale mesmo sem ter saído", async () => {
+    const id = await abrirSessao(t.db, t.userId, agora);
+    const depoisDoPrazo = new Date(agora.getTime() + SESSION_TTL_SECONDS * 1000 + 1000);
 
-    it("até 5 minutos fora da tela, a sessão continua", async () => {
-      const id = await abrirSessao(t.db, t.userId, agora);
-      expect(AUSENCIA_MAXIMA_MS).toBe(5 * MINUTO);
-
-      expect(sessaoAberta(await linha(id), new Date(agora.getTime() + 5 * MINUTO))).toBe(true);
-    });
-
-    it("passou de 5 minutos sem aviso da tela, pede a senha de novo", async () => {
-      const id = await abrirSessao(t.db, t.userId, agora);
-
-      expect(sessaoAberta(await linha(id), new Date(agora.getTime() + 5 * MINUTO + 1000))).toBe(
-        false,
-      );
-    });
-
-    it("com a tela aberta avisando, a sessão segue horas a fio", async () => {
-      const id = await abrirSessao(t.db, t.userId, agora);
-      // Um aviso por minuto durante duas horas, como a tela à vista faz.
-      for (let minuto = 1; minuto <= 120; minuto += 1) {
-        await registrarSinal(t.db, id, t.userId, new Date(agora.getTime() + minuto * MINUTO));
-      }
-
-      expect(sessaoAberta(await linha(id), new Date(agora.getTime() + 121 * MINUTO))).toBe(true);
-    });
-
-    it("o aviso de uma pessoa não renova a sessão de outra", async () => {
-      const marina = await outraPessoa();
-      const daMarina = await abrirSessao(t.db, marina, agora);
-
-      await registrarSinal(t.db, daMarina, t.userId, new Date(agora.getTime() + 4 * MINUTO));
-
-      expect(
-        sessaoAberta(await linha(daMarina), new Date(agora.getTime() + 6 * MINUTO)),
-      ).toBe(false);
-    });
+    expect(sessaoAberta(await linha(id), depoisDoPrazo)).toBe(false);
   });
 
   it("sessão inexistente não vale", () => {

@@ -37,7 +37,6 @@ export const getCurrentUser = cache(async () => {
       sessionsValidFrom: users.sessionsValidFrom,
       sessionRevokedAt: sessions.revokedAt,
       sessionExpiresAt: sessions.expiresAt,
-      sessionLastSeenAt: sessions.lastSeenAt,
       permission: userPermissions.permission,
       granted: userPermissions.granted,
     })
@@ -53,14 +52,10 @@ export const getCurrentUser = cache(async () => {
   const first = rows[0];
   if (!first?.active) return null;
   if (sessaoVencida(first.sessionsValidFrom, session.issuedAt)) return null;
-  // Saiu por esta sessão (Sair), passou do prazo ou ficou mais de cinco
-  // minutos fora da tela: o cookie, e qualquer cópia dele, para de valer.
+  // Saiu por esta sessão (Sair), ou ela passou do prazo: o cookie, e qualquer
+  // cópia dele, para de valer.
   if (
-    !sessaoAberta({
-      revokedAt: first.sessionRevokedAt,
-      expiresAt: first.sessionExpiresAt,
-      lastSeenAt: first.sessionLastSeenAt,
-    })
+    !sessaoAberta({ revokedAt: first.sessionRevokedAt, expiresAt: first.sessionExpiresAt })
   ) {
     return null;
   }
@@ -76,8 +71,6 @@ export const getCurrentUser = cache(async () => {
    */
   return {
     id: first.id,
-    /** A sessão deste cookie, para o sinal da tela aberta renovar. */
-    sessionId: session.sessionId,
     name: first.name,
     displayName: first.displayName,
     email: first.email,
