@@ -263,7 +263,7 @@ que ainda não existe derruba a página para todo mundo.
 | Frente | Como está resolvido |
 | --- | --- |
 | Autorização | Toda página e toda ação chamam `requirePermission(...)`; o código verifica capacidades, nunca papéis |
-| Sessão | JWT assinado (HS256) em cookie httpOnly, `secure` e `sameSite=lax`; a DAL reconfere o usuário no banco a cada requisição |
+| Sessão | JWT assinado (HS256) em cookie httpOnly, `secure` e `sameSite=lax`; a DAL reconfere o usuário e a sessão (`sessions`) no banco a cada requisição, e o Sair encerra a sessão lá |
 | Senha | bcrypt com custo 12; ao errar o e-mail, comparamos contra um hash falso para o tempo de resposta não entregar quais contas existem |
 | Força bruta | `modules/auth/rate-limit.ts`: 5 erros travam por 15 minutos, contando por e-mail **e** por endereço de origem. O contador fica no banco porque a Vercel roda várias instâncias |
 | Injeção de SQL | Drizzle sempre parametriza; não existe SQL montado com texto do usuário |
@@ -510,6 +510,39 @@ Sem isso, trocar a senha não tiraria o acesso: a aba que a pessoa deixou
 aberta seguiria trabalhando até vencer sozinha, dez horas depois. Cartão sem
 `iat` — de antes deste campo existir — é tratado como vencido, que é o lado
 seguro.
+
+### O Sair encerra a sessão no banco
+
+Cada login grava uma linha em `sessions`, e o cookie carrega o `id` dela. A
+DAL só aceita o cookie se a linha existir, for da mesma conta, não tiver
+`revoked_at` e estiver no prazo — na mesma consulta que já buscava o usuário.
+
+O Sair marca `revoked_at`. Antes, ele só apagava o cookie do navegador: quem
+tivesse copiado o cookie continuava dentro até ele vencer, dez horas depois.
+Agora a cópia morre junto com o original.
+
+É por sessão, e não por conta: sair no computador do balcão não derruba o
+celular da mesma pessoa. Derrubar todas continua sendo o corte acima. Cookie
+sem `sessionId` — de antes da tabela — é recusado, e cada login apaga as
+sessões vencidas de quem está entrando.
+
+### Cinco minutos fora da tela pedem a senha de novo
+
+O sistema é usado sobretudo no celular, e celular largado com o estoque aberto
+deixa qualquer um dar saída em nome do dono do aparelho. Por decisão da
+empresa, quem fica **mais de 5 minutos fora da tela** (trocou de app, bloqueou
+o celular, deixou a aba no fundo) digita a senha de novo ao voltar.
+
+- Enquanto a tela está à vista, `GuardaDeAusencia` (no layout) faz
+  `POST /api/sessao/sinal` a cada minuto, que renova `sessions.last_seen_at`.
+- Fora da vista, os avisos param. A DAL recusa sessão sem aviso há mais de
+  `AUSENCIA_MAXIMA_MS` (`modules/auth/ausencia.ts`) — **a garantia é do
+  servidor**, e vale mesmo que o celular tenha congelado a página.
+- Ao voltar, a tela antecipa: se ficou fora além do limite, vai direto para
+  `/login?ausente=1`, que explica o porquê em vez de parecer defeito.
+
+Ficar parado lendo, com a tela à vista, não derruba ninguém: a tela continua
+avisando. O limite de dez horas da sessão continua valendo por cima.
 
 ### Meu perfil: o nome completo e o apelido
 

@@ -46,6 +46,8 @@ export const TABLE_ORDER = [
   // Depois de users, de quem depende.
   { nome: "user_notices", tabela: schema.userNotices },
   { nome: "login_attempts", tabela: schema.loginAttempts },
+  // Depois de users, de quem depende.
+  { nome: "sessions", tabela: schema.sessions },
 ] as const satisfies readonly { nome: string; tabela: Table }[];
 
 /** Última migração aplicada, para o arquivo saber a que estrutura pertence. */

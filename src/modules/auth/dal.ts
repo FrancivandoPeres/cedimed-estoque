@@ -1,10 +1,10 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/db/client";
-import { userPermissions, users } from "@/db/schema";
+import { sessions, userPermissions, users } from "@/db/schema";
 import {
   can,
   effectivePermissions,
@@ -12,6 +12,7 @@ import {
   type Permission,
   type PermissionOverride,
 } from "./permissions";
+import { sessaoAberta } from "./session-store";
 import { decryptSession, SESSION_COOKIE } from "./session-token";
 
 /**
@@ -20,9 +21,11 @@ import { decryptSession, SESSION_COOKIE } from "./session-token";
  */
 export const getCurrentUser = cache(async () => {
   const session = await decryptSession((await cookies()).get(SESSION_COOKIE)?.value);
-  if (!session) return null;
+  // Cookie sem sessão no banco é de antes de a tabela existir: não há como
+  // saber se a pessoa já saiu dele, então não vale.
+  if (!session?.sessionId) return null;
 
-  // Uma consulta só: o usuário e os ajustes individuais de acesso dele.
+  // Uma consulta só: o usuário, a sessão do cookie e os ajustes de acesso dele.
   const rows = await db
     .select({
       id: users.id,
@@ -32,16 +35,35 @@ export const getCurrentUser = cache(async () => {
       role: users.role,
       active: users.active,
       sessionsValidFrom: users.sessionsValidFrom,
+      sessionRevokedAt: sessions.revokedAt,
+      sessionExpiresAt: sessions.expiresAt,
+      sessionLastSeenAt: sessions.lastSeenAt,
       permission: userPermissions.permission,
       granted: userPermissions.granted,
     })
     .from(users)
+    // A sessão precisa ser desta conta: o número de outra não abre esta.
+    .innerJoin(
+      sessions,
+      and(eq(sessions.id, session.sessionId), eq(sessions.userId, users.id)),
+    )
     .leftJoin(userPermissions, eq(userPermissions.userId, users.id))
     .where(eq(users.id, session.userId));
 
   const first = rows[0];
   if (!first?.active) return null;
   if (sessaoVencida(first.sessionsValidFrom, session.issuedAt)) return null;
+  // Saiu por esta sessão (Sair), passou do prazo ou ficou mais de cinco
+  // minutos fora da tela: o cookie, e qualquer cópia dele, para de valer.
+  if (
+    !sessaoAberta({
+      revokedAt: first.sessionRevokedAt,
+      expiresAt: first.sessionExpiresAt,
+      lastSeenAt: first.sessionLastSeenAt,
+    })
+  ) {
+    return null;
+  }
 
   const overrides: PermissionOverride[] = rows
     .filter((row) => isPermission(row.permission))
@@ -54,6 +76,8 @@ export const getCurrentUser = cache(async () => {
    */
   return {
     id: first.id,
+    /** A sessão deste cookie, para o sinal da tela aberta renovar. */
+    sessionId: session.sessionId,
     name: first.name,
     displayName: first.displayName,
     email: first.email,

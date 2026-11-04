@@ -8,6 +8,12 @@ export interface SessionPayload {
   userId: string;
   role: UserRole;
   /**
+   * A linha desta sessão em `sessions`. É ela que o Sair cancela no banco;
+   * sem ela, sair só apagaria o cookie, e uma cópia dele continuaria valendo.
+   * Ausente em cartão emitido antes da tabela existir — e a DAL o recusa.
+   */
+  sessionId?: string;
+  /**
    * Quando o cartão foi assinado, em segundos (o `iat` do JWT).
    *
    * É o que permite recusar sessões antigas sem manter lista de quem está
@@ -42,6 +48,7 @@ export async function decryptSession(token: string | undefined): Promise<Session
     return {
       userId: payload.userId,
       role: payload.role as UserRole,
+      sessionId: typeof payload.sessionId === "string" ? payload.sessionId : undefined,
       issuedAt: typeof payload.iat === "number" ? payload.iat : undefined,
     };
   } catch {

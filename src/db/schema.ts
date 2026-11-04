@@ -458,6 +458,42 @@ export const loginAttempts = pgTable("login_attempts", {
     .$defaultFn(() => new Date()),
 });
 
+/**
+ * Uma linha por login. O cookie carrega o `id` daqui, e a DAL só aceita o
+ * cookie enquanto a linha existir sem `revoked_at` e dentro do prazo.
+ *
+ * Sem ela, sair só apagava o cookie do navegador: quem tivesse copiado o
+ * cookie antes continuava dentro até ele vencer, dez horas depois. Agora sair
+ * marca a linha, e o cookie copiado morre junto com o original.
+ *
+ * É por sessão, e não por conta, de propósito: sair no computador do balcão
+ * não derruba o celular da mesma pessoa. Derrubar todas é o
+ * `users.sessions_valid_from`, que a troca de senha avança.
+ *
+ * `last_seen_at` é o que faz o celular largado pedir a senha de novo: a tela
+ * aberta avisa a cada minuto que continua ali, e sessão sem aviso por mais de
+ * cinco minutos não vale mais (ver `modules/auth/ausencia.ts`).
+ */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamps.createdAt,
+    /** O mesmo prazo do cookie: passou daqui, não vale nem sem revogação. */
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+    /** Último sinal da tela aberta. Parado há mais de 5 minutos, a sessão cai. */
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    /** Quando a pessoa saiu; nulo enquanto a sessão está aberta. */
+    revokedAt: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
 // ─── Mudanças na estrutura física (somente inserção) ───────────────────────
 
 export const STRUCTURE_EVENT_TYPES = [

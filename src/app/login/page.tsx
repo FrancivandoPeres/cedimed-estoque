@@ -6,8 +6,10 @@ import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Entrar" };
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (await getCurrentUser()) redirect("/");
+  // Chegou aqui porque ficou fora da tela além do limite (guarda-de-ausencia).
+  const ausente = (await searchParams).ausente === "1";
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
@@ -56,8 +58,11 @@ export default async function LoginPage() {
             <br />
             no estoque
           </h1>
+          {/* Quem foi tirado sem pedir precisa do porquê, senão parece defeito. */}
           <p className="mt-3 text-rail-ink/55 lg:mt-1 lg:text-steel">
-            Use o e-mail e a senha do seu acesso.
+            {ausente
+              ? "Você ficou mais de 5 minutos fora do sistema. Por segurança, entre de novo."
+              : "Use o e-mail e a senha do seu acesso."}
           </p>
 
           {/* Faixa de demarcação de piso: o único amarelo, além do anel de foco. */}
