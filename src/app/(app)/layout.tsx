@@ -13,13 +13,13 @@ import { UpdateNotice } from "@/components/shell/update-notice";
 import { db } from "@/db/client";
 import { avisoPendente } from "@/modules/access/moderate-display-name";
 import { logout } from "@/modules/auth/actions";
-import { requireUser } from "@/modules/auth/dal";
+import { type CurrentUser, requireUser } from "@/modules/auth/dal";
 import { treatmentName } from "@/modules/auth/display-name";
 import { can, ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
 import { getHeldStockTotals } from "@/modules/inventory/held-queries";
 import { countPendingReleaseRequests } from "@/modules/inventory/release-queries";
 import { currentVersion } from "@/lib/version";
-import { DEFAULT_THEME, isTheme, THEME_COOKIE } from "@/modules/theme/theme";
+import { DEFAULT_THEME, isTheme, type Theme, THEME_COOKIE } from "@/modules/theme/theme";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
@@ -64,27 +64,17 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             items={items}
             badges={{ "/liberacoes": pendingReleases, "/lotes-retidos": heldTotals.count }}
           />
+          {/*
+            No celular quem está logado fecha a lista do menu, e não o fim da
+            página: o Sair e o Meu perfil ficavam depois de todo o conteúdo, e
+            numa tela comprida era preciso rolar até o fim para achá-los.
+          */}
+          <div className="mt-2 border-t border-rail-ink/10 px-3 pb-2 pt-4 lg:hidden">
+            <QuemEstaLogado user={user} theme={theme} />
+          </div>
         </MobileMenu>
         <div className="hidden border-t border-rail-ink/10 px-5 py-4 lg:block lg:invisible lg:group-data-[aberto=sim]:visible">
-            <p className="truncate text-sm font-semibold">{treatmentName(user)}</p>
-            <p className="truncate text-xs text-rail-ink/60">{user.email}</p>
-            <p className="mt-0.5 text-[0.6875rem] font-bold uppercase tracking-wide text-rail-ink/50">
-              {ROLE_SHORT_LABELS[user.role]}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <ProfileButton
-                name={treatmentName(user)}
-                accountName={user.name}
-                email={user.email}
-                podeExportar={can(user, "reports:export")}
-              />
-              <form action={logout}>
-                <button type="submit" className={FOOTER_BUTTON.rail}>
-                  Sair
-                </button>
-              </form>
-              <ThemeToggle current={theme} compact />
-            </div>
+          <QuemEstaLogado user={user} theme={theme} />
         </div>
       </SideRail>
 
@@ -95,28 +85,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       */}
       <main id="conteudo" className="min-w-0 px-4 py-6 sm:px-6 lg:col-start-2 lg:px-10 lg:py-10">
         {children}
-        <div className="mt-10 border-t border-line pt-4 lg:hidden">
-          <p className="truncate text-sm font-semibold text-ink">{treatmentName(user)}</p>
-          <p className="truncate text-xs text-steel">{user.email}</p>
-          <p className="mt-0.5 text-[0.6875rem] font-bold uppercase tracking-wide text-steel">
-            {ROLE_SHORT_LABELS[user.role]}
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <ProfileButton
-              tone="page"
-              name={treatmentName(user)}
-              accountName={user.name}
-              email={user.email}
-              podeExportar={can(user, "reports:export")}
-            />
-            <form action={logout}>
-              <button type="submit" className={FOOTER_BUTTON.page}>
-                Sair
-              </button>
-            </form>
-            <ThemeToggle current={theme} tone="page" compact />
-          </div>
-        </div>
       </main>
 
       {/* Versão que esta aba carregou; o aviso compara com a publicada. */}
@@ -136,5 +104,36 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * Quem está logado e os botões dele — Meu perfil, Sair e o tema. Mora no
+ * rodapé do menu, no computador e no celular; um componente só, para os dois
+ * lugares não saírem do passo no primeiro ajuste.
+ */
+function QuemEstaLogado({ user, theme }: { user: CurrentUser; theme: Theme }) {
+  return (
+    <>
+      <p className="truncate text-sm font-semibold">{treatmentName(user)}</p>
+      <p className="truncate text-xs text-rail-ink/60">{user.email}</p>
+      <p className="mt-0.5 text-[0.6875rem] font-bold uppercase tracking-wide text-rail-ink/50">
+        {ROLE_SHORT_LABELS[user.role]}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <ProfileButton
+          name={treatmentName(user)}
+          accountName={user.name}
+          email={user.email}
+          podeExportar={can(user, "reports:export")}
+        />
+        <form action={logout}>
+          <button type="submit" className={FOOTER_BUTTON.rail}>
+            Sair
+          </button>
+        </form>
+        <ThemeToggle current={theme} compact />
+      </div>
+    </>
   );
 }
