@@ -27,7 +27,7 @@
     "drizzle-orm": "^0.45.2",
     "jose": "^6.2.12",
     "jspdf": "^4.2.1",
-    "next": "16.3.5",
+    "next": "16.4.5",
     "pg": "^8.23.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
@@ -44,7 +44,7 @@
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.10",
     "eslint": "^9",
-    "eslint-config-next": "16.3.5",
+    "eslint-config-next": "16.4.5",
     "tailwindcss": "^4",
     "tsx": "^4.23.13",
     "typescript": "^5",
@@ -52,5 +52,10 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "$zod"
+    }
   }
 }
