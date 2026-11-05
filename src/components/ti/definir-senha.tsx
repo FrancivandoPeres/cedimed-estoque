@@ -1,5 +1,6 @@
 "use client";
 
+import { vibrarQueSalvou } from "@/components/shell/salvo";
 import { useActionState, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CampoSenha } from "@/components/ui/campo-senha";
@@ -71,7 +72,11 @@ function Conteudo({
   onClose: () => void;
 }) {
   const [state, action, pending] = useActionState<CredencialState, FormData>(
-    definirSenhaAction,
+    async (anterior, dados) => {
+      const resultado = await definirSenhaAction(anterior, dados);
+      if (resultado?.senhaCriada) vibrarQueSalvou();
+      return resultado;
+    },
     undefined,
   );
 

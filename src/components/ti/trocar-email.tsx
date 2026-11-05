@@ -1,5 +1,6 @@
 "use client";
 
+import { avisarQueSalvou } from "@/components/shell/salvo";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CampoSenha } from "@/components/ui/campo-senha";
@@ -78,7 +79,10 @@ function Formulario({
   );
 
   useEffect(() => {
-    if (state?.mensagem) onClose();
+    if (state?.mensagem) {
+      avisarQueSalvou(state.mensagem);
+      onClose();
+    }
   }, [state, onClose]);
 
   return (

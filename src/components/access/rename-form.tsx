@@ -1,5 +1,6 @@
 "use client";
 
+import { vibrarQueSalvou } from "@/components/shell/salvo";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, inputClasses } from "@/components/ui/field";
@@ -25,7 +26,11 @@ export function RenameForm({
   email: string;
 }) {
   const [state, action, pending] = useActionState<RenameActionState, FormData>(
-    renameUserAction,
+    async (anterior, dados) => {
+      const resultado = await renameUserAction(anterior, dados);
+      if (resultado?.saved) vibrarQueSalvou();
+      return resultado;
+    },
     undefined,
   );
 

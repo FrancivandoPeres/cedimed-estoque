@@ -1,5 +1,6 @@
 "use client";
 
+import { avisarQueSalvou } from "@/components/shell/salvo";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/format";
@@ -91,7 +92,10 @@ function CorridorForm({
 
   // Criou: fecha, e o mapa atrás já volta com o corredor novo desenhado.
   useEffect(() => {
-    if (state?.criado) onClose();
+    if (state?.criado) {
+      avisarQueSalvou(`Corredor ${proximoNumero} criado.`);
+      onClose();
+    }
   }, [state, onClose]);
 
   const primeira = buildPositionCode({ corridor: proximoNumero, level: 1, position: 1 }, prefixo);

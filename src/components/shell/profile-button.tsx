@@ -1,5 +1,6 @@
 "use client";
 
+import { avisarQueSalvou, vibrarQueSalvou } from "@/components/shell/salvo";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { FOOTER_BUTTON, type FooterTone } from "@/components/shell/footer-button";
 import { BotaoRelatorio } from "@/components/ti/botao-relatorio";
@@ -94,7 +95,10 @@ function ProfilePanel({
 
   // Salvou: fecha e o menu já volta com o nome novo.
   useEffect(() => {
-    if (state?.saved) onClose();
+    if (state?.saved) {
+      avisarQueSalvou("Nome salvo.");
+      onClose();
+    }
   }, [state, onClose]);
 
   // Só faz sentido oferecer a volta para quem está usando outro nome.
@@ -240,7 +244,10 @@ function TrocarSenha() {
 
   // Trocou: os campos se esvaziam, para a senha não ficar parada na tela.
   useEffect(() => {
-    if (state?.trocada) formRef.current?.reset();
+    if (state?.trocada) {
+      formRef.current?.reset();
+      vibrarQueSalvou();
+    }
   }, [state]);
 
   const erroEm = (campo: "atual" | "nova" | "repetida") =>

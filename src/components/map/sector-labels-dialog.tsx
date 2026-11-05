@@ -1,5 +1,6 @@
 "use client";
 
+import { avisarQueSalvou } from "@/components/shell/salvo";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/field";
@@ -76,7 +77,10 @@ function SectorForm({
 
   // Salvou: fecha e a página já volta com as etiquetas novas.
   useEffect(() => {
-    if (state?.saved !== undefined) onClose();
+    if (state?.saved !== undefined) {
+      avisarQueSalvou("Nomes dos setores salvos.");
+      onClose();
+    }
   }, [state, onClose]);
 
   const payload = JSON.stringify(

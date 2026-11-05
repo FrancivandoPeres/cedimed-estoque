@@ -1,5 +1,6 @@
 "use client";
 
+import { avisarQueSalvou } from "@/components/shell/salvo";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,7 +59,10 @@ function Formulario({ quantidade, onClose }: { quantidade: number; onClose: () =
   );
 
   useEffect(() => {
-    if (state?.ocultadas !== undefined) onClose();
+    if (state?.ocultadas !== undefined) {
+      avisarQueSalvou("Tela limpa.");
+      onClose();
+    }
   }, [state, onClose]);
 
   return (

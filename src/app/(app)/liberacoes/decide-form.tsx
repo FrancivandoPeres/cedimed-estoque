@@ -1,5 +1,6 @@
 "use client";
 
+import { vibrarQueSalvou } from "@/components/shell/salvo";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/field";
@@ -15,7 +16,11 @@ export function DecideReleaseForm({
   medicationName: string;
 }) {
   const [state, action, pending] = useActionState<StatusActionState, FormData>(
-    decideReleaseAction,
+    async (anterior, dados) => {
+      const resultado = await decideReleaseAction(anterior, dados);
+      if (resultado?.message) vibrarQueSalvou();
+      return resultado;
+    },
     undefined,
   );
 

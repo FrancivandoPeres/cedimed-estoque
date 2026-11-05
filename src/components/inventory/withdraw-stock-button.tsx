@@ -1,5 +1,6 @@
 "use client";
 
+import { vibrarQueSalvou } from "@/components/shell/salvo";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
@@ -129,7 +130,10 @@ function WithdrawForm({
   }, [medicationId]);
 
   useEffect(() => {
-    if (success) onDone();
+    if (success) {
+      vibrarQueSalvou();
+      onDone();
+    }
   }, [success, onDone]);
 
   // Só lote disponível pode sair; quarentena e bloqueado ficam retidos.

@@ -1,5 +1,6 @@
 "use client";
 
+import { avisarQueSalvou } from "@/components/shell/salvo";
 import { useActionState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -27,7 +28,13 @@ export function DeleteStockItemButton({
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [state, action, pending] = useActionState<DeleteStockItemState, FormData>(
-    deleteStockItemAction,
+    async (anterior, dados) => {
+      const resultado = await deleteStockItemAction(anterior, dados);
+      // Excluiu: a linha sai da lista e leva esta janela junto, sem dizer
+      // nada. A faixa de "salvo" mora no layout e sobrevive a isso.
+      if (!resultado?.error) avisarQueSalvou(`Registro excluído: ${medicationName}, lote ${batchNumber}.`);
+      return resultado;
+    },
     undefined,
   );
   const titleId = `excluir-${stockItemId}`;

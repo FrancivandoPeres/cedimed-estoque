@@ -1,5 +1,6 @@
 "use client";
 
+import { vibrarQueSalvou } from "@/components/shell/salvo";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { StockStatusBadge } from "@/components/inventory/stock-badges";
 import { Button } from "@/components/ui/button";
@@ -90,6 +91,7 @@ function StatusForm({
   // Deu certo: fecha e a tela já volta com a situação nova.
   useEffect(() => {
     if (state?.message) {
+      vibrarQueSalvou();
       const timer = setTimeout(onClose, 1600);
       return () => clearTimeout(timer);
     }

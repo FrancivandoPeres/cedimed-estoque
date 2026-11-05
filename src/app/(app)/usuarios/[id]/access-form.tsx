@@ -1,5 +1,6 @@
 "use client";
 
+import { vibrarQueSalvou } from "@/components/shell/salvo";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
@@ -43,7 +44,11 @@ export function AccessForm({
   grantablePermissions: Permission[];
 }) {
   const [state, action, pending] = useActionState<AccessActionState, FormData>(
-    saveUserAccessAction,
+    async (anterior, dados) => {
+      const resultado = await saveUserAccessAction(anterior, dados);
+      if (resultado?.message) vibrarQueSalvou();
+      return resultado;
+    },
     undefined,
   );
 

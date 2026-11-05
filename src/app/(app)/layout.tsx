@@ -1,8 +1,10 @@
 import { cookies } from "next/headers";
+import { Suspense } from "react";
 import { SearchForm } from "@/components/inventory/search-form";
 import { AppNav } from "@/components/shell/app-nav";
 import { BarraInferior } from "@/components/shell/barra-inferior";
 import { AvisoAoUsuario } from "@/components/shell/aviso-ao-usuario";
+import { AvisoSalvo } from "@/components/shell/aviso-salvo";
 import { Brand } from "@/components/shell/brand";
 import { MobileMenu } from "@/components/shell/mobile-menu";
 import { FOOTER_BUTTON } from "@/components/shell/footer-button";
@@ -98,6 +100,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
       {/* Versão que esta aba carregou; o aviso compara com a publicada. */}
       <UpdateNotice carregada={currentVersion()} />
+
+      {/*
+        A faixa de "salvo" das ações cuja janela fecha sozinha. Lê o endereço
+        (a chegada do cadastro de entrada), e quem lê o endereço precisa de
+        Suspense em volta.
+      */}
+      <Suspense fallback={null}>
+        <AvisoSalvo />
+      </Suspense>
 
       {/* Celular: as telas do dia a dia ao alcance do polegar. */}
       <BarraInferior items={itensDaBarra} badges={badges} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { avisarQueSalvou } from "@/components/shell/salvo";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -90,7 +91,10 @@ function Formulario({
 
   // Cancelou: fecha, e a lista atrás já volta sem o apelido.
   useEffect(() => {
-    if (state?.cancelado) onClose();
+    if (state?.cancelado) {
+      avisarQueSalvou(`Apelido "${state.cancelado.apelido}" cancelado.`);
+      onClose();
+    }
   }, [state, onClose]);
 
   return (

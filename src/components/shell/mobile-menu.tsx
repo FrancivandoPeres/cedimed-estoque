@@ -1,8 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { cn } from "@/lib/cn";
+import { mostrarAviso } from "./salvo";
 
 /**
  * No celular o menu abre por botão, abaixo da marca.
@@ -145,8 +146,71 @@ export function MobileMenu({
           aberto ? "block border-t border-rail-ink/10 pt-2" : "hidden",
         )}
       >
+        <Atualizar onAtualizou={() => setAberto(false)} />
         {children}
       </div>
     </>
+  );
+}
+
+/**
+ * "Atualizar a tela", no alto do menu do celular.
+ *
+ * Instalado na tela de início, o CEDIMED abre sem a barra do navegador — e,
+ * no iPhone, sem o gesto de puxar a tela para recarregar. Quando um colega
+ * dava saída do outro lado do galpão, o saldo na mão do operador ficava velho
+ * e não havia como renová-lo sem fechar o aplicativo.
+ *
+ * Traz de novo os dados da tela (`router.refresh`), sem recarregar a página:
+ * o que estiver digitado num formulário continua lá. Terminou, o menu fecha e
+ * a faixa confirma — sem isso, numa tela que não mudou, o toque pareceria
+ * não ter feito nada.
+ */
+function Atualizar({ onAtualizou }: { onAtualizou: () => void }) {
+  const router = useRouter();
+  const [atualizando, iniciar] = useTransition();
+  const pediu = useRef(false);
+
+  useEffect(() => {
+    if (atualizando || !pediu.current) return;
+    pediu.current = false;
+    onAtualizou();
+    mostrarAviso("Tela atualizada.");
+  }, [atualizando, onAtualizou]);
+
+  function atualizar() {
+    // Sem internet não há o que buscar; a faixa de sem-internet.tsx já diz isso.
+    if (!navigator.onLine) {
+      navigator.vibrate?.(200);
+      return;
+    }
+    pediu.current = true;
+    iniciar(() => router.refresh());
+  }
+
+  return (
+    <div className="px-1 pb-2 lg:hidden">
+      <button
+        type="button"
+        onClick={atualizar}
+        disabled={atualizando}
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-panel)] border border-rail-ink/15 bg-rail-ink/5 px-3 text-sm font-semibold text-rail-ink transition-colors hover:bg-rail-ink/10 disabled:opacity-70"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className={cn("size-4 shrink-0", atualizando && "motion-safe:animate-spin")}
+        >
+          <path d="M16 10a6 6 0 1 1-1.76-4.24" />
+          <path d="M16 3.5V6h-2.5" />
+        </svg>
+        {atualizando ? "Atualizando…" : "Atualizar a tela"}
+      </button>
+    </div>
   );
 }
