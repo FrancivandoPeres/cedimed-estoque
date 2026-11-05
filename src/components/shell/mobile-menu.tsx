@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -13,9 +13,42 @@ import { cn } from "@/lib/cn";
  *
  * No computador nada disso vale: a coluna da esquerda continua sempre aberta.
  */
+/**
+ * O botão Menu da barra de baixo (barra-inferior.tsx) abre este mesmo menu,
+ * e não um segundo: dois menus seriam duas listas para manter iguais. A barra
+ * avisa por este evento, e o menu, lá no topo, se abre e traz a tela até ele.
+ */
+export const ALTERNAR_MENU = "cedimed:alternar-menu";
+
 export function MobileMenu({ brand, children }: { brand: ReactNode; children: ReactNode }) {
   const [aberto, setAberto] = useState(false);
   const pathname = usePathname();
+  // Aberto pela barra de baixo: a tela sobe até o menu e o foco vai junto.
+  const abertoPelaBarra = useRef(false);
+
+  useEffect(() => {
+    function alternar() {
+      abertoPelaBarra.current = true;
+      setAberto((estava) => !estava);
+    }
+    window.addEventListener(ALTERNAR_MENU, alternar);
+    return () => window.removeEventListener(ALTERNAR_MENU, alternar);
+  }, []);
+
+  useEffect(() => {
+    const pelaBarra = abertoPelaBarra.current;
+    abertoPelaBarra.current = false;
+    if (!aberto || !pelaBarra) return;
+    const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: suave ? "smooth" : "auto" });
+    /*
+      O primeiro item do menu recebe o foco: quem usa leitor de tela fica
+      sabendo que o menu abriu. Link, e não "o primeiro campo": a busca do
+      computador vem antes na lista e está escondida no celular — campo
+      escondido não recebe foco, e o foco se perderia calado.
+    */
+    document.querySelector<HTMLElement>("#menu-principal a")?.focus({ preventScroll: true });
+  }, [aberto]);
 
   /*
    * Escolheu uma tela: o menu sai da frente sozinho. O ajuste acontece na

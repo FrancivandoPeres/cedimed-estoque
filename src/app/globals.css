@@ -101,6 +101,34 @@
   }
 
   /*
+   * A altura da barra de atalhos do celular (components/shell/barra-inferior),
+   * medida num lugar só: a barra, o respiro no pé do conteúdo e o aviso de
+   * versão nova leem daqui, e não sai um do passo do outro. No computador a
+   * barra não existe, e a medida é zero.
+   *
+   * O `safe-area-inset-bottom` é a faixa do gesto de "voltar ao início" do
+   * iPhone; sem ela, os botões da barra ficariam embaixo do traço do gesto.
+   */
+  :root {
+    --altura-barra-inferior: 0px;
+  }
+  @media (width < 64rem) {
+    :root {
+      --altura-barra-inferior: calc(4rem + env(safe-area-inset-bottom));
+    }
+  }
+
+  /*
+   * Celular deitado: com o `viewport-fit=cover` (app/layout.tsx), a página vai
+   * até a borda, e o recorte da câmera do iPhone ficaria por cima do texto.
+   * Em pé, os dois valores são zero e nada muda.
+   */
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  /*
    * Tema escuro: o turno da noite no galpão. O piso de concreto vira carvão, o
    * aço reflete menos, e o amarelo de demarcação continua sendo a única coisa
    * que salta sob a luz de trabalho.

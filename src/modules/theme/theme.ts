@@ -20,6 +20,19 @@ export const THEME_LABELS: Record<Theme, string> = {
   escuro: "Escuro",
 };
 
+/**
+ * A cor da barra do celular — a faixa do relógio e da bateria — em cada tema.
+ *
+ * É a cor do menu (`--color-rail` em globals.css), e precisa acompanhar
+ * aquele valor: a faixa do celular emenda com o topo da tela, que é o menu, e
+ * uma cor diferente ali parece emenda mal feita. Fica aqui, e não no CSS,
+ * porque quem a escreve é o `<meta name="theme-color">`, e o CSS não alcança.
+ */
+export const THEME_BAR_COLOR: Record<Theme, string> = {
+  claro: "#15212c",
+  escuro: "#0c1117",
+};
+
 export function isTheme(value: string | undefined): value is Theme {
   return THEMES.includes(value as Theme);
 }

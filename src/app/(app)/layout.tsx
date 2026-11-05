@@ -1,11 +1,12 @@
 import { cookies } from "next/headers";
 import { SearchForm } from "@/components/inventory/search-form";
 import { AppNav } from "@/components/shell/app-nav";
+import { BarraInferior } from "@/components/shell/barra-inferior";
 import { AvisoAoUsuario } from "@/components/shell/aviso-ao-usuario";
 import { Brand } from "@/components/shell/brand";
 import { MobileMenu } from "@/components/shell/mobile-menu";
 import { FOOTER_BUTTON } from "@/components/shell/footer-button";
-import { NAV_ITEMS } from "@/components/shell/navigation";
+import { HREFS_DA_BARRA, NAV_ITEMS } from "@/components/shell/navigation";
 import { ProfileButton } from "@/components/shell/profile-button";
 import { SideRail } from "@/components/shell/side-rail";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
@@ -26,6 +27,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const escolhido = (await cookies()).get(THEME_COOKIE)?.value;
   const theme = isTheme(escolhido) ? escolhido : DEFAULT_THEME;
   const items = NAV_ITEMS.filter((item) => can(user, item.permission));
+  // A barra do celular só mostra o que a pessoa pode abrir — a mesma lista do menu.
+  const itensDaBarra = HREFS_DA_BARRA.flatMap((href) => items.filter((item) => item.href === href));
   // Aviso no menu: pedidos de liberação esperando quem pode aprovar.
   const [pendingReleases, heldTotals, aviso] = await Promise.all([
     can(user, "status:approve") ? countPendingReleaseRequests() : 0,
@@ -33,6 +36,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     // Recado do sistema para esta pessoa, se houver um esperando.
     avisoPendente(db, user.id),
   ]);
+  // Os mesmos números no menu e na barra do celular.
+  const badges = { "/liberacoes": pendingReleases, "/lotes-retidos": heldTotals.count };
 
   return (
     /*
@@ -60,10 +65,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <div className="hidden pb-3 lg:block lg:invisible lg:group-data-[aberto=sim]:visible">
             <SearchForm action="/pesquisa" tone="dark" placeholder="Pesquisar medicamento" />
           </div>
-          <AppNav
-            items={items}
-            badges={{ "/liberacoes": pendingReleases, "/lotes-retidos": heldTotals.count }}
-          />
+          <AppNav items={items} badges={badges} />
           {/*
             No celular quem está logado fecha a lista do menu, e não o fim da
             página: o Sair e o Meu perfil ficavam depois de todo o conteúdo, e
@@ -83,12 +85,22 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         vazia e o conteúdo escorregaria para debaixo dele. `col-start-2` prende
         o conteúdo na segunda coluna.
       */}
-      <main id="conteudo" className="min-w-0 px-4 py-6 sm:px-6 lg:col-start-2 lg:px-10 lg:py-10">
+      {/*
+        O pé do conteúdo reserva a altura da barra de baixo do celular: sem
+        isso, o último cartão de cada tela ficaria escondido atrás dela.
+      */}
+      <main
+        id="conteudo"
+        className="min-w-0 px-4 pb-[calc(var(--altura-barra-inferior)+1.5rem)] pt-6 sm:px-6 lg:col-start-2 lg:px-10 lg:py-10"
+      >
         {children}
       </main>
 
       {/* Versão que esta aba carregou; o aviso compara com a publicada. */}
       <UpdateNotice carregada={currentVersion()} />
+
+      {/* Celular: as telas do dia a dia ao alcance do polegar. */}
+      <BarraInferior items={itensDaBarra} badges={badges} />
 
       {/*
         Recado esperando: sobe em qualquer tela que a pessoa abra, e some

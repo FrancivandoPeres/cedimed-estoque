@@ -76,6 +76,19 @@ function contentSecurityPolicy(nonce: string) {
     .trim();
 }
 
+/*
+  O que passa direto, sem login: os arquivos do Next, os ícones e o arquivo de
+  app (manifest). O celular busca o manifest e os ícones na hora de instalar,
+  às vezes sem a sessão — mandados para o login, ele não acharia o ícone e
+  instalaria um atalho genérico. Nenhum deles tem dado.
+
+  O ícone do iPhone (app/apple-icon.png) e o manifest também entram pelo nome,
+  além da regra das extensões: o endereço deles é o Next que escolhe, e a
+  documentação já mostrou o ícone sem extensão (/apple-icon). Pelo nome, uma
+  mudança de formato numa versão nova não os manda para o login.
+*/
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:svg|png|jpg|ico)$).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon|manifest.webmanifest|.*\\.(?:svg|png|jpg|ico|webmanifest)$).*)",
+  ],
 };

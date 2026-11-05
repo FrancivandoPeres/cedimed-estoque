@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, useEffect, useState, useTransition } from "react";
+import { type FormEvent, useEffect, useId, useState, useTransition } from "react";
 import { NavIcon } from "@/components/shell/nav-icon";
 import { cn } from "@/lib/cn";
 
@@ -34,6 +34,12 @@ export function SearchForm({
   live?: boolean;
 }) {
   const dark = tone === "dark";
+  /*
+    Gerado, e não montado do endereço: a mesma página pode ter duas buscas
+    para o mesmo destino — a do menu (escondida no celular, mas no HTML) e a
+    da tela —, e dois campos com o mesmo id soltam o rótulo de um deles.
+  */
+  const campoId = useId();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [termo, setTermo] = useState(defaultValue ?? "");
@@ -73,7 +79,7 @@ export function SearchForm({
 
   return (
     <form action={action} role="search" className="relative" onSubmit={aoEnviar}>
-      <label htmlFor={`busca-${action}`} className="sr-only">
+      <label htmlFor={campoId} className="sr-only">
         {label}
       </label>
 
@@ -90,9 +96,11 @@ export function SearchForm({
       )}
 
       <input
-        id={`busca-${action}`}
+        id={campoId}
         name="q"
         type="search"
+        // No celular, a tecla do teclado vira "Buscar" no lugar de "Enter".
+        enterKeyHint="search"
         value={live ? termo : undefined}
         defaultValue={live ? undefined : defaultValue}
         onChange={live ? (evento) => setTermo(evento.target.value) : undefined}

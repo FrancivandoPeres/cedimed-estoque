@@ -138,7 +138,24 @@ users            (role: OWNER / ADMIN / MANAGER / EMPLOYEE)
 Listas com muitas colunas (medicamentos, movimentações, lotes da posição e posições da saída)
 têm duas versões no mesmo componente: **cartões** até `md` (`md:hidden`) e a **tabela** de `md`
 para cima (`hidden md:block`). O celular nunca rola para o lado. No painel, o mapa mostra dois
-corredores por linha com textos curtos; a busca do topo fica só no notebook (o menu tem "Pesquisar").
+corredores por linha com textos curtos.
+
+Os operadores usam mais o celular do que o computador, e o celular tem o que é só dele:
+
+- **App instalável.** `app/manifest.ts`, os ícones em `public/icones/` e `app/apple-icon.png`
+  fazem o celular instalar o sistema como app ("Instalar app" no Android, "Adicionar à Tela de
+  Início" no iPhone): abre em tela cheia, sem barra de endereço. O proxy deixa o manifest e os
+  ícones passarem sem login — o celular os busca antes de alguém entrar. Segurar o ícone no
+  Android mostra atalhos para Pesquisar, Mapa e Lotes retidos.
+- **Barra de baixo** (`components/shell/barra-inferior.tsx`): Pesquisar, Mapa, Retidos e Menu
+  ao alcance do polegar, só abaixo de `lg`. O Menu dela abre o mesmo menu do topo (evento
+  `ALTERNAR_MENU`), não um segundo. A altura dela mora em `--altura-barra-inferior`
+  (globals.css), que o pé do conteúdo e o aviso de versão nova também leem — mude lá.
+- **Busca à vista** no topo do Painel; no computador ela continua no menu.
+- **Borda do aparelho.** `viewportFit: "cover"` (app/layout.tsx) é o que faz o
+  `env(safe-area-inset-*)` valer — sem ele a barra ficaria sob o traço do gesto do iPhone.
+- **Toque e leitura.** Botões com 44px no celular (`h-11 lg:h-…`), etiquetas-link pequenas com
+  área de toque estendida (`ALVO_DE_TOQUE`), letra miúda de 13px pelo token `--text-xs`.
 
 ### Situação do lote e liberação com aprovação
 

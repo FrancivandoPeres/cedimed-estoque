@@ -22,6 +22,15 @@ export interface NavItem {
   availableInPhase?: number;
 }
 
+/**
+ * As telas que ganham lugar na barra de baixo do celular, nesta ordem. São as
+ * que o operador abre o dia inteiro no galpão; o resto fica no Menu, a um
+ * toque. Mora aqui, e não em barra-inferior.tsx: o layout, que roda no
+ * servidor, precisa ler a lista, e valor de arquivo "use client" não chega
+ * inteiro ao servidor.
+ */
+export const HREFS_DA_BARRA = ["/pesquisa", "/mapa", "/lotes-retidos"] as const;
+
 export const NAV_ITEMS: NavItem[] = [
   { label: "Painel", href: "/", icon: "panel", permission: "stock:read" },
   { label: "Mapa do estoque", href: "/mapa", icon: "map", permission: "stock:read" },

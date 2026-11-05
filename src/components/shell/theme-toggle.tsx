@@ -5,6 +5,7 @@ import { FOOTER_BUTTON, type FooterTone } from "@/components/shell/footer-button
 import { cn } from "@/lib/cn";
 import {
   type Theme,
+  THEME_BAR_COLOR,
   THEME_COOKIE,
   THEME_COOKIE_MAX_AGE,
   THEME_LABELS,
@@ -34,6 +35,11 @@ export function ThemeToggle({
   // é o servidor que o lê para já entregar a página na cor certa.
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    // A faixa do relógio do celular acompanha: sem isto ela ficaria na cor do
+    // tema anterior até a próxima tela, que é quando o servidor a reescreve.
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", THEME_BAR_COLOR[theme]);
     const seguro = window.location.protocol === "https:" ? "; secure" : "";
     document.cookie = `${THEME_COOKIE}=${theme}; path=/; max-age=${THEME_COOKIE_MAX_AGE}; samesite=lax${seguro}`;
   }, [theme]);

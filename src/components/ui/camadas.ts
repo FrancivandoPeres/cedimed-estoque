@@ -17,6 +17,13 @@ export const CAMADA = {
   /** Cabeçalho fixo e listas que abrem (busca, seleção): flutuam sobre a tela. */
   conteudoFlutuante: "z-20",
 
+  /**
+   * A barra de atalhos presa no pé da tela, só no celular. Acima do
+   * cabeçalho fixo da matriz de acessos, que rola por baixo dela; abaixo dos
+   * avisos, que precisam aparecer por cima de tudo.
+   */
+  barraInferior: "z-30",
+
   /** O menu lateral, que no computador passa por cima da tela ao abrir. */
   menu: "lg:z-40",
 

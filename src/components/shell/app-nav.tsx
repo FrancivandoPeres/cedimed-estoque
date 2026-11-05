@@ -22,8 +22,11 @@ function matches(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Só o item mais específico fica ativo (/medicamentos/novo não acende /medicamentos). */
-function activeHref(pathname: string, items: NavItem[]) {
+/**
+ * Só o item mais específico fica ativo (/medicamentos/novo não acende /medicamentos).
+ * Exportada porque a barra de baixo do celular acende pela mesma regra.
+ */
+export function activeHref(pathname: string, items: NavItem[]) {
   return items
     .filter((item) => matches(pathname, item.href))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;

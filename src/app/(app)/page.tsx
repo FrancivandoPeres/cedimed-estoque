@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SearchForm } from "@/components/inventory/search-form";
 import { MapLegend } from "@/components/map/map-legend";
 import { WarehouseOverview } from "@/components/map/warehouse-overview";
 import { NavIcon } from "@/components/shell/nav-icon";
@@ -57,6 +58,16 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
         description={<span className="first-letter:uppercase">{formatLongToday(agora)}</span>}
         actions={<ButtonLink href="/mapa">Abrir mapa do estoque</ButtonLink>}
       />
+
+      {/*
+        No celular a busca fica à vista, logo no topo. No computador ela mora
+        no menu, sempre aberto; no celular o menu fica fechado, e a busca —
+        a coisa que o operador mais faz — ficava a dois toques e uma tela de
+        distância. O Enter leva para a tela Pesquisar com o termo já buscado.
+      */}
+      <div className="mb-6 lg:hidden">
+        <SearchForm action="/pesquisa" placeholder="Nome, lote ou posição" />
+      </div>
 
       {/* Fundo no nav, não em cada atalho: o fundo do atalho seguinte cobria a
           borda do anterior. Ver Lotes retidos. */}
