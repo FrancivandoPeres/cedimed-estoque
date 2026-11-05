@@ -14,8 +14,17 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   // Não vaza o endereço interno ao sair para outro site.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // Nenhuma página precisa de câmera, microfone ou localização.
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
+  /*
+   * Nenhuma página precisa de câmera, microfone ou localização.
+   *
+   * Aqui havia também `interest-cohort=()`, o "não" ao FLoC do Google. O FLoC
+   * foi abandonado e o Chrome deixou de reconhecer o nome: o cabeçalho passou a
+   * gerar um erro no console a cada página, sem proteger nada.
+   *
+   * Se um dia o celular for ler etiqueta com a câmera, `camera=()` vira
+   * `camera=(self)` — senão o navegador recusa a câmera calado.
+   */
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
 const nextConfig: NextConfig = {
