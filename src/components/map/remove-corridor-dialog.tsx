@@ -7,6 +7,7 @@ import {
   type RemoverCorredorState,
   removerCorredorAction,
 } from "@/modules/warehouse/actions";
+import { janela, JANELA_CONTEUDO_ROLAVEL } from "@/components/ui/janela";
 
 /**
  * Remover um corredor — só da T.I., e só o que nunca foi usado.
@@ -52,7 +53,7 @@ export function RemoveCorridorDialog({
         ref={dialogRef}
         aria-labelledby="titulo-remover-corredor"
         onClose={() => setIsOpen(false)}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-scrim/60"
+        className={janela("lg")}
       >
         {isOpen && (
           <RemoveForm
@@ -95,7 +96,7 @@ function RemoveForm({
    */
 
   return (
-    <form action={action} className="flex max-h-[calc(100dvh-2rem)] flex-col">
+    <form action={action} className={`flex ${JANELA_CONTEUDO_ROLAVEL} flex-col`}>
       <input type="hidden" name="corredor" value={numero} />
 
       <header className="border-b border-line px-6 pb-4 pt-6">

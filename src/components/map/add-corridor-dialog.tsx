@@ -8,6 +8,7 @@ import {
   acrescentarCorredorAction,
 } from "@/modules/warehouse/actions";
 import { buildPositionCode } from "@/modules/warehouse/position-code";
+import { janela, JANELA_CONTEUDO_ROLAVEL } from "@/components/ui/janela";
 
 /**
  * Acrescentar um corredor ao galpão — para quando a empresa monta estante nova
@@ -54,7 +55,7 @@ export function AddCorridorDialog({
         ref={dialogRef}
         aria-labelledby="titulo-novo-corredor"
         onClose={() => setIsOpen(false)}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-scrim/60"
+        className={janela("lg")}
       >
         {isOpen && (
           <CorridorForm
@@ -100,7 +101,7 @@ function CorridorForm({
   );
 
   return (
-    <form action={action} className="flex max-h-[calc(100dvh-2rem)] flex-col">
+    <form action={action} className={`flex ${JANELA_CONTEUDO_ROLAVEL} flex-col`}>
       <header className="border-b border-line px-6 pb-4 pt-6">
         <h2 id="titulo-novo-corredor" className="font-signage text-2xl font-bold">
           Acrescentar corredor

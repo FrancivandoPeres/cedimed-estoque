@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 import { type DeleteStockItemState, deleteStockItemAction } from "@/modules/inventory/actions";
+import { janela } from "@/components/ui/janela";
 
 interface Props {
   stockItemId: string;
@@ -51,7 +52,7 @@ export function DeleteStockItemButton({
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-scrim/60"
+        className={janela("md")}
       >
         <form action={action} className="p-6">
           <input type="hidden" name="stockItemId" value={stockItemId} />

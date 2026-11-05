@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { formatNumber, plural } from "@/lib/format";
 import { type WithdrawStockState, withdrawStockAction } from "@/modules/inventory/actions";
 import type { StockLine } from "@/modules/inventory/queries";
+import { janela, JANELA_CONTEUDO_ROLAVEL } from "@/components/ui/janela";
 
 interface Props {
   medicationId: string;
@@ -82,7 +83,7 @@ export function WithdrawStockButton({ className, ...props }: Props) {
         ref={dialogRef}
         aria-labelledby={`saida-${props.medicationId}`}
         onClose={handleClose}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-scrim/60"
+        className={janela("3xl")}
       >
         {isOpen && (
           <WithdrawForm
@@ -159,7 +160,7 @@ function WithdrawForm({
     : null;
 
   return (
-    <form action={action} className="flex max-h-[calc(100dvh-2rem)] flex-col">
+    <form action={action} className={`flex ${JANELA_CONTEUDO_ROLAVEL} flex-col`}>
       <input type="hidden" name="lines" value={payload} />
 
       <header className="border-b border-line px-6 pb-4 pt-6">

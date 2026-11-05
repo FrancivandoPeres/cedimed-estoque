@@ -60,7 +60,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </a>
 
       <SideRail>
-        <MobileMenu brand={<Brand recolhivel />}>
+        <MobileMenu brand={<Brand recolhivel />} quemEstaLogado={treatmentName(user)}>
           {/* Invisível, e não só transparente: campo que não se vê não se clica. */}
           <div className="hidden pb-3 lg:block lg:invisible lg:group-data-[aberto=sim]:visible">
             <SearchForm action="/pesquisa" tone="dark" placeholder="Pesquisar medicamento" />

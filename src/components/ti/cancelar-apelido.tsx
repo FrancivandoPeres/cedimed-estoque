@@ -6,6 +6,7 @@ import {
   type CancelarApelidoState,
   cancelarApelidoAction,
 } from "@/modules/access/actions";
+import { janela } from "@/components/ui/janela";
 
 /**
  * Cancelar o apelido de alguém, no canto do cartão que mostra a troca.
@@ -53,7 +54,7 @@ export function CancelarApelido({
         ref={dialogRef}
         aria-labelledby={`cancelar-${targetUserId}`}
         onClose={() => setAberto(false)}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-scrim/70"
+        className={janela("md")}
       >
         {aberto && (
           <Formulario

@@ -14,6 +14,7 @@ import {
 } from "@/modules/inventory/status-actions";
 import { STOCK_STATUS_DESCRIPTIONS, STOCK_STATUS_LABELS } from "@/modules/inventory/labels";
 import { NOTE_MAX } from "@/modules/inventory/stock-status";
+import { janela } from "@/components/ui/janela";
 
 interface Props {
   stockItemId: string;
@@ -58,7 +59,7 @@ export function StockStatusButton({ className, ...props }: Props) {
         ref={dialogRef}
         aria-labelledby={`situacao-${props.stockItemId}`}
         onClose={() => setIsOpen(false)}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-scrim/60"
+        className={janela("lg")}
       >
         {isOpen && <StatusForm {...props} onClose={() => dialogRef.current?.close()} />}
       </dialog>

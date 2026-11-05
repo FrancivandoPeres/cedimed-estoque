@@ -6,6 +6,7 @@ import { inputClasses } from "@/components/ui/field";
 import type { MapLevel } from "@/modules/warehouse/map-types";
 import { type SaveSectorsState, savePositionSectorsAction } from "@/modules/warehouse/actions";
 import { SECTOR_MAX_LENGTH } from "@/modules/warehouse/position-sector";
+import { janela, JANELA_CONTEUDO_ROLAVEL } from "@/components/ui/janela";
 
 /**
  * Nomear os setores de um andar inteiro de uma vez — é assim que a equipe
@@ -42,7 +43,7 @@ export function SectorLabelsDialog({
         ref={dialogRef}
         aria-labelledby={`setores-${level.id}`}
         onClose={() => setIsOpen(false)}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-scrim/60"
+        className={janela("2xl")}
       >
         {isOpen && (
           <SectorForm
@@ -83,7 +84,7 @@ function SectorForm({
   );
 
   return (
-    <form action={action} className="flex max-h-[calc(100dvh-2rem)] flex-col">
+    <form action={action} className={`flex ${JANELA_CONTEUDO_ROLAVEL} flex-col`}>
       <input type="hidden" name="sectors" value={payload} />
 
       <header className="border-b border-line px-6 pb-4 pt-6">

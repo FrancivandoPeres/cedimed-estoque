@@ -7,6 +7,7 @@ import {
   type CredencialState,
   trocarEmailAction,
 } from "@/modules/access/credenciais-actions";
+import { janela } from "@/components/ui/janela";
 
 /**
  * Trocar o e-mail com que alguém entra.
@@ -45,7 +46,7 @@ export function TrocarEmail({
         ref={dialogRef}
         aria-labelledby={`email-${targetUserId}`}
         onClose={() => setAberto(false)}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-scrim/70"
+        className={janela("md")}
       >
         {aberto && (
           <Formulario

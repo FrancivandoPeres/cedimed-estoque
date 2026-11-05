@@ -65,6 +65,14 @@
   --animate-zoom-in: zoom-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
   /* Posição encontrada pela pesquisa: o anel pulsa duas vezes e permanece. */
   --animate-locate: locate 900ms ease-out 2;
+  /* Janela que sobe do pé da tela no celular (components/ui/janela.ts). */
+  --animate-subir: subir 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes subir {
+    from {
+      transform: translateY(100%);
+    }
+  }
 
   @keyframes zoom-in {
     from {
@@ -231,4 +239,16 @@
     var(--color-floor-deep) 0 4px,
     var(--color-surface) 4px 8px
   );
+}
+
+/*
+ * Sem internet (components/shell/sem-internet.tsx marca o <html>): os botões
+ * que enviam formulário ficam apagados, para ninguém achar que dá para
+ * salvar. O envio em si é barrado lá no componente; isto é só o aviso visual.
+ * Fora de camada de propósito: precisa vencer o `hover:` e o `disabled:` dos
+ * próprios botões, que moram na camada de utilitários.
+ */
+:root[data-sem-internet] form :is(button[type="submit"], button:not([type])) {
+  opacity: 0.45;
+  cursor: not-allowed;
 }

@@ -14,6 +14,7 @@ import {
   trocarMinhaSenhaAction,
 } from "@/modules/auth/actions";
 import { DISPLAY_NAME_MAX_LENGTH } from "@/modules/auth/display-name";
+import { janela } from "@/components/ui/janela";
 
 /**
  * "Meu perfil": onde a pessoa escolhe como quer aparecer no sistema.
@@ -57,7 +58,7 @@ export function ProfileButton({
         ref={dialogRef}
         aria-labelledby="meu-perfil-titulo"
         onClose={() => setIsOpen(false)}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-scrim/60"
+        className={janela("md")}
       >
         {isOpen && (
           <ProfilePanel

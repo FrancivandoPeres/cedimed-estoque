@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
 import { cookies } from "next/headers";
+import { SemInternet } from "@/components/shell/sem-internet";
 import { DEFAULT_THEME, isTheme, THEME_BAR_COLOR, THEME_COOKIE } from "@/modules/theme/theme";
 import "./globals.css";
 
@@ -48,7 +49,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 
   return (
     <html lang="pt-BR" data-theme={theme} className={`${archivo.variable} h-full antialiased`}>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {children}
+        {/* No layout raiz: vale para o sistema inteiro, inclusive o login. */}
+        <SemInternet />
+      </body>
     </html>
   );
 }

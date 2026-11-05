@@ -20,7 +20,23 @@ import { cn } from "@/lib/cn";
  */
 export const ALTERNAR_MENU = "cedimed:alternar-menu";
 
-export function MobileMenu({ brand, children }: { brand: ReactNode; children: ReactNode }) {
+export function MobileMenu({
+  brand,
+  quemEstaLogado,
+  children,
+}: {
+  brand: ReactNode;
+  /**
+   * O nome de quem está logado, entre a marca e o botão Menu — só no celular.
+   *
+   * O celular passa de mão em mão no galpão, e a pergunta "em qual login eu
+   * estou?" precisa de resposta sem abrir nada: dar saída na conta de outra
+   * pessoa põe o nome errado na movimentação. É o nome de tratamento (o que a
+   * pessoa escolheu em Meu perfil), o mesmo do rodapé do menu.
+   */
+  quemEstaLogado?: string;
+  children: ReactNode;
+}) {
   const [aberto, setAberto] = useState(false);
   const pathname = usePathname();
   // Aberto pela barra de baixo: a tela sobe até o menu e o foco vai junto.
@@ -63,15 +79,25 @@ export function MobileMenu({ brand, children }: { brand: ReactNode; children: Re
 
   return (
     <>
-      <div className="flex items-center justify-between gap-4 px-4 py-3 lg:px-5 lg:py-6">
-        {brand}
+      <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-5 lg:py-6">
+        {/* A marca não encolhe: quem cede espaço, num celular estreito, é o nome. */}
+        <div className="shrink-0">{brand}</div>
+
+        {quemEstaLogado && (
+          // Até duas linhas, e não uma cortada: "Franciv…" não diz de quem é a
+          // conta, "Francivando / Souza Peres" diz. Cabe na altura do botão.
+          <p className="line-clamp-2 min-w-0 flex-1 break-words text-center text-sm font-semibold leading-tight text-rail-ink lg:hidden">
+            <span className="sr-only">Logado como </span>
+            {quemEstaLogado}
+          </p>
+        )}
 
         <button
           type="button"
           onClick={() => setAberto((estava) => !estava)}
           aria-expanded={aberto}
           aria-controls="menu-principal"
-          className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-panel)] border border-rail-ink/20 bg-rail-ink/5 px-3 text-sm font-semibold text-rail-ink transition-colors hover:bg-rail-ink/10 lg:hidden"
+          className="inline-flex h-11 shrink-0 items-center gap-2 rounded-[var(--radius-panel)] border border-rail-ink/20 bg-rail-ink/5 px-3 text-sm font-semibold text-rail-ink transition-colors hover:bg-rail-ink/10 lg:hidden"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             {aberto ? (
@@ -90,7 +116,12 @@ export function MobileMenu({ brand, children }: { brand: ReactNode; children: Re
               />
             )}
           </svg>
-          {aberto ? "Fechar" : "Menu"}
+          {/*
+            Abaixo de 360px fica só o ícone: o espaço vai para o nome de quem
+            está logado, que senão quebraria no meio da palavra. A palavra
+            continua para o leitor de tela, e a barra de baixo tem o Menu escrito.
+          */}
+          <span className="max-[359px]:sr-only">{aberto ? "Fechar" : "Menu"}</span>
         </button>
       </div>
 

@@ -152,10 +152,24 @@ Os operadores usam mais o celular do que o computador, e o celular tem o que é 
   `ALTERNAR_MENU`), não um segundo. A altura dela mora em `--altura-barra-inferior`
   (globals.css), que o pé do conteúdo e o aviso de versão nova também leem — mude lá.
 - **Busca à vista** no topo do Painel; no computador ela continua no menu.
+- **Quem está logado, no topo** — entre a marca e o Menu, o nome de tratamento (o de Meu
+  perfil). O celular passa de mão em mão no galpão, e dar saída na conta de outra pessoa põe o
+  nome errado na movimentação. Até duas linhas; abaixo de 360px o botão do topo vira só ☰ para
+  o nome não quebrar no meio da palavra.
 - **Borda do aparelho.** `viewportFit: "cover"` (app/layout.tsx) é o que faz o
   `env(safe-area-inset-*)` valer — sem ele a barra ficaria sob o traço do gesto do iPhone.
 - **Toque e leitura.** Botões com 44px no celular (`h-11 lg:h-…`), etiquetas-link pequenas com
   área de toque estendida (`ALVO_DE_TOQUE`), letra miúda de 13px pelo token `--text-xs`.
+- **Janelas de ação viram gaveta** (`components/ui/janela.ts`): abaixo de `sm` sobem do pé da
+  tela, largura toda, botão de confirmar perto do polegar; de `sm` para cima, o cartão no centro.
+  Toda janela nova de ação usa `janela(...)`. Os avisos (boas-vindas, recado, corredor removido)
+  ficam no centro de propósito.
+- **Sem internet** (`components/shell/sem-internet.tsx`, no layout raiz): faixa no topo quando o
+  aparelho perde a rede; todo envio de formulário e todo link são barrados antes de sair (escuta
+  na captura, na janela, antes do React), e quem tenta vê "Não foi salvo" e sente o celular vibrar.
+  A faixa é um popover para ficar **acima das janelas abertas** — `z-index` nenhum passa por cima
+  de um `<dialog>` modal. `navigator.onLine` não pega sinal fraco; para esse caso, a tela de erro
+  (`app/(app)/error.tsx`) manda conferir antes de repetir, para não registrar duas vezes.
 
 ### Situação do lote e liberação com aprovação
 

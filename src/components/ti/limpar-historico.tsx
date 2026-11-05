@@ -7,6 +7,7 @@ import {
   limparHistoricoAction,
 } from "@/modules/access/actions";
 import { formatNumber, plural } from "@/lib/format";
+import { janela } from "@/components/ui/janela";
 
 /**
  * Limpar a tela do Histórico dos Nomes.
@@ -40,7 +41,7 @@ export function LimparHistorico({ quantidade }: { quantidade: number }) {
         ref={dialogRef}
         aria-labelledby="limpar-historico"
         onClose={() => setAberto(false)}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[var(--radius-panel)] border border-line bg-surface p-0 text-left text-ink backdrop:bg-scrim/70"
+        className={janela("md")}
       >
         {aberto && (
           <Formulario quantidade={quantidade} onClose={() => dialogRef.current?.close()} />
