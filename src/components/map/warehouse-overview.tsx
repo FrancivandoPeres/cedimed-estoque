@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
 import type { WarehouseMap } from "@/modules/warehouse/map-types";
 import { mapUrl } from "@/modules/warehouse/map-url";
@@ -36,13 +35,13 @@ export function WarehouseOverview({
 
   return (
     <div className="@container rounded-[var(--radius-panel)] bg-floor-deep p-3 sm:p-5">
-      <div
-        className={cn(
-          "grid gap-3 @lg:grid-cols-2 @5xl:grid-cols-4 sm:gap-4",
-          // No painel (versão compacta) o celular mostra dois corredores por linha.
-          dense && "grid-cols-2",
-        )}
-      >
+      {/*
+        No celular, um corredor por linha — também no painel. Dois lado a lado
+        (como era a versão compacta) deixavam oito posições em meia tela: cada
+        uma virava um tracinho de 10px e os cadeados se encavalavam. Quem manda
+        nas colunas é a largura do mapa (container query), não a da tela.
+      */}
+      <div className="grid gap-3 @lg:grid-cols-2 @5xl:grid-cols-4 sm:gap-4">
         {mostrados.map((corridor) => (
           <CorridorRack
             key={corridor.id}

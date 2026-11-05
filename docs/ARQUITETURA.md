@@ -137,8 +137,8 @@ users            (role: OWNER / ADMIN / MANAGER / EMPLOYEE)
 
 Listas com muitas colunas (medicamentos, movimentações, lotes da posição e posições da saída)
 têm duas versões no mesmo componente: **cartões** até `md` (`md:hidden`) e a **tabela** de `md`
-para cima (`hidden md:block`). O celular nunca rola para o lado. No painel, o mapa mostra dois
-corredores por linha com textos curtos.
+para cima (`hidden md:block`). O celular nunca rola para o lado. No painel, o celular mostra um
+corredor por linha também (dois lado a lado viravam tracinhos); do tablet para cima, a versão compacta.
 
 Os operadores usam mais o celular do que o computador, e o celular tem o que é só dele:
 

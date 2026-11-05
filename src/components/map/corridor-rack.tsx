@@ -30,10 +30,8 @@ export function CorridorRack({
           {title}
         </h3>
         <p className="tabular text-sm text-steel">
-          <span className="font-semibold text-ink">{stats.occupiedPositions}</span>
-          {/* Em dois corredores por linha (celular), o texto curto evita quebra feia. */}
-          <span className={dense ? "sm:hidden" : "hidden"}>/{stats.totalPositions} ocupadas</span>
-          <span className={dense ? "hidden sm:inline" : "inline"}> de {stats.totalPositions} posições ocupadas</span>
+          <span className="font-semibold text-ink">{stats.occupiedPositions}</span> de{" "}
+          {stats.totalPositions} posições ocupadas
         </p>
       </header>
 
@@ -64,7 +62,13 @@ export function CorridorRack({
                         title={description}
                         className={cn(
                           "relative rounded-[var(--radius-slot)]",
-                          dense ? "h-5 sm:h-6" : "h-7 sm:h-9",
+                          /*
+                            O compacto só encolhe do tablet para cima, onde o
+                            painel põe vários corredores lado a lado. No
+                            celular é um corredor por linha, e a posição tem o
+                            tamanho de sempre — encolhida, virava tracinho.
+                          */
+                          dense ? "h-7 sm:h-6" : "h-7 sm:h-9",
                           SLOT_TONE_CLASSES[slotTone(position)],
                         )}
                       >
@@ -72,7 +76,7 @@ export function CorridorRack({
                           <HeldMark
                             className={cn(
                               "absolute -right-0.5 -top-0.5",
-                              dense ? "h-2.5 w-2.5" : "h-3.5 w-3.5",
+                              dense ? "h-3.5 w-3.5 sm:h-2.5 sm:w-2.5" : "h-3.5 w-3.5",
                             )}
                           />
                         )}
@@ -92,10 +96,7 @@ export function CorridorRack({
             <dd className="font-semibold">{formatNumber(stats.units)}</dd>
           </div>
           <div className="flex gap-1.5">
-            <dt className="text-steel">
-              <span className={dense ? "sm:hidden" : "hidden"}>Alertas</span>
-              <span className={dense ? "hidden sm:inline" : "inline"}>Posições com alerta de validade</span>
-            </dt>
+            <dt className="text-steel">Posições com alerta de validade</dt>
             <dd className={cn("font-semibold", stats.alerts > 0 && "text-warning-ink")}>
               {stats.alerts}
             </dd>
