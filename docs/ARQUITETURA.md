@@ -270,6 +270,43 @@ que ainda não existe derruba a página para todo mundo.
 | Entrada | Zod valida tudo no servidor, mesmo o que o formulário já validou |
 | Cabeçalhos | `next.config.ts` (HSTS, nosniff, anti-clickjacking, referrer, permissões) e CSP com nonce por requisição em `src/proxy.ts` |
 | API pública do Supabase | Fechada na migração `0002`: RLS ligado em todas as tabelas e permissões dos papéis `anon`/`authenticated` revogadas |
+| XSS | O React escapa todo texto na tela, não há `dangerouslySetInnerHTML`, e a CSP com nonce barra script injetado — ver abaixo |
+
+### XSS e CSP: o ataque e a defesa
+
+As duas siglas andam juntas: **XSS** é um ataque, e **CSP** é uma das defesas
+contra ele.
+
+**XSS (Cross-Site Scripting)** é quando alguém consegue colocar código
+malicioso dentro de uma página do sistema, e esse código roda no navegador de
+quem a abre. Um exemplo no CEDIMED: alguém cadastra um medicamento com o nome
+`<script>enviar o cookie para fora</script>`. Se o sistema mostrasse esse nome
+sem tratar, o código rodaria no navegador de todo mundo que abrisse a lista de
+medicamentos — e poderia roubar a sessão, dar saída de estoque em nome de
+outra pessoa ou mudar o que aparece na tela.
+
+**CSP (Content Security Policy)** é uma regra que o site envia ao navegador
+dizendo de onde é permitido carregar e rodar código. Se um script de fora da
+regra aparecer na página, mesmo injetado por um XSS, o navegador se recusa a
+rodá-lo.
+
+Contra XSS o sistema tem três camadas, e cada uma segura sozinha:
+
+1. **O React escapa todo texto.** O nome `<script>...` aparece na tela como
+   texto e não roda. O código não usa `dangerouslySetInnerHTML`, que é a forma
+   de desligar essa proteção — **não use**. Se um dia for preciso mostrar HTML
+   vindo do banco, ele tem de passar por um sanitizador antes.
+2. **A CSP, em `src/proxy.ts`.** Só roda script do próprio site que traga o
+   *nonce*, um código sorteado a cada requisição. Script injetado não tem o
+   nonce e é bloqueado. A mesma política impede carregar recursos de outros
+   sites (`default-src 'self'`) e embutir o sistema em outra página
+   (`frame-ancestors 'none'`).
+3. **O cookie de sessão é `httpOnly`.** Mesmo que um script malicioso rodasse,
+   ele não conseguiria ler o cookie para levar o login embora.
+
+A única folga é proposital: `style-src` aceita `'unsafe-inline'`, porque o
+React escreve estilos direto nos elementos. Isso permite mudar a aparência da
+página, não rodar código, e o risco é pequeno.
 
 ### A armadilha da API pública do Supabase
 
