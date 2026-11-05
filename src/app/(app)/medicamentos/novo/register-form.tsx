@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { LocationPicker } from "@/components/inventory/location-picker";
 import { MedicationCombobox } from "@/components/inventory/medication-combobox";
 import { SupplierCombobox } from "@/components/inventory/supplier-combobox";
@@ -61,6 +61,25 @@ export function RegisterForm({
     "aria-invalid": Boolean(error(field)),
     "aria-describedby": error(field) ? `${field}-erro` : undefined,
   });
+
+  /*
+    Voltou com erro: a tela vai até o primeiro campo errado.
+
+    No celular o formulário tem várias telas de altura e quem toca em Salvar
+    está lá no pé. O aviso de erro aparece no topo e o campo errado pode estar
+    no meio — dali, o botão parecia simplesmente não ter feito nada.
+  */
+  useEffect(() => {
+    if (!state) return;
+    const form = formRef.current;
+    const alvo =
+      form?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+      form?.querySelector<HTMLElement>('[role="alert"]');
+    if (!alvo) return;
+    const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    alvo.scrollIntoView({ block: "center", behavior: suave ? "smooth" : "auto" });
+    if (alvo.matches("input, select, textarea")) alvo.focus({ preventScroll: true });
+  }, [state]);
 
   /** Lote já conhecido deste produto: completa a validade cadastrada. */
   function handleLotChange(batchNumber: string) {
@@ -143,7 +162,7 @@ export function RegisterForm({
                     type="button"
                     title={p.sector ? `${p.code} — setor ${p.sector}` : p.code}
                     onClick={() => setLocation((l) => ({ key: l.key + 1, positionId: p.id }))}
-                    className="tabular rounded-[var(--radius-slot)] border border-stock/40 bg-surface px-2.5 py-1 text-left text-ink hover:border-stock"
+                    className="tabular min-h-11 rounded-[var(--radius-slot)] border border-stock/40 bg-surface px-3 py-1 text-left text-ink hover:border-stock lg:min-h-0 lg:px-2.5"
                   >
                     <span className="font-signage block text-sm font-bold">{p.code}</span>
                     {p.sector && (
@@ -322,10 +341,11 @@ export function RegisterForm({
       </section>
 
       <div className="flex flex-wrap gap-3 border-t border-line pt-6">
-        <Button type="submit" disabled={pending}>
+        {/* No celular, o Salvar ocupa a linha: é o toque mais importante da tela. */}
+        <Button type="submit" disabled={pending} className="w-full sm:w-auto">
           {pending ? "Salvando…" : "Salvar medicamento"}
         </Button>
-        <ButtonLink href="/medicamentos" variant="secondary">
+        <ButtonLink href="/medicamentos" variant="secondary" className="w-full sm:w-auto">
           Cancelar
         </ButtonLink>
       </div>

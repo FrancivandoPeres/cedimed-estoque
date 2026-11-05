@@ -252,3 +252,22 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/*
+ * No celular, todo campo de digitar tem letra de 16px, no mínimo.
+ *
+ * O Safari do iPhone dá zoom na página inteira quando o campo tocado tem letra
+ * menor que 16px — e não desfaz o zoom ao sair dele. O operador digitava a
+ * quantidade numa janela de saída e ficava com a tela ampliada, cortada dos
+ * lados, tendo de pinçar para voltar.
+ *
+ * Fora de camada de propósito, como a regra acima: precisa vencer o `text-sm`
+ * que os próprios campos trazem dos utilitários. No computador nada muda.
+ */
+@media (width < 64rem) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  select,
+  textarea {
+    font-size: max(1rem, 1em);
+  }
+}

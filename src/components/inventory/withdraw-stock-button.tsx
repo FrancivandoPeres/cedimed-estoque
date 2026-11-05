@@ -71,7 +71,8 @@ export function WithdrawStockButton({ className, ...props }: Props) {
         }}
         title={`Registrar saída de ${props.medicationName}`}
         className={cn(
-          "inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-ink underline-offset-4 hover:underline",
+          // 44px de altura no celular: aqui "Saída" fica a um dedo de "Excluir".
+          "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap font-semibold text-ink underline-offset-4 hover:underline lg:min-h-0",
           className,
         )}
       >

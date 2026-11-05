@@ -45,7 +45,7 @@ export function StockStatusButton({ className, ...props }: Props) {
         }}
         title={`Mudar a situação do lote ${props.batchNumber} em ${props.positionCode}`}
         className={cn(
-          "whitespace-nowrap font-semibold text-ink underline-offset-4 hover:underline",
+          "inline-flex min-h-11 items-center whitespace-nowrap font-semibold text-ink underline-offset-4 hover:underline lg:min-h-0",
           className,
         )}
       >

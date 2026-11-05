@@ -45,7 +45,7 @@ export function DeleteStockItemButton({
         type="button"
         onClick={() => dialogRef.current?.showModal()}
         className={cn(
-          "whitespace-nowrap font-semibold text-danger underline-offset-4 hover:underline",
+          "inline-flex min-h-11 items-center whitespace-nowrap font-semibold text-danger underline-offset-4 hover:underline lg:min-h-0",
           className,
         )}
       >

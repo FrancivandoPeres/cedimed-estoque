@@ -159,7 +159,13 @@ Os operadores usam mais o celular do que o computador, e o celular tem o que é 
 - **Borda do aparelho.** `viewportFit: "cover"` (app/layout.tsx) é o que faz o
   `env(safe-area-inset-*)` valer — sem ele a barra ficaria sob o traço do gesto do iPhone.
 - **Toque e leitura.** Botões com 44px no celular (`h-11 lg:h-…`), etiquetas-link pequenas com
-  área de toque estendida (`ALVO_DE_TOQUE`), letra miúda de 13px pelo token `--text-xs`.
+  área de toque estendida (`ALVO_DE_TOQUE`), letra miúda de 13px pelo token `--text-xs`. Saída,
+  Situação e Excluir de cada lote têm 44px de altura no celular (`min-h-11 lg:min-h-0`).
+- **Sem zoom ao digitar.** Abaixo de `lg`, todo campo de digitar tem letra de 16px no mínimo (regra
+  fora de camada no fim de `globals.css`): o Safari do iPhone amplia a página ao tocar num campo
+  menor e não desfaz. Não use `maximum-scale` no viewport para isso — tira o zoom de quem precisa.
+- **Cadastro de entrada** (`register-form.tsx`): voltou com erro, a tela vai até o primeiro campo
+  errado e o foca — quem salvou está no pé de um formulário comprido. Salvar ocupa a linha toda.
 - **Janelas de ação viram gaveta** (`components/ui/janela.ts`): abaixo de `sm` sobem do pé da
   tela, largura toda, botão de confirmar perto do polegar; de `sm` para cima, o cartão no centro.
   Toda janela nova de ação usa `janela(...)`. Os avisos (boas-vindas, recado, corredor removido)
