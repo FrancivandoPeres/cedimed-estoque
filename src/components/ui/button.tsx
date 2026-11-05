@@ -16,7 +16,8 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  md: "h-10 px-4 text-sm",
+  /** 44px no celular, o mínimo para o dedo; 40px no computador. */
+  md: "h-11 px-4 text-sm lg:h-10",
   /** Alvo maior, para ações tocadas com o polegar. */
   lg: "h-12 px-5 text-base",
 };

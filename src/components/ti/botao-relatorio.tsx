@@ -84,7 +84,7 @@ export function BotaoRelatorio({ dias = 90 }: { dias?: number }) {
         type="button"
         onClick={gerar}
         disabled={gerando}
-        className="mt-2.5 inline-flex h-9 items-center gap-2 rounded-[var(--radius-panel)] bg-ink px-4 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-soft disabled:opacity-60"
+        className="mt-2.5 inline-flex h-11 items-center lg:h-9 gap-2 rounded-[var(--radius-panel)] bg-ink px-4 text-sm font-semibold text-on-ink transition-colors hover:bg-ink-soft disabled:opacity-60"
       >
         <svg
           viewBox="0 0 24 24"

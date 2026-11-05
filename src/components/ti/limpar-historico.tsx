@@ -31,7 +31,7 @@ export function LimparHistorico({ quantidade }: { quantidade: number }) {
           setAberto(true);
           dialogRef.current?.showModal();
         }}
-        className="rounded-[var(--radius-panel)] border border-line px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:border-steel hover:bg-floor"
+        className="inline-flex min-h-11 items-center rounded-[var(--radius-panel)] border border-line px-2.5 py-1 text-xs font-semibold lg:min-h-0 text-ink transition-colors hover:border-steel hover:bg-floor"
       >
         Limpar tela
       </button>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ALVO_DE_TOQUE } from "@/components/ui/alvo-de-toque";
 import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -33,7 +34,12 @@ export default async function HeldStockPage() {
       />
 
       {totals.count > 0 && (
-        <dl className="mb-6 grid gap-3 sm:grid-cols-3">
+        /*
+          Três lado a lado já no celular. Empilhados, os três quadros ocupavam
+          quase meia tela antes do primeiro lote; compactos, cabem numa linha e
+          a lista aparece logo.
+        */
+        <dl className="mb-4 grid grid-cols-3 gap-2 sm:mb-6 sm:gap-3">
           {[
             {
               label: "Unidades paradas",
@@ -59,18 +65,49 @@ export default async function HeldStockPage() {
           ].map((card) => (
             <div
               key={card.label}
-              className="flex items-center gap-3 rounded-[var(--radius-panel)] border border-line bg-surface px-4 py-3"
+              className="flex min-w-0 flex-col items-start gap-1.5 rounded-[var(--radius-panel)] border border-line bg-surface px-3 py-2.5 sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:py-3"
             >
-              <span aria-hidden="true" className={cn("h-10 w-1.5 rounded-full", card.bar)} />
-              <div>
-                <dt className="text-sm text-steel">{card.label}</dt>
-                <dd className={cn("font-signage tabular text-2xl font-bold leading-tight", card.tone)}>
+              <span
+                aria-hidden="true"
+                className={cn("h-1 w-6 rounded-full sm:h-10 sm:w-1.5", card.bar)}
+              />
+              <div className="min-w-0">
+                <dt className="text-xs leading-tight text-steel sm:text-sm">{card.label}</dt>
+                <dd
+                  className={cn(
+                    "font-signage tabular text-xl font-bold leading-tight sm:text-2xl",
+                    card.tone,
+                  )}
+                >
                   {card.value}
-                  <span className="ml-2 text-xs font-normal text-steel">{card.detail}</span>
+                  <span className="block text-xs font-normal text-steel sm:ml-2 sm:inline">
+                    {card.detail}
+                  </span>
                 </dd>
               </div>
             </div>
           ))}
+        </dl>
+      )}
+
+      {/*
+        O que cada situação quer dizer, uma vez só. Antes a explicação vinha
+        repetida em cada cartão — a mesma frase vinte vezes, e no celular cada
+        repetição empurrava o próximo lote para fora da tela. A etiqueta do
+        cartão é a mesma daqui, e é ela que liga o lote à explicação.
+      */}
+      {totals.count > 0 && (
+        <dl className="mb-6 space-y-2 text-sm">
+          {(["QUARANTINE", "BLOCKED"] as const)
+            .filter((status) => (status === "QUARANTINE" ? totals.quarantine : totals.blocked) > 0)
+            .map((status) => (
+              <div key={status} className="flex items-start gap-2.5">
+                <dt className="shrink-0">
+                  <StockStatusBadge status={status} />
+                </dt>
+                <dd className="leading-snug text-steel">{STOCK_STATUS_DESCRIPTIONS[status]}</dd>
+              </div>
+            ))}
         </dl>
       )}
 
@@ -110,7 +147,7 @@ export default async function HeldStockPage() {
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <Link
                       href={mapUrl.position(item.positionCode)}
-                      className="font-signage tabular rounded-[var(--radius-slot)] bg-floor px-2 py-0.5 text-sm font-bold text-ink hover:bg-signal-soft"
+                      className={`${ALVO_DE_TOQUE} font-signage tabular rounded-[var(--radius-slot)] bg-floor px-2 py-0.5 text-sm font-bold text-ink hover:bg-signal-soft`}
                     >
                       {item.positionCode}
                     </Link>
@@ -126,17 +163,14 @@ export default async function HeldStockPage() {
                     />
                   </p>
 
-                  <p className="mt-auto text-xs">
-                    {item.pendingRequestBy ? (
-                      <span className="font-semibold text-attention-ink">
-                        Liberação pedida por {item.pendingRequestBy}
-                        {item.pendingRequestAt ? `, ${formatDateTime(item.pendingRequestAt)}` : ""} —
-                        aguardando aprovação
-                      </span>
-                    ) : (
-                      <span className="text-steel">{STOCK_STATUS_DESCRIPTIONS[item.status]}</span>
-                    )}
-                  </p>
+                  {/* Só o que é deste lote. O que a situação significa está no topo. */}
+                  {item.pendingRequestBy && (
+                    <p className="mt-auto text-xs font-semibold text-attention-ink">
+                      Liberação pedida por {item.pendingRequestBy}
+                      {item.pendingRequestAt ? `, ${formatDateTime(item.pendingRequestAt)}` : ""} —
+                      aguardando aprovação
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

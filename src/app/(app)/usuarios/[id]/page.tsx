@@ -76,7 +76,7 @@ export default async function UserAccessPage({ params }: PageProps<"/usuarios/[i
 
         <Link
           href="/usuarios"
-          className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-ink underline-offset-4 hover:underline"
+          className="inline-flex h-11 items-center gap-1.5 text-sm font-semibold text-ink underline-offset-4 hover:underline lg:h-10"
         >
           <svg
             viewBox="0 0 24 24"

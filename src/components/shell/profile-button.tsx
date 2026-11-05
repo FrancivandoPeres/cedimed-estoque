@@ -112,7 +112,7 @@ function ProfilePanel({
           type="button"
           onClick={onClose}
           aria-label="Fechar meu perfil"
-          className="-mr-2 -mt-1 shrink-0 rounded px-2 py-1 text-xl leading-none text-steel hover:bg-floor hover:text-ink"
+          className="-mr-3 -mt-2 grid size-11 shrink-0 place-items-center rounded text-2xl leading-none text-steel hover:bg-floor hover:text-ink"
         >
           ×
         </button>

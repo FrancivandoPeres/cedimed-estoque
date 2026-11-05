@@ -51,7 +51,7 @@ export function AppNav({
                 <span
                   aria-disabled="true"
                   title={`Disponível na fase ${item.availableInPhase}`}
-                  className="flex h-10 cursor-not-allowed items-center gap-3 whitespace-nowrap rounded-[var(--radius-panel)] px-3 text-sm text-rail-ink/35"
+                  className="flex h-11 cursor-not-allowed items-center gap-3 whitespace-nowrap lg:h-10 rounded-[var(--radius-panel)] px-3 text-sm text-rail-ink/35"
                 >
                   <NavIcon name={item.icon} />
                   <span className={TEXTO_DO_MENU}>{item.label}</span>
@@ -70,7 +70,7 @@ export function AppNav({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex h-10 items-center gap-3 whitespace-nowrap rounded-[var(--radius-panel)] px-3 text-sm transition-colors",
+                  "relative flex h-11 items-center gap-3 whitespace-nowrap rounded-[var(--radius-panel)] px-3 text-sm transition-colors lg:h-10",
                   active
                     ? "bg-rail-ink/10 font-semibold text-rail-ink"
                     : "text-rail-ink/75 hover:bg-rail-ink/5 hover:text-rail-ink",

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ALVO_DE_TOQUE } from "@/components/ui/alvo-de-toque";
 import { ExpiryText } from "@/components/inventory/stock-badges";
 import { PageHeader } from "@/components/ui/page-header";
 import { Paginacao, paginaHref } from "@/components/ui/paginacao";
@@ -191,7 +192,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                       {position && (
                         <Link
                           href={mapUrl.position(position)}
-                          className="font-signage tabular rounded-[var(--radius-slot)] bg-floor px-2 py-0.5 text-sm font-bold text-ink"
+                          className={`${ALVO_DE_TOQUE} font-signage tabular rounded-[var(--radius-slot)] bg-floor px-2 py-0.5 text-sm font-bold text-ink`}
                         >
                           {position}
                         </Link>

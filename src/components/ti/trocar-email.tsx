@@ -35,7 +35,7 @@ export function TrocarEmail({
           setAberto(true);
           dialogRef.current?.showModal();
         }}
-        className="rounded-[var(--radius-slot)] border border-line px-2.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-steel hover:bg-floor"
+        className="inline-flex min-h-11 items-center rounded-[var(--radius-slot)] border border-line px-2.5 py-1.5 text-xs font-semibold lg:min-h-0 text-ink transition-colors hover:border-steel hover:bg-floor"
       >
         Trocar e-mail
         <span className="sr-only"> de {nome}</span>

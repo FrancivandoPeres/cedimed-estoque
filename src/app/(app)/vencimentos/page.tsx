@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ALVO_DE_TOQUE } from "@/components/ui/alvo-de-toque";
 import { EXPIRY_STYLE } from "@/components/inventory/expiry-style";
 import { ExpiryBadge, StockStatusBadge } from "@/components/inventory/stock-badges";
 import { PageHeader } from "@/components/ui/page-header";
@@ -69,8 +70,14 @@ export default async function ExpiringStockPage({ searchParams }: PageProps<"/ve
 
       {lines.length > 0 && (
         <nav aria-label="Filtrar por nível" className="mb-6">
-          {/* Duas colunas já no celular: os quatro níveis cabem sem empurrar a lista para baixo. */}
-          <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {/*
+            No celular, os quatro numa linha só: em dois por dois ocupavam quase
+            meia tela antes do primeiro lote, e com alturas desiguais, porque o
+            Vencido tinha uma linha a mais. Ali a faixa de dias sai do botão e
+            vai para a linha de baixo, uma vez para os quatro. Do tablet para
+            cima, o quadro de sempre.
+          */}
+          <ul className="grid grid-cols-4 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
             {LEVELS_BY_URGENCY.map((state) => {
               const style = EXPIRY_STYLE[state];
               const active = level === state;
@@ -80,24 +87,29 @@ export default async function ExpiringStockPage({ searchParams }: PageProps<"/ve
                     href={active ? "/vencimentos" : `/vencimentos?nivel=${LEVEL_PARAM[state]}`}
                     aria-current={active ? "true" : undefined}
                     className={cn(
-                      "flex items-center gap-3 rounded-[var(--radius-panel)] border bg-surface px-4 py-3 hover:border-steel",
+                      "flex h-full min-w-0 flex-col items-start gap-1.5 rounded-[var(--radius-panel)] border bg-surface px-2.5 py-2.5 hover:border-steel sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:py-3",
                       active ? "border-ink ring-1 ring-ink" : "border-line",
                     )}
                   >
-                    <span aria-hidden="true" className={cn("h-10 w-1.5 rounded-full", style.fill)} />
+                    <span
+                      aria-hidden="true"
+                      className={cn("h-1 w-6 rounded-full sm:h-10 sm:w-1.5", style.fill)}
+                    />
                     <span className="min-w-0">
-                      <span className="block text-sm text-steel">
+                      <span className="block truncate text-xs text-steel sm:text-sm">
                         {style.label}{" "}
-                        <span className="text-xs whitespace-nowrap">({style.range})</span>
+                        <span className="sr-only sm:not-sr-only sm:text-xs sm:whitespace-nowrap">
+                          ({style.range})
+                        </span>
                       </span>
                       <span
                         className={cn(
-                          "font-signage tabular block text-2xl font-bold leading-tight",
+                          "font-signage tabular block text-xl font-bold leading-tight sm:text-2xl",
                           counts[state] > 0 ? style.ink : "text-steel",
                         )}
                       >
                         {formatNumber(counts[state])}
-                        <span className="ml-2 text-xs font-normal text-steel">
+                        <span className="block text-xs font-normal text-steel sm:ml-2 sm:inline">
                           {counts[state] === 1 ? "lote" : "lotes"}
                         </span>
                       </span>
@@ -107,6 +119,9 @@ export default async function ExpiringStockPage({ searchParams }: PageProps<"/ve
               );
             })}
           </ul>
+          <p className="mt-2 text-xs text-steel sm:hidden" aria-hidden="true">
+            {LEVELS_BY_URGENCY.map((state) => `${EXPIRY_STYLE[state].label}: ${EXPIRY_STYLE[state].range}`).join(" · ")}
+          </p>
           {level && (
             <p className="mt-3 text-sm text-steel">
               Mostrando só o nível {EXPIRY_STYLE[level].label}.{" "}
@@ -159,7 +174,7 @@ export default async function ExpiringStockPage({ searchParams }: PageProps<"/ve
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <Link
                     href={mapUrl.position(item.positionCode)}
-                    className="font-signage tabular rounded-[var(--radius-slot)] bg-floor px-2 py-0.5 text-sm font-bold text-ink hover:bg-signal-soft"
+                    className={`${ALVO_DE_TOQUE} font-signage tabular rounded-[var(--radius-slot)] bg-floor px-2 py-0.5 text-sm font-bold text-ink hover:bg-signal-soft`}
                   >
                     {item.positionCode}
                   </Link>

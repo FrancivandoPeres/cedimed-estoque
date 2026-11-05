@@ -4,6 +4,7 @@ import { DeleteStockItemButton } from "@/components/inventory/delete-stock-item-
 import { SearchForm } from "@/components/inventory/search-form";
 import { WithdrawStockButton } from "@/components/inventory/withdraw-stock-button";
 import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
+import { ALVO_DE_TOQUE } from "@/components/ui/alvo-de-toque";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -63,7 +64,7 @@ export default async function MedicationsPage({ searchParams }: PageProps<"/medi
                     </div>
                     <Link
                       href={mapUrl.position(line.location.positionCode)}
-                      className="font-signage tabular shrink-0 rounded-[var(--radius-slot)] bg-floor px-2 py-1 text-sm font-bold text-ink"
+                      className={`${ALVO_DE_TOQUE} font-signage tabular shrink-0 rounded-[var(--radius-slot)] bg-floor px-2 py-1 text-sm font-bold text-ink`}
                     >
                       {line.location.positionCode}
                     </Link>

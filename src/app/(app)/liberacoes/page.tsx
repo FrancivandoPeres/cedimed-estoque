@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ALVO_DE_TOQUE } from "@/components/ui/alvo-de-toque";
 import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
@@ -46,7 +47,7 @@ export default async function ReleasesPage() {
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                       <Link
                         href={mapUrl.position(request.positionCode)}
-                        className="font-signage tabular rounded-[var(--radius-slot)] bg-floor px-2 py-0.5 font-bold text-ink"
+                        className={`${ALVO_DE_TOQUE} font-signage tabular rounded-[var(--radius-slot)] bg-floor px-2 py-0.5 font-bold text-ink`}
                       >
                         {request.positionCode}
                       </Link>

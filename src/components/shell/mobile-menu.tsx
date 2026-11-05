@@ -38,7 +38,7 @@ export function MobileMenu({ brand, children }: { brand: ReactNode; children: Re
           onClick={() => setAberto((estava) => !estava)}
           aria-expanded={aberto}
           aria-controls="menu-principal"
-          className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-panel)] border border-rail-ink/20 bg-rail-ink/5 px-3 text-sm font-semibold text-rail-ink transition-colors hover:bg-rail-ink/10 lg:hidden"
+          className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-panel)] border border-rail-ink/20 bg-rail-ink/5 px-3 text-sm font-semibold text-rail-ink transition-colors hover:bg-rail-ink/10 lg:hidden"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             {aberto ? (
