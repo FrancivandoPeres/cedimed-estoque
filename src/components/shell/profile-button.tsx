@@ -3,9 +3,16 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { FOOTER_BUTTON, type FooterTone } from "@/components/shell/footer-button";
 import { BotaoRelatorio } from "@/components/ti/botao-relatorio";
+import { CampoSenha } from "@/components/ui/campo-senha";
 import { inputClasses } from "@/components/ui/field";
+import { SENHA_MAX, SENHA_MIN } from "@/modules/access/credenciais";
 import { ACCOUNT_NAME_MAX_LENGTH } from "@/modules/auth/account-name";
-import { type ProfileState, saveDisplayName } from "@/modules/auth/actions";
+import {
+  type ProfileState,
+  saveDisplayName,
+  type TrocaDeSenhaState,
+  trocarMinhaSenhaAction,
+} from "@/modules/auth/actions";
 import { DISPLAY_NAME_MAX_LENGTH } from "@/modules/auth/display-name";
 
 /**
@@ -93,7 +100,7 @@ function ProfilePanel({
   const escolheuOutroNome = name !== accountName;
 
   return (
-    <form action={action} className="flex flex-col">
+    <div className="flex flex-col">
       <header className="flex items-start justify-between gap-3 border-b border-line px-6 pb-4 pt-6">
         <div>
           <h2 id="meu-perfil-titulo" className="font-signage text-2xl font-bold">
@@ -131,7 +138,7 @@ function ProfilePanel({
         */}
         {podeExportar && <BotaoRelatorio />}
 
-        <div className="space-y-5 border-t border-line pt-5">
+        <form action={action} className="space-y-5 border-t border-line pt-5">
           {/*
             O nome completo vem primeiro porque é o que a conta precisa para
             ficar inteira: é ele que assina cada movimentação, ao lado do
@@ -207,8 +214,119 @@ function ProfilePanel({
           >
             {pending ? "Salvando…" : "Salvar"}
           </button>
-        </div>
+        </form>
+
+        <TrocarSenha />
       </div>
-    </form>
+    </div>
+  );
+}
+
+/**
+ * Trocar a própria senha. Começa fechado: é coisa que se faz de vez em
+ * quando, e aberto empurraria o nome — o que se ajusta mais — para longe.
+ *
+ * Formulário à parte do nome de propósito: o Salvar de um não pode enviar o
+ * outro, e a senha atual digitada não deve viajar junto com uma troca de
+ * apelido.
+ */
+function TrocarSenha() {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [state, action, pending] = useActionState<TrocaDeSenhaState, FormData>(
+    trocarMinhaSenhaAction,
+    undefined,
+  );
+
+  // Trocou: os campos se esvaziam, para a senha não ficar parada na tela.
+  useEffect(() => {
+    if (state?.trocada) formRef.current?.reset();
+  }, [state]);
+
+  const erroEm = (campo: "atual" | "nova" | "repetida") =>
+    state?.erro && state.campo === campo ? true : undefined;
+
+  return (
+    <details className="group border-t border-line pt-5">
+      <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+        Trocar minha senha
+        <span aria-hidden="true" className="text-steel transition-transform group-open:rotate-90">
+          ›
+        </span>
+      </summary>
+
+      <form ref={formRef} action={action} className="mt-4 space-y-4">
+        <div>
+          <label htmlFor="senha-atual" className="mb-2 block text-sm font-semibold text-ink">
+            Senha atual
+          </label>
+          <CampoSenha
+            id="senha-atual"
+            name="atual"
+            required
+            autoComplete="current-password"
+            aria-invalid={erroEm("atual")}
+            aria-describedby={erroEm("atual") ? "senha-erro" : undefined}
+            className={`${inputClasses} w-full`}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="senha-nova" className="mb-2 block text-sm font-semibold text-ink">
+            Senha nova
+          </label>
+          <CampoSenha
+            id="senha-nova"
+            name="nova"
+            required
+            minLength={SENHA_MIN}
+            maxLength={SENHA_MAX}
+            autoComplete="new-password"
+            aria-invalid={erroEm("nova")}
+            aria-describedby={erroEm("nova") ? "senha-erro" : "senha-nova-dica"}
+            className={`${inputClasses} w-full`}
+          />
+          <p id="senha-nova-dica" className="mt-2 text-xs leading-relaxed text-steel">
+            Pelo menos {SENHA_MIN} caracteres. Uma frase curta que só você saiba é mais forte e
+            mais fácil de lembrar do que uma palavra cheia de símbolos.
+          </p>
+        </div>
+
+        <div>
+          <label htmlFor="senha-repetida" className="mb-2 block text-sm font-semibold text-ink">
+            Repita a senha nova
+          </label>
+          <CampoSenha
+            id="senha-repetida"
+            name="repetida"
+            required
+            minLength={SENHA_MIN}
+            maxLength={SENHA_MAX}
+            autoComplete="new-password"
+            aria-invalid={erroEm("repetida")}
+            aria-describedby={erroEm("repetida") ? "senha-erro" : undefined}
+            className={`${inputClasses} w-full`}
+          />
+        </div>
+
+        {state?.erro && (
+          <p id="senha-erro" role="alert" className="text-sm text-danger">
+            {state.erro}
+          </p>
+        )}
+        {state?.trocada && (
+          <p role="status" className="text-sm font-semibold text-ink">
+            Senha trocada. Se a sua conta estava aberta em outro aparelho, lá ela pede a senha nova.
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={pending}
+          className="h-11 w-full rounded-[var(--radius-panel)] border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-floor disabled:opacity-60"
+        >
+          {pending ? "Trocando…" : "Trocar a senha"}
+        </button>
+      </form>
+    </details>
   );
 }

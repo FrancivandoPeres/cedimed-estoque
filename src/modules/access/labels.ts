@@ -154,6 +154,7 @@ export const AUDIT_ACTION_LABELS: Record<AccessAuditAction, string> = {
   NAME_HISTORY_CLEARED: "Tela limpa pela T.I.",
   EMAIL_CHANGED: "E-mail de login trocado",
   PASSWORD_RESET: "Senha definida pela T.I.",
+  PASSWORD_CHANGED: "Senha trocada pela própria pessoa",
 };
 
 /**
@@ -195,4 +196,5 @@ export const AUDIT_ACTION_TONES: Record<AccessAuditAction, string> = {
   NAME_HISTORY_CLEARED: "bg-signal-soft text-attention-ink",
   EMAIL_CHANGED: "bg-signal-soft text-attention-ink",
   PASSWORD_RESET: "bg-danger-soft text-danger",
+  PASSWORD_CHANGED: "bg-floor-deep text-ink-soft",
 };

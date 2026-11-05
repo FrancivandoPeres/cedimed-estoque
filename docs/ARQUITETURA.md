@@ -472,9 +472,9 @@ O final sorteado não é enfeite, e foi acrescentado ao pedido original
 (`Nome+ano+##`, fixo) de propósito. Sem ele o padrão seria inteiro
 adivinhável: o nome está nesta mesma tela e em toda movimentação, o ano
 qualquer um sabe. Qualquer funcionário entraria como o CEO, e o livro-razão
-ao lado pararia de provar quem mexeu — que é a única coisa que ele faz. Pesa
-mais porque **ninguém troca a própria senha no sistema**, então ela vale para
-sempre.
+ao lado pararia de provar quem mexeu — que é a única coisa que ele faz. Pesava
+mais quando ninguém trocava a própria senha; hoje a pessoa troca em Meu perfil
+(ver "A própria pessoa troca a senha", abaixo), mas a ditada vale até ela trocar.
 
 Três caracteres dão 175.616 combinações. **Pela tela de login isso basta** —
 com a trava de 5 tentativas a cada 15 minutos, são ~183 dias de tentativa sem
@@ -497,11 +497,11 @@ resistência a vazamento do banco por uma senha que dá para ditar no balcão.**
 Enquanto o arquivo de cópia estiver guardado, não muda nada no dia a dia. No
 dia em que vazar, muda tudo.
 
-Dois caminhos fecham isso sem perder o balcão, e nenhum foi feito ainda:
-aumentar o sorteio para seis caracteres (`Bruno2026#K7XM9P` — passa a ser
-seguro offline, custa três caracteres a mais para ditar), ou **obrigar a
-pessoa a trocar a senha no primeiro acesso**, o que torna a senha ditada
-descartável e resolve também o "ninguém troca a própria senha" lá embaixo.
+Dois caminhos fecham isso sem perder o balcão: aumentar o sorteio para seis
+caracteres (`Bruno2026#K7XM9P` — passa a ser seguro offline, custa três
+caracteres a mais para ditar), ou **obrigar a pessoa a trocar a senha no
+primeiro acesso**, o que torna a senha ditada descartável. A troca pela
+própria pessoa já existe; a obrigação no primeiro acesso, ainda não.
 
 Detalhes que existem pelo balcão, não por estética: o nome vai sem acento e
 só com a primeira letra maiúscula (`Conceição` → `Conceicao`), porque cada
@@ -629,10 +629,21 @@ abrir: o e-mail novo, ou que a senha foi trocada e que procure a T.I. se não
 foi ela quem pediu. Mesma regra do cancelamento de apelido — a T.I. não mexe
 na conta de ninguém em silêncio.
 
+### A própria pessoa troca a senha
+
+Em **Meu perfil → Trocar minha senha** (`modules/auth/trocar-senha.ts` e a
+ação `trocarMinhaSenhaAction`). Pede a senha atual — o celular destravado
+esquecido no balcão já está logado, e sem ela qualquer um trocaria a senha do
+dono e o deixaria para fora. A senha atual conta erros na mesma trava do login.
+
+A troca avança `sessions_valid_from`, como a da T.I.: as sessões abertas em
+outros aparelhos caem. Este aparelho continua dentro, porque a ação encerra a
+sessão dele e abre outra já depois do corte. Fica no livro-razão como
+`PASSWORD_CHANGED`, sem a senha.
+
 ### O que ainda falta
 
-**Ninguém troca a própria senha**, nem a T.I.: o freio nº 1 vale para todos, e
-não existe tela de "minha senha" em lugar nenhum. Quem esquecer a própria
-senha hoje depende de outra pessoa acima na hierarquia — e, no caso da T.I.,
-do banco. Uma tela de troca da própria senha resolve os dois casos e é o
-próximo passo natural desta.
+**Quem esqueceu a senha** continua dependendo de alguém acima na hierarquia —
+e, no caso da T.I., do banco: trocar a própria senha exige saber a atual.
+**Obrigar a troca no primeiro acesso** depois de uma senha ditada também não
+existe ainda.

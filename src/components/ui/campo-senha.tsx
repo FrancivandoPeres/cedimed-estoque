@@ -10,9 +10,10 @@ import { cn } from "@/lib/cn";
  * não descobre onde errou, apaga tudo e recomeça. O olho custa um clique e
  * devolve a conferência.
  *
- * Mora aqui, e não dentro de uma tela, porque três formulários pedem senha —
- * a entrada e as duas confirmações da Gestão da T.I. Três cópias do mesmo
- * olho viram três olhos que se perdem um do outro na primeira correção.
+ * Mora aqui, e não dentro de uma tela, porque vários formulários pedem senha —
+ * a entrada, as duas confirmações da Gestão da T.I. e a troca da própria
+ * senha em Meu perfil. Várias cópias do mesmo olho se perdem uma da outra na
+ * primeira correção.
  */
 export function CampoSenha({
   className,

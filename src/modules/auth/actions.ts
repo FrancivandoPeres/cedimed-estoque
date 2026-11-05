@@ -14,6 +14,7 @@ import { hashPassword, verifyPassword } from "./password";
 import { checkLoginBlock, clearLoginFailures, registerLoginFailure } from "./rate-limit";
 import { requestIp } from "./request-ip";
 import { createSession, deleteSession } from "./session";
+import { TrocaDeSenhaSchema, trocarMinhaSenha } from "./trocar-senha";
 
 const LoginSchema = z.object({
   email: z.email({ error: "Informe um e-mail válido." }).trim().toLowerCase(),
@@ -76,6 +77,84 @@ function blockMessage(minutes: number) {
 export async function logout() {
   await deleteSession();
   redirect("/login");
+}
+
+export type TrocaDeSenhaState =
+  | { erro?: string; campo?: "atual" | "nova" | "repetida"; trocada?: true }
+  | undefined;
+
+/**
+ * A própria pessoa troca a senha. Três portas, nesta ordem: estar logada, a
+ * trava de tentativas, e a senha atual.
+ *
+ * A senha atual conta erros na mesma trava do login, pela mesma chave
+ * (e-mail e origem): quem pegou o celular logado de outra pessoa e tenta
+ * adivinhar a senha dela por aqui é travado como se tentasse pela entrada.
+ *
+ * Trocar a senha derruba as outras sessões da conta (o corte em
+ * `trocarMinhaSenha`). Este aparelho continua dentro: a sessão dele é
+ * encerrada e aberta de novo, já depois do corte.
+ */
+export async function trocarMinhaSenhaAction(
+  _state: TrocaDeSenhaState,
+  formData: FormData,
+): Promise<TrocaDeSenhaState> {
+  const user = await requireUser();
+
+  const parsed = TrocaDeSenhaSchema.safeParse({
+    atual: formData.get("atual") ?? "",
+    nova: formData.get("nova") ?? "",
+    repetida: formData.get("repetida") ?? "",
+  });
+  if (!parsed.success) {
+    const problema = parsed.error.issues[0];
+    const campo = problema?.path[0];
+    return {
+      erro: problema?.message ?? "Confira os campos.",
+      campo: campo === "atual" || campo === "nova" || campo === "repetida" ? campo : undefined,
+    };
+  }
+
+  const ip = await requestIp();
+  const blocked = await checkLoginBlock(db, user.email, ip);
+  if (blocked) return { erro: blockMessage(blocked.minutesLeft), campo: "atual" };
+
+  const [conta] = await db
+    .select({ passwordHash: users.passwordHash })
+    .from(users)
+    .where(eq(users.id, user.id));
+  if (!conta || !(await verifyPassword(parsed.data.atual, conta.passwordHash))) {
+    const nowBlocked = await registerLoginFailure(db, user.email, ip);
+    return {
+      erro: nowBlocked
+        ? blockMessage(nowBlocked.minutesLeft)
+        : "A senha atual não confere. A senha não foi trocada.",
+      campo: "atual",
+    };
+  }
+  await clearLoginFailures(db, user.email, ip);
+
+  try {
+    // A marca antes da transação: o bcrypt é lento de propósito.
+    await trocarMinhaSenha(db, user.id, await hashPassword(parsed.data.nova));
+  } catch (error) {
+    console.error("Falha ao trocar a própria senha", error);
+    return { erro: "Não foi possível trocar a senha agora. Tente de novo." };
+  }
+
+  /*
+    A senha já mudou. Se só a sessão nova falhar, a pessoa cai no login na
+    próxima tela e entra com a senha nova — dizer "não foi possível" aqui
+    seria mentir sobre uma troca que aconteceu.
+  */
+  try {
+    await deleteSession();
+    await createSession({ userId: user.id, role: user.role });
+  } catch (error) {
+    console.error("Senha trocada, mas a sessão deste aparelho não reabriu", error);
+  }
+
+  return { trocada: true };
 }
 
 export type ProfileState = { error?: string; saved?: true } | undefined;

@@ -126,6 +126,12 @@ export const ACCESS_AUDIT_ACTIONS = [
    * segunda cópia do que o `password_hash` existe para não ter.
    */
   "PASSWORD_RESET",
+  /**
+   * A própria pessoa trocou a senha, em Meu perfil. Separado do
+   * PASSWORD_RESET porque a pergunta de quem lê o registro é outra: ali, por
+   * que a T.I. mexeu; aqui, só que a pessoa trocou. Também sem senha nenhuma.
+   */
+  "PASSWORD_CHANGED",
 ] as const;
 export type AccessAuditAction = (typeof ACCESS_AUDIT_ACTIONS)[number];
 
