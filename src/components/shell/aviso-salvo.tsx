@@ -1,10 +1,10 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CAMADA } from "@/components/ui/camadas";
 import { cn } from "@/lib/cn";
-import { avisarQueSalvou, EVENTO_SALVO } from "./salvo";
+import { EVENTO_SALVO, vibrarQueSalvou } from "./salvo";
 
 /** Tempo da faixa na tela: dá para ler de relance, e sai antes de atrapalhar. */
 const DURACAO_MS = 3500;
@@ -52,32 +52,18 @@ export function AvisoSalvo() {
 
   /*
     O cadastro de entrada termina mandando para o mapa, na posição que recebeu
-    o lote (`/mapa?posicao=…&registrado=…`). A confirmação vem aqui, na
-    chegada: a janela do cadastro já não existe mais para dizer nada.
+    o lote (`/mapa?posicao=…&registrado=…`). O mapa já confirma por escrito
+    ("Medicamento salvo em …") e destaca o lote; daqui só vem a vibração, como
+    nas outras telas que já escrevem o sucesso.
 
-    Fica neste componente, e depois da escuta acima, de propósito: efeitos
-    rodam na ordem em que estão escritos, e num componente filho rodariam
-    antes da escuta — o aviso sairia para ninguém ouvir.
-
-    Depois de avisar, o `registrado` sai do endereço — senão recarregar a
-    tela, ou voltar para ela, avisaria de novo uma entrada que não aconteceu
+    O `registrado` fica no endereço: é ele que mantém o aviso e o destaque do
+    mapa. O efeito só roda quando o valor muda — "Atualizar a tela" não vibra
     de novo.
   */
-  const parametros = useSearchParams();
-  const pathname = usePathname();
-  const registrado = parametros.get("registrado");
-  const posicao = parametros.get("posicao");
+  const registrado = useSearchParams().get("registrado");
   useEffect(() => {
-    if (!registrado) return;
-    avisarQueSalvou(posicao ? `Entrada registrada em ${posicao}.` : "Entrada registrada.");
-    const resto = new URLSearchParams(parametros.toString());
-    resto.delete("registrado");
-    const busca = resto.toString();
-    const endereco = `${pathname}${busca ? `?${busca}` : ""}${window.location.hash}`;
-    // `null`, e não o estado atual: só assim o Next percebe a troca e para
-    // de ver o `registrado` (com o estado dele, ele toma a chamada por sua).
-    window.history.replaceState(null, "", endereco);
-  }, [registrado, posicao, parametros, pathname]);
+    if (registrado) vibrarQueSalvou();
+  }, [registrado]);
 
   return (
     <>

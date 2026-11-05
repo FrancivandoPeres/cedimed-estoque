@@ -181,9 +181,7 @@ Os operadores usam mais o celular do que o computador, e o celular tem o que é 
   da T.I.) chama `avisarQueSalvou(texto)`: faixa verde no pé, acima da barra de atalhos, e vibração
   curta (40ms; a de erro é 200ms). Ação que já escreve o sucesso na janela (saída, situação do lote,
   liberação, acessos) chama só `vibrarQueSalvou()`. O cadastro de entrada redireciona para
-  `/mapa?posicao=…&registrado=…`; a faixa avisa na chegada e tira o `registrado` do endereço com
-  `history.replaceState(null, …)` — com o estado do Next no lugar do `null`, o roteador não percebe
-  a troca e avisa de novo no próximo `router.refresh`. Toda ação nova que fecha a janela no sucesso
+  `/mapa?posicao=…&registrado=…`, e o mapa já confirma por escrito e destaca o lote; ali só vibra. Toda ação nova que fecha a janela no sucesso
   deve chamar `avisarQueSalvou`.
 - **Atualizar a tela** (`Atualizar`, em `components/shell/mobile-menu.tsx`): primeiro item do menu
   do celular. Instalado como app, o iPhone não tem recarregar nem puxar-para-atualizar. Usa
