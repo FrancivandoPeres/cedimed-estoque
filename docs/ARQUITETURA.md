@@ -106,6 +106,10 @@ users            (role: OWNER / ADMIN / MANAGER / EMPLOYEE)
 
 - Botão **Saída** em cada linha de estoque (lista de medicamentos e detalhe da posição no mapa),
   ao lado de Excluir. Permissão `stock:move`.
+- Na **Pesquisa**, cada resultado de lote disponível tem **Dar saída** como botão principal e
+  "Ver no mapa" como secundário (`WithdrawStockButton aparencia="botao"`): pesquisar e retirar é o
+  caminho mais comum do operador. No celular os dois botões ficam lado a lado, do mesmo tamanho,
+  abaixo da posição. Lote retido, ou quem não tem `stock:move`, vê só "Ver no mapa".
 - A tela lista **todas as posições que têm o medicamento** (lote, validade e saldo) e o usuário
   escolhe manualmente de qual retirar — o sistema nunca decide sozinho. É possível retirar de
   várias posições na mesma operação; cada posição é baixada individualmente.

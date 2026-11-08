@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
 import { STOCK_STATUS_DESCRIPTIONS } from "@/modules/inventory/labels";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { formatNumber, plural } from "@/lib/format";
@@ -20,6 +20,12 @@ interface Props {
   /** Posição clicada na lista: vem marcada por padrão. */
   preferredStockItemId?: string;
   className?: string;
+  /**
+   * `link` (padrão) é o "Saída" de texto das listas, ao lado de Situação e
+   * Excluir. `botao` é o botão cheio, para quando a saída é a ação principal
+   * do cartão — como no resultado da pesquisa.
+   */
+  aparencia?: "link" | "botao";
 }
 
 function ExitIcon() {
@@ -46,7 +52,7 @@ function ExitIcon() {
  * Saída (separação) de um medicamento. Mostra todas as posições que têm estoque
  * dele; o usuário escolhe manualmente de qual (ou de quais) retirar.
  */
-export function WithdrawStockButton({ className, ...props }: Props) {
+export function WithdrawStockButton({ className, aparencia = "link", ...props }: Props) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -70,14 +76,18 @@ export function WithdrawStockButton({ className, ...props }: Props) {
           dialogRef.current?.showModal();
         }}
         title={`Registrar saída de ${props.medicationName}`}
-        className={cn(
-          // 44px de altura no celular: aqui "Saída" fica a um dedo de "Excluir".
-          "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap font-semibold text-ink underline-offset-4 hover:underline lg:min-h-0",
-          className,
-        )}
+        className={
+          aparencia === "botao"
+            ? buttonClasses("primary", cn("whitespace-nowrap", className))
+            : cn(
+                // 44px de altura no celular: aqui "Saída" fica a um dedo de "Excluir".
+                "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap font-semibold text-ink underline-offset-4 hover:underline lg:min-h-0",
+                className,
+              )
+        }
       >
         <ExitIcon />
-        Saída
+        {aparencia === "botao" ? "Dar saída" : "Saída"}
         <span className="sr-only">de {props.medicationName}</span>
       </button>
 

@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SearchForm } from "@/components/inventory/search-form";
 import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
+import { WithdrawStockButton } from "@/components/inventory/withdraw-stock-button";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { formatNumber, plural } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/dal";
+import { can } from "@/modules/auth/permissions";
+import { cn } from "@/lib/cn";
 import { searchStock } from "@/modules/inventory/queries";
 import { formatPositionLabel } from "@/modules/warehouse/position-code";
 import { mapUrl } from "@/modules/warehouse/map-url";
@@ -31,7 +34,8 @@ async function listarProdutosEmEstoque() {
 }
 
 export default async function SearchPage({ searchParams }: PageProps<"/pesquisa">) {
-  await requirePermission("stock:read");
+  const user = await requirePermission("stock:read");
+  const podeDarSaida = can(user, "stock:move");
   const { q } = await searchParams;
   const term = typeof q === "string" ? q.trim() : "";
   const results = term ? await searchStock(term, 100) : [];
@@ -86,7 +90,10 @@ export default async function SearchPage({ searchParams }: PageProps<"/pesquisa"
               {plural(results.length, "resultado", "resultados")} para “{term}”
             </p>
             <ul className="grid gap-4 lg:grid-cols-2">
-              {results.map((item) => (
+              {results.map((item) => {
+                // Só lote liberado sai; retido mostra só o caminho do mapa.
+                const comSaida = podeDarSaida && item.status === "AVAILABLE";
+                return (
                 <li
                   key={item.stockItemId}
                   className="flex flex-col rounded-[var(--radius-panel)] border border-line bg-surface"
@@ -116,7 +123,16 @@ export default async function SearchPage({ searchParams }: PageProps<"/pesquisa"
                     </div>
                   </dl>
 
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line bg-floor/50 px-5 py-3">
+                  {/*
+                    Onde está e o que fazer. No celular a posição fica em cima e
+                    os botões embaixo, lado a lado e do mesmo tamanho — o dedo
+                    acha os dois sem mirar. Do `sm` para cima, a posição à
+                    esquerda e os botões à direita, na mesma linha.
+
+                    "Dar saída" é o botão cheio: pesquisar e retirar é o
+                    caminho mais comum do dia. "Ver no mapa" vira o secundário.
+                  */}
+                  <div className="mt-auto flex flex-col gap-3 border-t border-line bg-floor/50 px-5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <p className="font-signage tabular text-2xl font-bold leading-tight">
                         {item.location.positionCode}
@@ -126,10 +142,27 @@ export default async function SearchPage({ searchParams }: PageProps<"/pesquisa"
                         {formatPositionLabel(item.location.position)}
                       </p>
                     </div>
-                    <ButtonLink href={mapUrl.position(item.location.positionCode)}>Ver no mapa</ButtonLink>
+                    <div className={cn("grid gap-2 sm:flex sm:shrink-0", comSaida ? "grid-cols-2" : "grid-cols-1")}>
+                      {comSaida && (
+                        <WithdrawStockButton
+                          aparencia="botao"
+                          medicationId={item.medicationId}
+                          medicationName={item.medicationName}
+                          medicationCode={item.medicationCode}
+                          preferredStockItemId={item.stockItemId}
+                        />
+                      )}
+                      <ButtonLink
+                        href={mapUrl.position(item.location.positionCode)}
+                        variant={comSaida ? "secondary" : "primary"}
+                      >
+                        Ver no mapa
+                      </ButtonLink>
+                    </div>
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </>
         )}
