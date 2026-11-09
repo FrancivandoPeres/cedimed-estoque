@@ -16,9 +16,38 @@ interface Props {
   /** Id do campo, para o rótulo apontar para ele. Padrão: "name" (cadastro). */
   inputId?: string;
   placeholder?: string;
+  /**
+   * Escolha para um pedido: produto sem nada liberado (retido, vencido ou sem
+   * estoque) aparece com o motivo, mas não pode ser escolhido.
+   */
+  paraPedido?: boolean;
 }
 
 const MIN_CHARS = 2;
+
+/** Por que o produto não pode ir para pedido; null quando pode. */
+function bloqueioParaPedido(p: MedicationSuggestion): string | null {
+  if (p.liberadas > 0) return null;
+  if (p.retidas > 0 && p.vencidas > 0) return "Retido e vencido";
+  if (p.retidas > 0) return "Retido";
+  if (p.vencidas > 0) return "Vencido";
+  return "Sem estoque";
+}
+
+/** A linha de baixo da sugestão, no pedido: o que pode ir e o que fica de fora. */
+function resumoParaPedido(p: MedicationSuggestion): string {
+  const fora = [
+    p.retidas > 0 && `${formatNumber(p.retidas)} retidas`,
+    p.vencidas > 0 && `${formatNumber(p.vencidas)} vencidas`,
+  ].filter(Boolean);
+  if (p.liberadas === 0) {
+    return fora.length > 0
+      ? `${fora.join(" e ")} — não pode ir para pedido`
+      : "Sem estoque no momento";
+  }
+  const base = `${formatNumber(p.liberadas)} liberadas`;
+  return fora.length > 0 ? `${base} · ${fora.join(" e ")} não contam` : base;
+}
 const DEBOUNCE_MS = 200;
 
 /**
@@ -32,6 +61,7 @@ export function MedicationCombobox({
   onSelectedChange,
   inputId = "name",
   placeholder = "Digite para buscar ou cadastrar um produto",
+  paraPedido = false,
 }: Props) {
   const [query, setQuery] = useState(defaultName);
   const [selected, setSelected] = useState<MedicationSuggestion | null>(null);
@@ -62,7 +92,11 @@ export function MedicationCombobox({
     onSelectedChange(product);
   }
 
+  const bloqueio = (product: MedicationSuggestion) =>
+    paraPedido ? bloqueioParaPedido(product) : null;
+
   function choose(product: MedicationSuggestion) {
+    if (bloqueio(product)) return;
     select(product);
     setQuery(product.name);
     setResults([]);
@@ -85,19 +119,30 @@ export function MedicationCombobox({
       const controller = new AbortController();
       searchController.current = controller;
       try {
-        const response = await fetch(`/api/medicamentos/sugestoes?q=${encodeURIComponent(term)}`, {
-          signal: controller.signal,
-        });
+        const response = await fetch(
+          `/api/medicamentos/sugestoes?q=${encodeURIComponent(term)}`,
+          {
+            signal: controller.signal,
+          },
+        );
         if (!response.ok) throw new Error(String(response.status));
-        const data: { suggestions: MedicationSuggestion[] } = await response.json();
+        const data: { suggestions: MedicationSuggestion[] } =
+          await response.json();
         setResults(data.suggestions);
         setFailed(false);
         setActiveIndex(-1);
 
         // Nome digitado igual ao de um produto existente: é esse produto.
         const key = medicationSearchName(term);
-        const exact = data.suggestions.find((s) => medicationSearchName(s.name) === key);
-        if (exact && !selectedRef.current) select(exact);
+        const exact = data.suggestions.find(
+          (s) => medicationSearchName(s.name) === key,
+        );
+        if (
+          exact &&
+          !selectedRef.current &&
+          !(paraPedido && bloqueioParaPedido(exact))
+        )
+          select(exact);
       } catch (e) {
         if ((e as Error).name !== "AbortError") setFailed(true);
       } finally {
@@ -110,7 +155,10 @@ export function MedicationCombobox({
     setQuery(value);
     setOpen(true);
     const current = selectedRef.current;
-    if (current && medicationSearchName(value) !== medicationSearchName(current.name)) {
+    if (
+      current &&
+      medicationSearchName(value) !== medicationSearchName(current.name)
+    ) {
       select(null);
     }
     search(value);
@@ -124,7 +172,12 @@ export function MedicationCombobox({
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActiveIndex((i) => Math.max(i - 1, 0));
-    } else if (event.key === "Enter" && open && activeIndex >= 0 && results[activeIndex]) {
+    } else if (
+      event.key === "Enter" &&
+      open &&
+      activeIndex >= 0 &&
+      results[activeIndex]
+    ) {
       event.preventDefault();
       choose(results[activeIndex]);
     } else if (event.key === "Escape") {
@@ -133,7 +186,10 @@ export function MedicationCombobox({
   }
 
   const showList =
-    open && query.trim().length >= MIN_CHARS && results.length > 0 && selected?.name !== query;
+    open &&
+    query.trim().length >= MIN_CHARS &&
+    results.length > 0 &&
+    selected?.name !== query;
 
   return (
     <div className="relative">
@@ -145,7 +201,9 @@ export function MedicationCombobox({
         aria-expanded={showList}
         aria-controls={listId}
         aria-autocomplete="list"
-        aria-activedescendant={activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
+        aria-activedescendant={
+          activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined
+        }
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${inputId}-erro` : undefined}
         autoComplete="off"
@@ -160,7 +218,10 @@ export function MedicationCombobox({
         className={inputClasses}
       />
       {loading && (
-        <span className="pointer-events-none absolute right-3 top-3 text-xs text-steel" aria-live="polite">
+        <span
+          className="pointer-events-none absolute right-3 top-3 text-xs text-steel"
+          aria-live="polite"
+        >
           Buscando…
         </span>
       )}
@@ -171,44 +232,72 @@ export function MedicationCombobox({
           role="listbox"
           aria-label="Produtos já cadastrados"
           className={cn(
-              CAMADA.conteudoFlutuante,
-              "absolute inset-x-0 top-full mt-1 max-h-80 overflow-y-auto rounded-[var(--radius-panel)] border border-line bg-surface py-1 shadow-[0_12px_32px_-12px_rgb(21_33_44/0.35)]",
-            )}
+            CAMADA.conteudoFlutuante,
+            "absolute inset-x-0 top-full mt-1 max-h-80 overflow-y-auto rounded-[var(--radius-panel)] border border-line bg-surface py-1 shadow-[0_12px_32px_-12px_rgb(21_33_44/0.35)]",
+          )}
           onMouseDown={() => clearTimeout(blurTimer.current)}
         >
-          {results.map((product, index) => (
-            <li
-              key={product.id}
-              id={`${listId}-${index}`}
-              role="option"
-              aria-selected={index === activeIndex}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => choose(product)}
-              onMouseEnter={() => setActiveIndex(index)}
-              className={cn(
-                "flex cursor-pointer items-center justify-between gap-4 px-3 py-2.5",
-                index === activeIndex && "bg-signal-soft",
-              )}
-            >
-              <span className="min-w-0">
-                <span className="block truncate font-semibold text-ink">{product.name}</span>
-                <span className="block text-xs text-steel">
-                  {product.units > 0
-                    ? `${formatNumber(product.units)} unidades em ${product.positions.map((p) => p.code).join(", ")}`
-                    : "Sem estoque no momento"}
+          {results.map((product, index) => {
+            const motivo = bloqueio(product);
+            return (
+              <li
+                key={product.id}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={index === activeIndex}
+                aria-disabled={motivo ? true : undefined}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => choose(product)}
+                onMouseEnter={() => setActiveIndex(index)}
+                className={cn(
+                  "flex items-center justify-between gap-4 px-3 py-2.5",
+                  motivo ? "cursor-not-allowed" : "cursor-pointer",
+                  index === activeIndex &&
+                    (motivo ? "bg-floor" : "bg-signal-soft"),
+                )}
+              >
+                <span className="min-w-0">
+                  <span
+                    className={cn(
+                      "block truncate font-semibold",
+                      motivo ? "text-ink-soft" : "text-ink",
+                    )}
+                  >
+                    {product.name}
+                  </span>
+                  <span
+                    className={cn(
+                      "block text-xs",
+                      motivo ? "text-danger" : "text-steel",
+                    )}
+                  >
+                    {paraPedido
+                      ? resumoParaPedido(product)
+                      : product.units > 0
+                        ? `${formatNumber(product.units)} unidades em ${product.positions.map((p) => p.code).join(", ")}`
+                        : "Sem estoque no momento"}
+                  </span>
                 </span>
-              </span>
-              <span className="font-signage tabular shrink-0 rounded-[var(--radius-slot)] bg-floor px-2 py-0.5 text-sm font-bold">
-                {product.code}
-              </span>
-            </li>
-          ))}
+                <span className="flex shrink-0 items-center gap-1.5">
+                  {motivo && (
+                    <span className="inline-flex h-6 items-center whitespace-nowrap rounded-full bg-danger-soft px-2.5 text-xs font-semibold text-danger">
+                      {motivo}
+                    </span>
+                  )}
+                  <span className="font-signage tabular rounded-[var(--radius-slot)] bg-floor px-2 py-0.5 text-sm font-bold">
+                    {product.code}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
         </ul>
       )}
 
       {failed && (
         <p className="mt-1 text-xs text-steel">
-          Não foi possível buscar produtos agora. O cadastro continua funcionando.
+          Não foi possível buscar produtos agora. O cadastro continua
+          funcionando.
         </p>
       )}
       {error && (

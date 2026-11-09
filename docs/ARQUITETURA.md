@@ -144,6 +144,13 @@ users            (role: OWNER / ADMIN / MANAGER / EMPLOYEE)
   mesmo lote e posição (recriando o `stock_items` se ele sumiu e reativando o medicamento) e vira
   uma movimentação **RETURN** ("Devolução", com "+" em Movimentações). Pedido concluído não se
   cancela. O que veio de pedido cancelado não conta como "Recebeu" do cliente.
+- Ao **colocar item**, o campo de medicamento (`MedicationCombobox paraPedido`) mostra o produto
+  sem nada liberado com o motivo (Retido, Vencido, Sem estoque) e não deixa escolhê-lo — não some,
+  para ninguém achar que o produto não existe. As sugestões trazem liberadas/retidas/vencidas.
+- **PDF do pedido** (`/pedidos/[id]/pdf`, gerado no servidor com jsPDF, `inline`): itens,
+  separação lote por lote e espaço para "Entregue por / Recebido por". Exige `stock:read`.
+  Pedido cancelado não tem PDF (nem botão). A tela do pedido não repete as separações num quadro
+  próprio: elas estão no Histórico, com lote, validade e posição.
 - **Clientes** (`/pedidos/clientes`): em ordem alfabética, agrupados pela letra inicial
   (`Intl.Collator` pt-BR), com abertos/concluídos/cancelados e a situação do último pedido. A
   busca aceita o número do lote — responde "quem recebeu este lote?" num recolhimento.
