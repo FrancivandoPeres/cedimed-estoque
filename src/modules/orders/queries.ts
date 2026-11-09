@@ -1,5 +1,16 @@
 import "server-only";
-import { and, asc, count, desc, eq, exists, ilike, max, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  ilike,
+  max,
+  or,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
 import { treatmentNameSql } from "@/db/sql";
@@ -44,7 +55,9 @@ export async function listarPedidos(
     .select({
       orderId: orderItems.orderId,
       itens: count().as("itens"),
-      pedidas: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int`.as("pedidas"),
+      pedidas: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int`.as(
+        "pedidas",
+      ),
     })
     .from(orderItems)
     .groupBy(orderItems.orderId)
@@ -52,7 +65,10 @@ export async function listarPedidos(
   const separadas = db
     .select({
       orderId: stockMovements.orderId,
-      separadas: sql<number>`coalesce(sum(${stockMovements.quantity}), 0)::int`.as("separadas"),
+      separadas:
+        sql<number>`coalesce(sum(${stockMovements.quantity}), 0)::int`.as(
+          "separadas",
+        ),
     })
     .from(stockMovements)
     .where(eq(stockMovements.type, "EXIT"))
@@ -111,7 +127,9 @@ export interface PedidoParaSeparar {
  * vêm primeiro; depois os demais. Dentro de cada grupo, o mais antigo antes.
  * Pedido que já recebeu todo este medicamento fica de fora.
  */
-export async function pedidosParaSeparar(medicationId: string): Promise<PedidoParaSeparar[]> {
+export async function pedidosParaSeparar(
+  medicationId: string,
+): Promise<PedidoParaSeparar[]> {
   const linhas = await db
     .select({
       id: orders.id,
@@ -121,7 +139,13 @@ export async function pedidosParaSeparar(medicationId: string): Promise<PedidoPa
     })
     .from(orders)
     .innerJoin(customers, eq(customers.id, orders.customerId))
-    .leftJoin(orderItems, and(eq(orderItems.orderId, orders.id), eq(orderItems.medicationId, medicationId)))
+    .leftJoin(
+      orderItems,
+      and(
+        eq(orderItems.orderId, orders.id),
+        eq(orderItems.medicationId, medicationId),
+      ),
+    )
     .where(eq(orders.status, "OPEN"))
     .orderBy(asc(orders.number));
 
@@ -129,17 +153,23 @@ export async function pedidosParaSeparar(medicationId: string): Promise<PedidoPa
   for (const l of linhas) {
     let faltam: number | null = null;
     if (l.quantity != null) {
-      const separadas = (await separadoPorMedicamento(db, l.id)).get(medicationId) ?? 0;
+      const separadas =
+        (await separadoPorMedicamento(db, l.id)).get(medicationId) ?? 0;
       faltam = l.quantity - separadas;
       if (faltam <= 0) continue;
     }
     resultado.push({ id: l.id, numero: l.numero, cliente: l.cliente, faltam });
   }
-  return resultado.sort((a, b) => Number(a.faltam === null) - Number(b.faltam === null));
+  return resultado.sort(
+    (a, b) => Number(a.faltam === null) - Number(b.faltam === null),
+  );
 }
 
 export async function contarPedidosAbertos() {
-  const [{ total }] = await db.select({ total: count() }).from(orders).where(eq(orders.status, "OPEN"));
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(orders)
+    .where(eq(orders.status, "OPEN"));
   return Number(total);
 }
 
@@ -155,7 +185,9 @@ export async function detalhePedido(id: string) {
       closedAt: orders.closedAt,
       cancelReason: orders.cancelReason,
       createdByName: treatmentNameSql(criador.name, criador.displayName),
-      closedByName: sql<string | null>`case when ${fechador.id} is null then null else ${treatmentNameSql(fechador.name, fechador.displayName)} end`,
+      closedByName: sql<
+        string | null
+      >`case when ${fechador.id} is null then null else ${treatmentNameSql(fechador.name, fechador.displayName)} end`,
       customer: {
         id: customers.id,
         name: customers.name,
@@ -200,7 +232,9 @@ export async function detalhePedido(id: string) {
       .innerJoin(medications, eq(medications.id, batches.medicationId))
       .innerJoin(users, eq(users.id, stockMovements.userId))
       .leftJoin(positions, eq(positions.id, stockMovements.fromPositionId))
-      .where(and(eq(stockMovements.orderId, id), eq(stockMovements.type, "EXIT")))
+      .where(
+        and(eq(stockMovements.orderId, id), eq(stockMovements.type, "EXIT")),
+      )
       .orderBy(asc(stockMovements.createdAt)),
     db
       .select({
@@ -224,12 +258,18 @@ export async function detalhePedido(id: string) {
   return { ...pedido, itens, saidas, eventos };
 }
 
-export type DetalhePedido = NonNullable<Awaited<ReturnType<typeof detalhePedido>>>;
+export type DetalhePedido = NonNullable<
+  Awaited<ReturnType<typeof detalhePedido>>
+>;
 
 /** Clientes já cadastrados, para o campo sugerir enquanto se digita. */
 export async function listarClientes() {
   return db
-    .select({ name: customers.name, document: customers.document, phone: customers.phone })
+    .select({
+      name: customers.name,
+      document: customers.document,
+      phone: customers.phone,
+    })
     .from(customers)
     .orderBy(asc(customers.name))
     .limit(500);
@@ -257,7 +297,9 @@ export interface ClienteResumo {
  * número de lote: "quem recebeu o lote L8557X?" é a pergunta do dia em que um
  * lote precisa ser recolhido.
  */
-export async function listarClientesResumo(busca = ""): Promise<ClienteResumo[]> {
+export async function listarClientesResumo(
+  busca = "",
+): Promise<ClienteResumo[]> {
   const termo = busca.trim();
   const numeros = digits(termo);
 
@@ -279,7 +321,9 @@ export async function listarClientesResumo(busca = ""): Promise<ClienteResumo[]>
   const filtro = termo
     ? or(
         ilike(customers.searchName, `%${medicationSearchName(termo)}%`),
-        numeros.length >= 3 ? ilike(customers.document, `%${numeros}%`) : undefined,
+        numeros.length >= 3
+          ? ilike(customers.document, `%${numeros}%`)
+          : undefined,
         porLote,
       )
     : undefined;
@@ -288,13 +332,23 @@ export async function listarClientesResumo(busca = ""): Promise<ClienteResumo[]>
     .select({
       customerId: orders.customerId,
       pedidos: count().as("pedidos"),
-      abertos: sql<number>`count(*) filter (where ${orders.status} = 'OPEN')::int`.as("abertos"),
-      concluidos: sql<number>`count(*) filter (where ${orders.status} = 'DONE')::int`.as("concluidos"),
-      cancelados: sql<number>`count(*) filter (where ${orders.status} = 'CANCELED')::int`.as("cancelados"),
+      abertos:
+        sql<number>`count(*) filter (where ${orders.status} = 'OPEN')::int`.as(
+          "abertos",
+        ),
+      concluidos:
+        sql<number>`count(*) filter (where ${orders.status} = 'DONE')::int`.as(
+          "concluidos",
+        ),
+      cancelados:
+        sql<number>`count(*) filter (where ${orders.status} = 'CANCELED')::int`.as(
+          "cancelados",
+        ),
       ultimo: max(orders.createdAt).as("ultimo"),
-      ultimoStatus: sql<OrderStatus>`(array_agg(${orders.status} order by ${orders.number} desc))[1]`.as(
-        "ultimo_status",
-      ),
+      ultimoStatus:
+        sql<OrderStatus>`(array_agg(${orders.status} order by ${orders.number} desc))[1]`.as(
+          "ultimo_status",
+        ),
     })
     .from(orders)
     .groupBy(orders.customerId)
@@ -302,12 +356,16 @@ export async function listarClientesResumo(busca = ""): Promise<ClienteResumo[]>
   const recebidoPorCliente = db
     .select({
       customerId: orders.customerId,
-      recebidas: sql<number>`coalesce(sum(${stockMovements.quantity}), 0)::int`.as("recebidas"),
+      recebidas:
+        sql<number>`coalesce(sum(${stockMovements.quantity}), 0)::int`.as(
+          "recebidas",
+        ),
     })
     .from(stockMovements)
     .innerJoin(orders, eq(orders.id, stockMovements.orderId))
-    // Pedido cancelado devolveu ao estoque o que tinha saído: não foi recebido.
-    .where(and(eq(stockMovements.type, "EXIT"), ne(orders.status, "CANCELED")))
+    // Recebido é o que foi entregue: só pedido concluído conta. Aberto ainda
+    // está sendo separado; cancelado devolveu tudo ao estoque.
+    .where(and(eq(stockMovements.type, "EXIT"), eq(orders.status, "DONE")))
     .groupBy(orders.customerId)
     .as("rc");
 
@@ -327,7 +385,10 @@ export async function listarClientesResumo(busca = ""): Promise<ClienteResumo[]>
     })
     .from(customers)
     .leftJoin(pedidosPorCliente, eq(pedidosPorCliente.customerId, customers.id))
-    .leftJoin(recebidoPorCliente, eq(recebidoPorCliente.customerId, customers.id))
+    .leftJoin(
+      recebidoPorCliente,
+      eq(recebidoPorCliente.customerId, customers.id),
+    )
     .where(filtro)
     .orderBy(asc(customers.name))
     .limit(300);
@@ -346,7 +407,10 @@ export async function listarClientesResumo(busca = ""): Promise<ClienteResumo[]>
 
 /** A ficha do cliente: contato, todos os pedidos e cada lote que ele recebeu. */
 export async function detalheCliente(id: string) {
-  const [cliente] = await db.select().from(customers).where(eq(customers.id, id));
+  const [cliente] = await db
+    .select()
+    .from(customers)
+    .where(eq(customers.id, id));
   if (!cliente) return null;
 
   const [pedidos, recebido] = await Promise.all([
@@ -369,7 +433,14 @@ export async function detalheCliente(id: string) {
       .innerJoin(batches, eq(batches.id, stockMovements.batchId))
       .innerJoin(medications, eq(medications.id, batches.medicationId))
       .innerJoin(users, eq(users.id, stockMovements.userId))
-      .where(and(eq(orders.customerId, id), eq(stockMovements.type, "EXIT"), ne(orders.status, "CANCELED")))
+      // Só pedido concluído conta como recebido.
+      .where(
+        and(
+          eq(orders.customerId, id),
+          eq(stockMovements.type, "EXIT"),
+          eq(orders.status, "DONE"),
+        ),
+      )
       .orderBy(desc(stockMovements.createdAt)),
   ]);
 
