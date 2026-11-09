@@ -104,12 +104,19 @@ users            (role: OWNER / ADMIN / MANAGER / EMPLOYEE)
 
 ### Saída (separação) de estoque
 
-- Botão **Saída** em cada linha de estoque (lista de medicamentos e detalhe da posição no mapa),
-  ao lado de Excluir. Permissão `stock:move`.
-- Na **Pesquisa**, cada resultado de lote disponível tem **Dar saída** como botão principal e
-  "Ver no mapa" como secundário (`WithdrawStockButton aparencia="botao"`): pesquisar e retirar é o
-  caminho mais comum do operador. No celular os dois botões ficam lado a lado, do mesmo tamanho,
-  abaixo da posição. Lote retido, ou quem não tem `stock:move`, vê só "Ver no mapa".
+- **Nada sai do estoque sem pedido** (novembro/2026). O antigo botão "Saída" virou **Separar**, em
+  todo o sistema: no mapa, na lista de medicamentos e na Pesquisa (`WithdrawStockButton
+  aparencia="botao"`, ao lado de "Ver no mapa"). Permissão `stock:move` ("Montar e separar
+  pedidos"). Lote retido, ou quem não tem `stock:move`, vê só "Ver no mapa".
+- A janela continua mostrando todas as posições e o saldo; para confirmar, escolhe-se **um pedido
+  aberto** (`orderId` é obrigatório no schema e no servidor). Fora da tela do pedido, a lista vem
+  de `/api/pedidos/para-separar`: primeiro os pedidos que já pedem o remédio, com quanto falta.
+- Separar para um pedido que **ainda não tem o remédio** o coloca no pedido com a quantidade
+  separada — desde que não use caixa já reservada a outro pedido aberto (mesma trava
+  `pedido-med:<id>` de `adicionarItem`). Se não há disponível, a separação é recusada.
+- **Lote vencido nunca vai para cliente**: não aparece na janela e o servidor recusa. (Um tipo de
+  pedido "Descarte" para vencidos chegou a ser feito e foi retirado antes de ir para produção, a
+  pedido do usuário: o vencido sai pelo Excluir.)
 - A tela lista **todas as posições que têm o medicamento** (lote, validade e saldo) e o usuário
   escolhe manualmente de qual retirar — o sistema nunca decide sozinho. É possível retirar de
   várias posições na mesma operação; cada posição é baixada individualmente.
@@ -124,6 +131,22 @@ users            (role: OWNER / ADMIN / MANAGER / EMPLOYEE)
   operação inteira.
 - Produto que fica sem estoque em nenhuma posição é desativado (`deactivateMedicationIfEmpty`,
   compartilhado com a exclusão) e reativado na próxima entrada.
+
+### Pedidos e clientes (novembro/2026)
+
+- Tabelas `customers`, `orders`, `order_items`, `order_events` (migração `0012_pedidos`, com RLS
+  ligado nas quatro). Pedido nunca é apagado; número sequencial sob `pg_advisory_xact_lock`.
+- Cliente é reaproveitado pelo CPF/CNPJ ou, sem documento, pelo nome sem acento e sem caixa. No
+  Novo pedido, o campo Cliente só sugere nomes depois que a pessoa começa a digitar.
+- **Reserva:** o que um pedido aberto ainda espera não pode ser prometido a outro
+  (`disponibilidadeParaPedido` = liberadas dentro da validade − reservadas por outros abertos).
+- **Cancelar** existe em todo pedido aberto, mesmo depois de separar: cada EXIT do pedido volta ao
+  mesmo lote e posição (recriando o `stock_items` se ele sumiu e reativando o medicamento) e vira
+  uma movimentação **RETURN** ("Devolução", com "+" em Movimentações). Pedido concluído não se
+  cancela. O que veio de pedido cancelado não conta como "Recebeu" do cliente.
+- **Clientes** (`/pedidos/clientes`): em ordem alfabética, agrupados pela letra inicial
+  (`Intl.Collator` pt-BR), com abertos/concluídos/cancelados e a situação do último pedido. A
+  busca aceita o número do lote — responde "quem recebeu este lote?" num recolhimento.
 
 ### Setor da posição (etiqueta)
 

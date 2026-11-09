@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
+import { pedidoDeTeste } from "@/test/pedido-de-teste";
 import { createTestDb, type TestDb } from "@/test/test-db";
 import { StockItemNotFoundError } from "./delete-stock-item";
 import type { RegisterStockInput } from "./register-schema";
@@ -18,6 +19,8 @@ let t: TestDb;
 let posA: string;
 let posB: string;
 let posC: string;
+/** Pedido aberto de Paracetamol: toda saída é para um pedido. */
+let ped: string;
 
 const entry = (overrides: Partial<RegisterStockInput> = {}): RegisterStockInput => ({
   name: "Paracetamol 500mg",
@@ -48,6 +51,8 @@ beforeEach(async () => {
     entry({ batchNumber: "L003", expiryDate: "2027-12-01", quantity: 70, positionId: t.positionIds["C1-A1-P03"] }),
     t.userId,
   ));
+  const [med] = await t.db.select().from(schema.medications);
+  ped = await pedidoDeTeste(t, med.id);
 });
 afterEach(() => t.cleanup());
 
@@ -58,7 +63,7 @@ const exits = () =>
 
 describe("withdrawStock — uma posição", () => {
   it("desconta e registra a movimentação com lote, validade e saldo antes/depois", async () => {
-    const result = await withdrawStock(t.db, { lines: [{ stockItemId: posA, quantity: 20 }] }, t.userId);
+    const result = await withdrawStock(t.db, { orderId: ped, lines: [{ stockItemId: posA, quantity: 20 }] }, t.userId);
 
     expect(result).toMatchObject({
       medicationName: "Paracetamol 500mg",
@@ -83,7 +88,7 @@ describe("withdrawStock — uma posição", () => {
   it("recusa quantidade maior que o disponível na posição, sem alterar o estoque", async () => {
     const error = await withdrawStock(
       t.db,
-      { lines: [{ stockItemId: posB, quantity: 31 }] },
+      { orderId: ped, lines: [{ stockItemId: posB, quantity: 31 }] },
       t.userId,
     ).catch((e) => e);
 
@@ -95,7 +100,7 @@ describe("withdrawStock — uma posição", () => {
 
   it("recusa registro que não existe mais", async () => {
     await expect(
-      withdrawStock(t.db, { lines: [{ stockItemId: "nao-existe", quantity: 1 }] }, t.userId),
+      withdrawStock(t.db, { orderId: ped, lines: [{ stockItemId: "nao-existe", quantity: 1 }] }, t.userId),
     ).rejects.toBeInstanceOf(StockItemNotFoundError);
   });
 });
@@ -105,6 +110,7 @@ describe("withdrawStock — várias posições", () => {
     const result = await withdrawStock(
       t.db,
       {
+        orderId: ped,
         lines: [
           { stockItemId: posA, quantity: 40 },
           { stockItemId: posB, quantity: 20 },
@@ -132,6 +138,7 @@ describe("withdrawStock — várias posições", () => {
     const error = await withdrawStock(
       t.db,
       {
+        orderId: ped,
         lines: [
           { stockItemId: posA, quantity: 50 },
           { stockItemId: posB, quantity: 40 },
@@ -156,7 +163,7 @@ describe("withdrawStock — várias posições", () => {
     await expect(
       withdrawStock(
         t.db,
-        { lines: [{ stockItemId: posA, quantity: 1 }, { stockItemId: outro.stockItemId, quantity: 1 }] },
+        { orderId: ped, lines: [{ stockItemId: posA, quantity: 1 }, { stockItemId: outro.stockItemId, quantity: 1 }] },
         t.userId,
       ),
     ).rejects.toBeInstanceOf(MixedMedicationError);
@@ -167,6 +174,7 @@ describe("withdrawStock — várias posições", () => {
     const result = await withdrawStock(
       t.db,
       {
+        orderId: ped,
         lines: [
           { stockItemId: posA, quantity: 50 },
           { stockItemId: posB, quantity: 30 },
@@ -194,7 +202,7 @@ describe("withdrawStock — situação do lote", () => {
 
     const error = await withdrawStock(
       t.db,
-      { lines: [{ stockItemId: posA, quantity: 1 }] },
+      { orderId: ped, lines: [{ stockItemId: posA, quantity: 1 }] },
       t.userId,
     ).catch((e) => e);
 
@@ -215,6 +223,7 @@ describe("withdrawStock — situação do lote", () => {
       withdrawStock(
         t.db,
         {
+          orderId: ped,
           lines: [
             { stockItemId: posA, quantity: 10 },
             { stockItemId: posB, quantity: 10 },
@@ -232,10 +241,10 @@ describe("withdrawStock — situação do lote", () => {
 
 describe("withdrawStock — concorrência", () => {
   it("duas saídas seguidas nunca deixam o estoque negativo", async () => {
-    await withdrawStock(t.db, { lines: [{ stockItemId: posA, quantity: 40 }] }, t.userId);
+    await withdrawStock(t.db, { orderId: ped, lines: [{ stockItemId: posA, quantity: 40 }] }, t.userId);
     // Segunda pessoa ainda via 50 na tela e pede 40.
     await expect(
-      withdrawStock(t.db, { lines: [{ stockItemId: posA, quantity: 40 }] }, t.userId),
+      withdrawStock(t.db, { orderId: ped, lines: [{ stockItemId: posA, quantity: 40 }] }, t.userId),
     ).rejects.toBeInstanceOf(InsufficientStockError);
 
     expect(await quantityOf(posA)).toBe(10);
@@ -244,8 +253,8 @@ describe("withdrawStock — concorrência", () => {
 
   it("saídas simultâneas da mesma posição não ultrapassam o saldo", async () => {
     const results = await Promise.allSettled([
-      withdrawStock(t.db, { lines: [{ stockItemId: posC, quantity: 40 }] }, t.userId),
-      withdrawStock(t.db, { lines: [{ stockItemId: posC, quantity: 40 }] }, t.userId),
+      withdrawStock(t.db, { orderId: ped, lines: [{ stockItemId: posC, quantity: 40 }] }, t.userId),
+      withdrawStock(t.db, { orderId: ped, lines: [{ stockItemId: posC, quantity: 40 }] }, t.userId),
     ]);
 
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
@@ -256,7 +265,7 @@ describe("withdrawStock — concorrência", () => {
 
 describe("WithdrawStockSchema", () => {
   const parse = (quantity: unknown) =>
-    WithdrawStockSchema.safeParse({ lines: [{ stockItemId: "x", quantity }], reason: "" });
+    WithdrawStockSchema.safeParse({ orderId: "p", lines: [{ stockItemId: "x", quantity }], reason: "" });
 
   it("aceita apenas números inteiros positivos", () => {
     expect(parse(20).success).toBe(true);
@@ -269,11 +278,12 @@ describe("WithdrawStockSchema", () => {
   });
 
   it("exige ao menos uma posição e recusa posição repetida", () => {
-    expect(WithdrawStockSchema.safeParse({ lines: [] }).error?.issues[0].message).toBe(
+    expect(WithdrawStockSchema.safeParse({ orderId: "p", lines: [] }).error?.issues[0].message).toBe(
       "Informe a quantidade em pelo menos uma posição.",
     );
     expect(
       WithdrawStockSchema.safeParse({
+        orderId: "p",
         lines: [
           { stockItemId: "x", quantity: 1 },
           { stockItemId: "x", quantity: 2 },
@@ -283,8 +293,14 @@ describe("WithdrawStockSchema", () => {
   });
 
   it("deixa a observação opcional", () => {
-    const base = { lines: [{ stockItemId: "x", quantity: 1 }] };
+    const base = { orderId: "p", lines: [{ stockItemId: "x", quantity: 1 }] };
     expect(WithdrawStockSchema.parse(base).reason).toBeUndefined();
     expect(WithdrawStockSchema.parse({ ...base, reason: " Separação " }).reason).toBe("Separação");
+  });
+
+  it("não aceita saída sem pedido", () => {
+    expect(
+      WithdrawStockSchema.safeParse({ lines: [{ stockItemId: "x", quantity: 1 }] }).error?.issues[0].message,
+    ).toBe("Escolha para qual pedido é a separação.");
   });
 });

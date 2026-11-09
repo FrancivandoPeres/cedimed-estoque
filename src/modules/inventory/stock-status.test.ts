@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
+import { pedidoDeTeste } from "@/test/pedido-de-teste";
 import { createTestDb, type TestDb } from "@/test/test-db";
 import type { RegisterStockInput } from "./register-schema";
 import { registerStock } from "./register-stock";
@@ -17,6 +18,7 @@ import { UnavailableStockError, withdrawStock } from "./withdraw-stock";
 let t: TestDb;
 let itemId: string;
 let approverId: string;
+let ped: string;
 
 const entry = (overrides: Partial<RegisterStockInput> = {}): RegisterStockInput => ({
   name: "Paracetamol 500mg",
@@ -41,6 +43,8 @@ beforeEach(async () => {
     .insert(schema.users)
     .values({ name: "Gerente", email: "g@t.local", passwordHash: "x", role: "MANAGER" })
     .returning({ id: schema.users.id });
+  const [med] = await t.db.select().from(schema.medications);
+  ped = await pedidoDeTeste(t, med.id);
 });
 afterEach(() => t.cleanup());
 
@@ -62,7 +66,7 @@ describe("pedido de liberação", () => {
     expect(await statusMovements()).toHaveLength(0);
     // Continua sem poder sair enquanto não for aprovado.
     await expect(
-      withdrawStock(t.db, { lines: [{ stockItemId: itemId, quantity: 1 }] }, t.userId),
+      withdrawStock(t.db, { orderId: ped, lines: [{ stockItemId: itemId, quantity: 1 }] }, t.userId),
     ).rejects.toBeInstanceOf(UnavailableStockError);
   });
 
@@ -93,7 +97,7 @@ describe("pedido de liberação", () => {
     expect(request).toMatchObject({ status: "APPROVED", decidedBy: approverId });
     expect(request.decidedAt).toBeInstanceOf(Date);
 
-    await withdrawStock(t.db, { lines: [{ stockItemId: itemId, quantity: 1 }] }, t.userId);
+    await withdrawStock(t.db, { orderId: ped, lines: [{ stockItemId: itemId, quantity: 1 }] }, t.userId);
     expect(
       (await t.db.query.stockItems.findFirst({ where: eq(schema.stockItems.id, itemId) }))?.quantity,
     ).toBe(49);

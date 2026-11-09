@@ -34,11 +34,16 @@ function createDb() {
   // O `sslmode` da URL faria o `pg` exigir um certificado assinado por uma
   // autoridade pública, que o pooler do Supabase não usa. A conexão continua
   // criptografada; o que não fazemos é conferir o certificado do servidor.
+  //
+  // A exceção é `sslmode=disable`, escrito de propósito na URL: só o banco de
+  // ensaio local (uma cópia dos dados rodando nesta máquina) usa, porque ele
+  // não fala SSL. O Supabase nunca recebe esse valor.
+  const semSsl = url.searchParams.get("sslmode") === "disable";
   url.searchParams.delete("sslmode");
 
   const pool = new Pool({
     connectionString: url.toString(),
-    ssl: { rejectUnauthorized: false },
+    ssl: semSsl ? false : { rejectUnauthorized: false },
     max: Number(process.env.DATABASE_POOL_MAX ?? 5),
     idleTimeoutMillis: 20_000,
     connectionTimeoutMillis: 15_000,

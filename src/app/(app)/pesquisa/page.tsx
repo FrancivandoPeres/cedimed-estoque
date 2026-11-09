@@ -129,8 +129,9 @@ export default async function SearchPage({ searchParams }: PageProps<"/pesquisa"
                     acha os dois sem mirar. Do `sm` para cima, a posição à
                     esquerda e os botões à direita, na mesma linha.
 
-                    "Dar saída" é o botão cheio: pesquisar e retirar é o
-                    caminho mais comum do dia. "Ver no mapa" vira o secundário.
+                    "Separar" é o botão cheio: pesquisar e separar para um
+                    pedido é o caminho mais comum do dia. "Ver no mapa" vira o
+                    secundário.
                   */}
                   <div className="mt-auto flex flex-col gap-3 border-t border-line bg-floor/50 px-5 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                     <div className="min-w-0">

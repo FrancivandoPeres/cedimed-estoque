@@ -18,7 +18,9 @@ import { db } from "@/db/client";
 import { alphabetical, treatmentNameSql } from "@/db/sql";
 import {
   batches,
+  customers,
   medications,
+  orders,
   positions,
   type StockMovementType,
   stockMovements,
@@ -58,6 +60,10 @@ export interface MovementRow {
   /** Identifica a pessoa sem ambiguidade: é único e só a T.I. altera. */
   userEmail: string;
   reason: string | null;
+  /** Saída feita para um pedido: qual, e para quem. */
+  orderId: string | null;
+  orderNumber: number | null;
+  customerName: string | null;
 }
 
 export interface MovementPage {
@@ -145,6 +151,9 @@ function selectMovements(conexao: typeof db = db) {
       userName: treatmentNameSql(users.name, users.displayName),
       userEmail: users.email,
       reason: stockMovements.reason,
+      orderId: stockMovements.orderId,
+      orderNumber: orders.number,
+      customerName: customers.name,
     })
     .from(stockMovements)
     .innerJoin(batches, eq(batches.id, stockMovements.batchId))
@@ -154,6 +163,8 @@ function selectMovements(conexao: typeof db = db) {
     .innerJoin(users, eq(users.id, stockMovements.userId))
     .leftJoin(fromPosition, eq(fromPosition.id, stockMovements.fromPositionId))
     .leftJoin(toPosition, eq(toPosition.id, stockMovements.toPositionId))
+    .leftJoin(orders, eq(orders.id, stockMovements.orderId))
+    .leftJoin(customers, eq(customers.id, orders.customerId))
     .$dynamic();
 }
 

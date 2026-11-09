@@ -6,6 +6,7 @@ export const MOVEMENT_TYPE_LABELS: Record<StockMovementType, string> = {
   TRANSFER: "Transferência",
   ADJUSTMENT: "Ajuste",
   STATUS: "Situação",
+  RETURN: "Devolução",
 };
 
 /**
@@ -36,6 +37,7 @@ export const MOVEMENT_TYPE_CLASSES: Record<TimelineType, string> = {
   TRANSFER: "bg-floor-deep text-ink-soft",
   ADJUSTMENT: "bg-floor-deep text-ink-soft",
   STATUS: "bg-signal-soft text-attention-ink",
+  RETURN: "bg-stock-soft text-stock",
   // A estrutura usa o amarelo da sinalização de piso: fala do galpão, não do lote.
   CORRIDOR_ADDED: "bg-signal-soft text-attention-ink",
   CORRIDOR_REMOVED: "bg-danger-soft text-danger",

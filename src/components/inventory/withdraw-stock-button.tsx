@@ -1,6 +1,7 @@
 "use client";
 
 import { vibrarQueSalvou } from "@/components/shell/salvo";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
@@ -21,11 +22,28 @@ interface Props {
   preferredStockItemId?: string;
   className?: string;
   /**
-   * `link` (padrão) é o "Saída" de texto das listas, ao lado de Situação e
-   * Excluir. `botao` é o botão cheio, para quando a saída é a ação principal
-   * do cartão — como no resultado da pesquisa.
+   * `link` (padrão) é o "Separar" de texto das listas, ao lado de Situação e
+   * Excluir. `botao` é o botão cheio, para quando separar é a ação principal
+   * do cartão — como no resultado da pesquisa e no pedido.
    */
   aparencia?: "link" | "botao";
+  /**
+   * Já se sabe o pedido (a pessoa está na tela dele). Sem isto, a janela mostra
+   * o estoque e pede para escolher o pedido antes de confirmar.
+   */
+  pedido?: PedidoDaSeparacao;
+}
+
+/** Nada sai do estoque sem pedido. */
+export interface PedidoDaSeparacao {
+  id: string;
+  numero: number;
+  /**
+   * Quanto deste medicamento o pedido ainda espera; `null` quando ele ainda
+   * não está no pedido — ao separar, entra com a quantidade separada.
+   */
+  faltam: number | null;
+  cliente?: string;
 }
 
 function ExitIcon() {
@@ -49,8 +67,10 @@ function ExitIcon() {
 }
 
 /**
- * Saída (separação) de um medicamento. Mostra todas as posições que têm estoque
- * dele; o usuário escolhe manualmente de qual (ou de quais) retirar.
+ * Separação de um medicamento para um pedido. Mostra todas as posições que têm
+ * estoque dele; o usuário escolhe manualmente de qual (ou de quais) retirar.
+ * Vindo do mapa, da pesquisa ou dos medicamentos, a pessoa escolhe o pedido
+ * aberto num campo antes de confirmar — não existe saída avulsa.
  */
 export function WithdrawStockButton({ className, aparencia = "link", ...props }: Props) {
   const router = useRouter();
@@ -75,19 +95,19 @@ export function WithdrawStockButton({ className, aparencia = "link", ...props }:
           setIsOpen(true);
           dialogRef.current?.showModal();
         }}
-        title={`Registrar saída de ${props.medicationName}`}
+        title={`Separar ${props.medicationName} para um pedido`}
         className={
           aparencia === "botao"
             ? buttonClasses("primary", cn("whitespace-nowrap", className))
             : cn(
-                // 44px de altura no celular: aqui "Saída" fica a um dedo de "Excluir".
+                // 44px de altura no celular: aqui "Separar" fica a um dedo de "Excluir".
                 "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap font-semibold text-ink underline-offset-4 hover:underline lg:min-h-0",
                 className,
               )
         }
       >
         <ExitIcon />
-        {aparencia === "botao" ? "Dar saída" : "Saída"}
+        Separar
         <span className="sr-only">de {props.medicationName}</span>
       </button>
 
@@ -116,9 +136,14 @@ function WithdrawForm({
   medicationName,
   medicationCode,
   preferredStockItemId,
+  pedido: pedidoFixo,
   onDone,
   onClose,
 }: Props & { onDone: () => void; onClose: () => void }) {
+  // Pedido escolhido na própria janela, quando ela não veio de um pedido.
+  const [opcoes, setOpcoes] = useState<PedidoDaSeparacao[] | null>(pedidoFixo ? [pedidoFixo] : null);
+  const [escolhido, setEscolhido] = useState<PedidoDaSeparacao | undefined>(pedidoFixo);
+  const pedido = escolhido;
   const [lines, setLines] = useState<StockLine[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
@@ -140,6 +165,24 @@ function WithdrawForm({
     return () => controller.abort();
   }, [medicationId]);
 
+  // Pedidos abertos. Só um? Já vem escolhido.
+  useEffect(() => {
+    if (pedidoFixo) return;
+    const controller = new AbortController();
+    fetch(`/api/pedidos/para-separar?medicamento=${encodeURIComponent(medicationId)}`, {
+      signal: controller.signal,
+    })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((data: { pedidos: PedidoDaSeparacao[] }) => {
+        setOpcoes(data.pedidos);
+        if (data.pedidos.length === 1) setEscolhido(data.pedidos[0]);
+      })
+      .catch((e) => {
+        if ((e as Error).name !== "AbortError") setLoadError(true);
+      });
+    return () => controller.abort();
+  }, [medicationId, pedidoFixo]);
+
   useEffect(() => {
     if (success) {
       vibrarQueSalvou();
@@ -148,8 +191,11 @@ function WithdrawForm({
   }, [success, onDone]);
 
   // Só lote disponível pode sair; quarentena e bloqueado ficam retidos.
-  const available = (lines ?? []).filter((line) => line.status === "AVAILABLE");
+  // Lote vencido não vai para cliente.
+  const vencidoNoPedido = (line: StockLine) => line.expiry === "EXPIRED";
+  const available = (lines ?? []).filter((line) => line.status === "AVAILABLE" && !vencidoNoPedido(line));
   const held = (lines ?? []).filter((line) => line.status !== "AVAILABLE");
+  const expiredForOrder = (lines ?? []).filter((line) => line.status === "AVAILABLE" && vencidoNoPedido(line));
   const nothingAvailable = lines !== null && lines.length > 0 && available.length === 0;
 
   // Campo preenchido conta como intenção: 0 e valores inválidos viram erro, não silêncio.
@@ -162,7 +208,9 @@ function WithdrawForm({
       !Number.isInteger(requested) || requested <= 0 || requested > line.quantity,
   );
   const total = entries.reduce((sum, { requested }) => sum + requested, 0);
-  const canSubmit = entries.length > 0 && invalid.length === 0;
+  const faltam = pedido?.faltam ?? null;
+  const passaDoPedido = faltam !== null && total > faltam;
+  const canSubmit = pedido !== undefined && entries.length > 0 && invalid.length === 0 && !passaDoPedido;
 
   const payload = JSON.stringify(
     entries.map(({ line, requested }) => ({ stockItemId: line.stockItemId, quantity: requested })),
@@ -172,31 +220,53 @@ function WithdrawForm({
     ? invalid[0].requested > invalid[0].line.quantity
       ? `A quantidade informada é maior que o estoque disponível na posição ${invalid[0].line.location.positionCode}.`
       : "Informe um número inteiro maior que zero."
-    : null;
+    : passaDoPedido
+      ? `O pedido pede só mais ${formatNumber(faltam ?? 0)} unidades.`
+      : null;
 
   return (
     <form action={action} className={`flex ${JANELA_CONTEUDO_ROLAVEL} flex-col`}>
       <input type="hidden" name="lines" value={payload} />
+      {pedido && <input type="hidden" name="orderId" value={pedido.id} />}
 
       <header className="border-b border-line px-6 pb-4 pt-6">
         <h2 id={`saida-${medicationId}`} className="font-signage text-2xl font-bold">
-          Registrar saída
+          {pedidoFixo ? `Separar para o pedido nº ${pedidoFixo.numero}` : "Separar"}
         </h2>
         <p className="mt-1">
           <span className="font-semibold">{medicationName}</span>
           <span className="tabular text-sm text-steel"> — código {medicationCode}</span>
         </p>
+        {pedidoFixo && !success && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+            {pedidoFixo.cliente && (
+              <span className="flex min-w-0 items-center gap-2 text-sm">
+                <span className="truncate font-semibold text-ink">{pedidoFixo.cliente}</span>
+              </span>
+            )}
+            {pedidoFixo.faltam !== null && (
+              <span className="inline-flex rounded-full bg-signal-soft px-3 py-1 text-sm font-semibold text-attention-ink">
+                Faltam {formatNumber(pedidoFixo.faltam)} unidades neste pedido
+              </span>
+            )}
+          </div>
+        )}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+        {/* Fora da tela do pedido: o pedido é um campo, acima do estoque. */}
+        {!pedidoFixo && !success && (
+          <CampoDoPedido opcoes={opcoes} erro={loadError} escolhido={pedido} onEscolher={setEscolhido} />
+        )}
         {success ? (
           <>
             <p
               role="status"
               className="rounded-[var(--radius-panel)] border border-stock/30 bg-stock-soft px-4 py-3 text-sm font-semibold text-stock"
             >
-              Saída registrada com sucesso. {formatNumber(success.quantity)} unidades foram retiradas
-              do estoque.
+              Separação registrada. {formatNumber(success.quantity)} unidades saíram do estoque para o pedido nº{" "}
+              {pedido?.numero}
+              {pedido?.cliente ? ` — ${pedido.cliente}` : ""}.
             </p>
             <ul className="tabular mt-3 divide-y divide-line rounded-[var(--radius-panel)] border border-line text-sm">
               {success.lines.map((line) => (
@@ -235,13 +305,30 @@ function WithdrawForm({
               !
             </p>
             <h3 className="font-signage mt-3 text-xl font-bold">
-              Este medicamento não pode ter saída
+              Nada pode ser separado agora
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm text-ink-soft">
-              Nenhum lote está disponível para separação. Verifique a situação do lote antes de
-              retirar.
+              Nenhum lote deste medicamento pode sair para este pedido. Verifique a situação do
+              lote antes de retirar.
             </p>
             <ul className="mx-auto mt-4 max-w-md space-y-2 text-left">
+              {expiredForOrder.map((line) => (
+                <li
+                  key={line.stockItemId}
+                  className="rounded-[var(--radius-panel)] border border-line px-3 py-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-signage tabular font-bold">
+                      {line.location.positionCode}
+                      <span className="tabular ml-2 text-xs font-normal text-steel">
+                        lote {line.batchNumber}, {formatNumber(line.quantity)} unidades
+                      </span>
+                    </span>
+                    <ExpiryText date={line.expiryDate} state={line.expiry} inline />
+                  </div>
+                  <p className="mt-1 text-xs text-steel">Vencido: não vai para cliente.</p>
+                </li>
+              ))}
               {held.map((line) => (
                 <li
                   key={line.stockItemId}
@@ -266,7 +353,7 @@ function WithdrawForm({
         ) : (
           <>
             <p className="mb-2 text-sm text-steel">
-              Escolha de qual posição retirar. É possível usar mais de uma na mesma saída.
+              Escolha de qual posição retirar. É possível usar mais de uma na mesma separação.
             </p>
             {/* Celular: cada posição vira um cartão com o seu campo de quantidade. */}
             <ul className="space-y-2 md:hidden">
@@ -401,6 +488,25 @@ function WithdrawForm({
               </table>
             </div>
 
+            {expiredForOrder.length > 0 && (
+              <div className="mt-4 rounded-[var(--radius-panel)] border border-danger/30 bg-danger-soft/60 p-3">
+                <p className="text-sm font-semibold text-danger">
+                  {plural(expiredForOrder.length, "lote vencido", "lotes vencidos")}: não vai para cliente
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {expiredForOrder.map((line) => (
+                    <li key={line.stockItemId} className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-signage tabular font-bold">{line.location.positionCode}</span>
+                      <span className="tabular text-xs text-steel">
+                        lote {line.batchNumber}, {formatNumber(line.quantity)} unidades
+                      </span>
+                      <ExpiryText date={line.expiryDate} state={line.expiry} inline />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {held.length > 0 && (
               <div className="mt-4 rounded-[var(--radius-panel)] border border-line bg-floor/60 p-3">
                 <p className="text-sm font-semibold text-ink">
@@ -434,7 +540,7 @@ function WithdrawForm({
                 name="reason"
                 type="text"
                 maxLength={200}
-                placeholder="Ex.: separação para o setor de enfermagem"
+                placeholder="Ex.: entregue ao motorista da clínica"
                 className={inputClasses}
               />
             </div>
@@ -462,9 +568,12 @@ function WithdrawForm({
                 <span role="alert" className="text-danger">
                   {clientError ?? state?.error}
                 </span>
+              ) : !pedido && entries.length > 0 ? (
+                <span className="font-semibold text-attention-ink">Escolha o pedido para confirmar.</span>
               ) : canSubmit ? (
                 <span className="text-ink-soft">
-                  Confirmar saída de <span className="font-semibold">{formatNumber(total)}</span>{" "}
+                  Separar{" "}
+                  <span className="font-semibold">{formatNumber(total)}</span>{" "}
                   unidades de {medicationName}
                   {entries.length === 1
                     ? ` da posição ${entries[0].line.location.positionCode}?`
@@ -479,12 +588,83 @@ function WithdrawForm({
                 Cancelar
               </Button>
               <Button type="submit" disabled={pending || !canSubmit}>
-                {pending ? "Registrando…" : "Confirmar saída"}
+                {pending ? "Registrando…" : "Confirmar separação"}
               </Button>
             </div>
           </>
         )}
       </footer>
     </form>
+  );
+}
+
+/**
+ * "Pedido" — campo obrigatório da separação fora da tela do pedido. Lista os
+ * pedidos abertos (os que já pedem este remédio primeiro) e diz, do escolhido,
+ * quanto ainda falta — ou que o remédio entra no pedido ao separar.
+ */
+function CampoDoPedido({
+  opcoes,
+  erro,
+  escolhido,
+  onEscolher,
+}: {
+  opcoes: PedidoDaSeparacao[] | null;
+  erro: boolean;
+  escolhido?: PedidoDaSeparacao;
+  onEscolher: (pedido: PedidoDaSeparacao | undefined) => void;
+}) {
+  const vazio = opcoes !== null && opcoes.length === 0;
+  return (
+    <div className="mb-4 rounded-[var(--radius-panel)] border border-line bg-floor/50 p-3">
+      <label htmlFor="pedido-da-separacao" className="mb-1.5 block text-sm font-semibold text-ink">
+        Pedido
+      </label>
+      <select
+        id="pedido-da-separacao"
+        value={escolhido?.id ?? ""}
+        disabled={opcoes === null || vazio || erro}
+        onChange={(e) => onEscolher(opcoes?.find((o) => o.id === e.target.value))}
+        aria-describedby="pedido-da-separacao-info"
+        className={cn(inputClasses, "h-11")}
+      >
+        <option value="">
+          {erro
+            ? "Não foi possível carregar os pedidos"
+            : opcoes === null
+              ? "Carregando pedidos…"
+              : vazio
+                ? "Nenhum pedido aberto"
+                : "Escolha o pedido"}
+        </option>
+        {opcoes?.map((o) => (
+          <option key={o.id} value={o.id}>
+            {`Nº ${o.numero} — ${o.cliente}${o.faltam !== null ? ` · faltam ${formatNumber(o.faltam)}` : ""}`}
+          </option>
+        ))}
+      </select>
+      <p id="pedido-da-separacao-info" className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-steel">
+        {vazio ? (
+          <>
+            Nada sai do estoque sem pedido.{" "}
+            <Link href="/pedidos/novo" className="font-semibold text-ink underline underline-offset-4">
+              Abrir um pedido
+            </Link>
+          </>
+        ) : escolhido ? (
+          <>
+            {escolhido.faltam !== null ? (
+              <span className="font-semibold text-attention-ink">
+                Faltam {formatNumber(escolhido.faltam)} unidades deste remédio neste pedido.
+              </span>
+            ) : (
+              <span>Este remédio ainda não está no pedido: entra com a quantidade separada.</span>
+            )}
+          </>
+        ) : (
+          "Toda separação vai para um pedido aberto."
+        )}
+      </p>
+    </div>
   );
 }

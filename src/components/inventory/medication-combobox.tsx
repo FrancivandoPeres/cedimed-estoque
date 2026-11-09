@@ -13,6 +13,9 @@ interface Props {
   error?: string;
   /** Chamado quando um produto cadastrado é escolhido (ou deixa de estar escolhido). */
   onSelectedChange: (product: MedicationSuggestion | null) => void;
+  /** Id do campo, para o rótulo apontar para ele. Padrão: "name" (cadastro). */
+  inputId?: string;
+  placeholder?: string;
 }
 
 const MIN_CHARS = 2;
@@ -23,7 +26,13 @@ const DEBOUNCE_MS = 200;
  * Escolher uma sugestão reaproveita o produto e o seu código; um nome igual ao de
  * um produto existente (sem acento/caixa) é reconhecido automaticamente.
  */
-export function MedicationCombobox({ defaultName = "", error, onSelectedChange }: Props) {
+export function MedicationCombobox({
+  defaultName = "",
+  error,
+  onSelectedChange,
+  inputId = "name",
+  placeholder = "Digite para buscar ou cadastrar um produto",
+}: Props) {
   const [query, setQuery] = useState(defaultName);
   const [selected, setSelected] = useState<MedicationSuggestion | null>(null);
   const [results, setResults] = useState<MedicationSuggestion[]>([]);
@@ -130,7 +139,7 @@ export function MedicationCombobox({ defaultName = "", error, onSelectedChange }
     <div className="relative">
       <input type="hidden" name="medicationId" value={selected?.id ?? ""} />
       <input
-        id="name"
+        id={inputId}
         name="name"
         role="combobox"
         aria-expanded={showList}
@@ -138,9 +147,9 @@ export function MedicationCombobox({ defaultName = "", error, onSelectedChange }
         aria-autocomplete="list"
         aria-activedescendant={activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? "name-erro" : undefined}
+        aria-describedby={error ? `${inputId}-erro` : undefined}
         autoComplete="off"
-        placeholder="Digite para buscar ou cadastrar um produto"
+        placeholder={placeholder}
         value={query}
         onChange={(e) => handleChange(e.target.value)}
         onKeyDown={handleKeyDown}
@@ -203,7 +212,7 @@ export function MedicationCombobox({ defaultName = "", error, onSelectedChange }
         </p>
       )}
       {error && (
-        <p id="name-erro" className="mt-1 text-sm text-danger">
+        <p id={`${inputId}-erro`} className="mt-1 text-sm text-danger">
           {error}
         </p>
       )}

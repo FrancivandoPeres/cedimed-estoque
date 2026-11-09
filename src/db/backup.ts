@@ -39,6 +39,11 @@ export const TABLE_ORDER = [
   { nome: "invoices", tabela: schema.invoices },
   { nome: "batches", tabela: schema.batches },
   { nome: "stock_items", tabela: schema.stockItems },
+  // Pedidos antes das movimentações: a saída de um pedido aponta para ele.
+  { nome: "customers", tabela: schema.customers },
+  { nome: "orders", tabela: schema.orders },
+  { nome: "order_items", tabela: schema.orderItems },
+  { nome: "order_events", tabela: schema.orderEvents },
   { nome: "stock_movements", tabela: schema.stockMovements },
   // Depois de warehouses e users, de quem depende; não depende de corridors.
   { nome: "structure_events", tabela: schema.structureEvents },

@@ -39,9 +39,9 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       },
       {
         permission: "stock:move",
-        label: "Dar saída",
-        description: "Retirar unidades de uma posição, gerando movimentação de saída.",
-        where: "Medicamentos, Mapa do estoque",
+        label: "Montar e separar pedidos",
+        description: "Abrir pedidos e separar as unidades de cada um. Nada sai do estoque sem pedido.",
+        where: "Pedidos, Mapa do estoque, Pesquisa, Medicamentos",
       },
       {
         permission: "stock:delete",

@@ -160,7 +160,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                       <div>
                         <dt className="text-xs text-steel">Quantidade</dt>
                         <dd className="font-semibold">
-                          {row.type === "ENTRY" ? "+" : row.type === "EXIT" ? "−" : ""}
+                          {row.type === "ENTRY" || row.type === "RETURN" ? "+" : row.type === "EXIT" ? "−" : ""}
                           {formatNumber(row.quantity)}
                         </dd>
                       </div>
@@ -208,6 +208,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                       </span>
                     </p>
                     {row.reason && <p className="mt-1 text-xs text-steel">{row.reason}</p>}
+                    <PedidoDaSaida row={row} />
                   </li>
                 );
               })}
@@ -311,6 +312,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                         <p className="font-semibold text-ink">{row.medicationName}</p>
                         <p className="tabular text-xs text-steel">{row.medicationCode}</p>
                         {row.reason && <p className="mt-1 max-w-56 text-xs text-steel">{row.reason}</p>}
+                        <PedidoDaSaida row={row} />
                       </td>
                       {/* Só na entrada: numa transferência, de onde o lote veio é ruído. */}
                       <td className="tabular px-4 py-3">
@@ -323,7 +325,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
                         <ExpiryText date={row.expiryDate} state={getExpiryState(row.expiryDate)} inline />
                       </td>
                       <td className="tabular px-4 py-3 text-right font-semibold">
-                        {row.type === "ENTRY" ? "+" : row.type === "EXIT" ? "−" : ""}
+                        {row.type === "ENTRY" || row.type === "RETURN" ? "+" : row.type === "EXIT" ? "−" : ""}
                         {formatNumber(row.quantity)}
                       </td>
                       <td className="tabular whitespace-nowrap px-4 py-3">
@@ -369,5 +371,21 @@ export default async function MovementsPage({ searchParams }: PageProps<"/movime
         className="mt-4"
       />
     </>
+  );
+}
+
+/** Saída feita para um pedido: o número e o cliente, com o caminho até o pedido. */
+function PedidoDaSaida({ row }: { row: { orderId?: string | null; orderNumber?: number | null; customerName?: string | null } }) {
+  if (!row.orderId || row.orderNumber == null) return null;
+  return (
+    <p className="mt-1 text-xs">
+      <Link
+        href={`/pedidos/${row.orderId}`}
+        className={`${ALVO_DE_TOQUE} font-semibold text-ink underline underline-offset-4`}
+      >
+        Pedido nº {row.orderNumber}
+      </Link>
+      {row.customerName && <span className="text-steel"> · {row.customerName}</span>}
+    </p>
   );
 }

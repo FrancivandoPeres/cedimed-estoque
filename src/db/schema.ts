@@ -368,6 +368,118 @@ export const stockItems = pgTable(
   ],
 );
 
+// ─── Pedidos: quem levou o quê (registro, sem valores) ────────────────────
+
+/**
+ * Cliente de um pedido: pessoa ou empresa. Cadastro próprio, como o
+ * fornecedor, para o mesmo cliente não virar vários escritos de jeitos
+ * diferentes — e para "o que o cliente X já levou?" ter resposta.
+ *
+ * CPF/CNPJ e telefone são opcionais: no balcão, às vezes só há o nome.
+ */
+export const customers = pgTable(
+  "customers",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    /** Chave de comparação (sem acento/caixa/espaços extras), como em medications. */
+    searchName: text("search_name").notNull(),
+    /** Só os dígitos: 11 (CPF) ou 14 (CNPJ). */
+    document: text("document"),
+    /** Só os dígitos, com DDD. */
+    phone: text("phone"),
+    ...timestamps,
+  },
+  (t) => [
+    index("customers_search_name_idx").on(t.searchName),
+    uniqueIndex("customers_document_uq").on(t.document),
+  ],
+);
+
+export const ORDER_STATUSES = ["OPEN", "DONE", "CANCELED"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+/**
+ * Pedido de um cliente: a lista do que ele quer, que a equipe vai separando.
+ * Não guarda preço nem pagamento — é o registro físico de o que saiu, de qual
+ * lote, para quem. É ele que responde "quem recebeu o lote L8557X?" no dia em
+ * que um lote precisar ser recolhido.
+ *
+ * Nunca é apagado: cancelado continua aqui, com o motivo.
+ */
+export const orders = pgTable(
+  "orders",
+  {
+    id: id(),
+    /** Número para as pessoas (Pedido nº 15): sequencial, nunca reaproveitado. */
+    number: integer("number").notNull().unique(),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => customers.id, { onDelete: "restrict" }),
+    status: text("status", { enum: ORDER_STATUSES }).notNull().default("OPEN"),
+    notes: text("notes"),
+    createdBy: text("created_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    /** Quem concluiu ou cancelou, e quando. */
+    closedBy: text("closed_by").references(() => users.id, { onDelete: "restrict" }),
+    closedAt: timestamp("closed_at", { withTimezone: true, mode: "date" }),
+    cancelReason: text("cancel_reason"),
+    ...timestamps,
+  },
+  (t) => [
+    index("orders_status_created_idx").on(t.status, t.createdAt),
+    index("orders_customer_idx").on(t.customerId),
+  ],
+);
+
+/** Um medicamento do pedido e quanto o cliente quer dele. */
+export const orderItems = pgTable(
+  "order_items",
+  {
+    id: id(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    medicationId: text("medication_id")
+      .notNull()
+      .references(() => medications.id, { onDelete: "restrict" }),
+    quantity: integer("quantity").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    // O mesmo medicamento aparece uma vez só no pedido: a quantidade é uma.
+    uniqueIndex("order_items_order_medication_uq").on(t.orderId, t.medicationId),
+    check("order_items_quantity_positive", sql`${t.quantity} > 0`),
+  ],
+);
+
+export const ORDER_EVENT_TYPES = ["CREATED", "ITEM_ADDED", "ITEM_REMOVED", "DONE", "CANCELED"] as const;
+export type OrderEventType = (typeof ORDER_EVENT_TYPES)[number];
+
+/**
+ * O histórico do pedido: quem abriu, quem pôs e tirou cada item, quem concluiu
+ * ou cancelou. As separações não entram aqui — cada uma já é uma movimentação
+ * de saída, com o pedido marcado (`stock_movements.order_id`). Somente inserção.
+ */
+export const orderEvents = pgTable(
+  "order_events",
+  {
+    id: id(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    type: text("type", { enum: ORDER_EVENT_TYPES }).notNull(),
+    /** Texto pronto para a tela: "Dipirona 500mg — 30 unidades", o motivo do cancelamento… */
+    detail: text("detail"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [index("order_events_order_idx").on(t.orderId, t.createdAt)],
+);
+
 // ─── Movimentações (livro-razão, somente inserção) ─────────────────────────
 
 export const STOCK_MOVEMENT_TYPES = [
@@ -377,6 +489,8 @@ export const STOCK_MOVEMENT_TYPES = [
   "ADJUSTMENT",
   /** Mudança de situação do lote (liberação, quarentena, bloqueio). */
   "STATUS",
+  /** Pedido cancelado: o que tinha sido separado volta para a posição de onde saiu. */
+  "RETURN",
 ] as const;
 export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
 
@@ -402,9 +516,12 @@ export const stockMovements = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
+    /** Saída feita para um pedido: liga o lote ao cliente que o recebeu. */
+    orderId: text("order_id").references(() => orders.id, { onDelete: "restrict" }),
     createdAt: timestamps.createdAt,
   },
   (t) => [
+    index("stock_movements_order_idx").on(t.orderId),
     index("stock_movements_batch_idx").on(t.batchId),
     index("stock_movements_created_idx").on(t.createdAt),
     // Filtros da tela de movimentações.

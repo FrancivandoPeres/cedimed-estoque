@@ -11,7 +11,8 @@ export type NavIcon =
   | "check"
   | "truck"
   | "users"
-  | "ledger";
+  | "ledger"
+  | "order";
 
 export interface NavItem {
   label: string;
@@ -34,6 +35,7 @@ export const HREFS_DA_BARRA = ["/pesquisa", "/mapa", "/lotes-retidos"] as const;
 export const NAV_ITEMS: NavItem[] = [
   { label: "Painel", href: "/", icon: "panel", permission: "stock:read" },
   { label: "Mapa do estoque", href: "/mapa", icon: "map", permission: "stock:read" },
+  { label: "Pedidos", href: "/pedidos", icon: "order", permission: "stock:read" },
   { label: "Lotes retidos", href: "/lotes-retidos", icon: "hold", permission: "stock:read" },
   { label: "Medicamentos", href: "/medicamentos", icon: "list", permission: "stock:read" },
   { label: "Cadastrar medicamento", href: "/medicamentos/novo", icon: "add", permission: "stock:write" },

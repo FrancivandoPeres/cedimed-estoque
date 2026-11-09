@@ -10,8 +10,9 @@ const quantity = z.preprocess(
 );
 
 /**
- * Saída de estoque: uma ou mais posições do mesmo medicamento em uma operação.
- * A posição é sempre escolhida pelo usuário — o sistema nunca decide sozinho.
+ * Separação: uma ou mais posições do mesmo medicamento em uma operação, sempre
+ * para um pedido. A posição é escolhida pelo usuário — o sistema nunca decide
+ * sozinho.
  */
 export const WithdrawStockSchema = z.object({
   lines: z
@@ -28,6 +29,11 @@ export const WithdrawStockSchema = z.object({
     .max(200, { error: "Use no máximo 200 caracteres." })
     .optional()
     .transform((value) => value || undefined),
+  /** Nada sai do estoque sem pedido. */
+  orderId: z
+    .string({ error: "Escolha para qual pedido é a separação." })
+    .trim()
+    .min(1, { error: "Escolha para qual pedido é a separação." }),
 });
 
 export interface WithdrawStockLine {
@@ -39,4 +45,5 @@ export interface WithdrawStockLine {
 export interface WithdrawStockInput {
   lines: WithdrawStockLine[];
   reason?: string;
+  orderId: string;
 }

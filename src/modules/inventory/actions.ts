@@ -9,6 +9,7 @@ import { type RegisterStockField, RegisterStockSchema } from "./register-schema"
 import { deleteStockItem, StockItemNotFoundError } from "./delete-stock-item";
 import { InventoryRuleError, registerStock } from "./register-stock";
 import { WithdrawStockSchema } from "./withdraw-schema";
+import { PedidoError } from "@/modules/orders/orders";
 import {
   InsufficientStockError,
   MixedMedicationError,
@@ -114,12 +115,20 @@ export async function withdrawStockAction(
     return { error: "Não foi possível ler as quantidades informadas. Tente de novo." };
   }
 
-  const parsed = WithdrawStockSchema.safeParse({ lines, reason: formData.get("reason") });
+  const parsed = WithdrawStockSchema.safeParse({
+    lines,
+    reason: formData.get("reason") ?? undefined,
+    orderId: formData.get("orderId") ?? undefined,
+  });
   if (!parsed.success) {
     const { formErrors, fieldErrors } = z.flattenError(parsed.error);
     return {
       error:
-        fieldErrors.lines?.[0] ?? fieldErrors.reason?.[0] ?? formErrors[0] ?? "Revise as quantidades.",
+        fieldErrors.orderId?.[0] ??
+        fieldErrors.lines?.[0] ??
+        fieldErrors.reason?.[0] ??
+        formErrors[0] ??
+        "Revise as quantidades.",
     };
   }
 
@@ -130,7 +139,8 @@ export async function withdrawStockAction(
       error instanceof InsufficientStockError ||
       error instanceof StockItemNotFoundError ||
       error instanceof MixedMedicationError ||
-      error instanceof UnavailableStockError
+      error instanceof UnavailableStockError ||
+      error instanceof PedidoError
     ) {
       return { error: error.message };
     }

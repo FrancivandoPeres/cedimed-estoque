@@ -21,6 +21,7 @@ import { treatmentName } from "@/modules/auth/display-name";
 import { can, ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
 import { getHeldStockTotals } from "@/modules/inventory/held-queries";
 import { countPendingReleaseRequests } from "@/modules/inventory/release-queries";
+import { contarPedidosAbertos } from "@/modules/orders/queries";
 import { currentVersion } from "@/lib/version";
 import { DEFAULT_THEME, isTheme, type Theme, THEME_COOKIE } from "@/modules/theme/theme";
 
@@ -32,14 +33,20 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // A barra do celular só mostra o que a pessoa pode abrir — a mesma lista do menu.
   const itensDaBarra = HREFS_DA_BARRA.flatMap((href) => items.filter((item) => item.href === href));
   // Aviso no menu: pedidos de liberação esperando quem pode aprovar.
-  const [pendingReleases, heldTotals, aviso] = await Promise.all([
+  const [pendingReleases, heldTotals, aviso, pedidosAbertos] = await Promise.all([
     can(user, "status:approve") ? countPendingReleaseRequests() : 0,
     getHeldStockTotals(),
     // Recado do sistema para esta pessoa, se houver um esperando.
     avisoPendente(db, user.id),
+    // Pedidos esperando separação: o número fica no menu, como os retidos.
+    contarPedidosAbertos(),
   ]);
   // Os mesmos números no menu e na barra do celular.
-  const badges = { "/liberacoes": pendingReleases, "/lotes-retidos": heldTotals.count };
+  const badges = {
+    "/liberacoes": pendingReleases,
+    "/lotes-retidos": heldTotals.count,
+    "/pedidos": pedidosAbertos,
+  };
 
   return (
     /*
