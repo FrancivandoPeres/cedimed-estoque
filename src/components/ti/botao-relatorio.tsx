@@ -6,6 +6,7 @@ import { dadosDoRelatorio } from "@/modules/ti/relatorio-actions";
 import {
   nomeDoArquivo,
   type TabelaRelatorio,
+  tabelaClientes,
   tabelaEntradas,
   tabelaFornecedores,
   tabelaSaidas,
@@ -35,7 +36,7 @@ export function BotaoRelatorio({ dias = 90 }: { dias?: number }) {
         setErro("Seu acesso não inclui o relatório. Fale com a T.I.");
         return;
       }
-      const { entradas, saidas, fornecedores } = dados;
+      const { entradas, saidas, fornecedores, clientes } = dados;
       const { jsPDF } = await import("jspdf");
       const agora = new Date();
       const doc = new jsPDF({ unit: "mm", format: "a4" });
@@ -61,6 +62,7 @@ export function BotaoRelatorio({ dias = 90 }: { dias?: number }) {
         tabelaEntradas(entradas),
         tabelaSaidas(saidas),
         tabelaFornecedores(fornecedores),
+        tabelaClientes(clientes),
       ]) {
         y = desenharTabela(doc, tabela, margem, y, largura);
         y += 10;
@@ -76,8 +78,9 @@ export function BotaoRelatorio({ dias = 90 }: { dias?: number }) {
     <div className="rounded-[var(--radius-panel)] border border-line bg-floor px-3.5 py-3">
       <p className="text-sm font-semibold text-ink">Relatório da operação</p>
       <p className="mt-0.5 text-xs text-steel">
-        Os cinco medicamentos que mais entraram, os que mais saíram e os cinco fornecedores mais
-        pedidos nos últimos {dias} dias.
+        Os cinco medicamentos que mais entraram, os que mais saíram, os cinco
+        fornecedores mais pedidos e os cinco clientes que mais receberam nos
+        últimos {dias} dias.
       </p>
 
       <button
@@ -94,8 +97,15 @@ export function BotaoRelatorio({ dias = 90 }: { dias?: number }) {
           aria-hidden="true"
           className="size-4"
         >
-          <path d="M12 3v12m0 0 4-4m-4 4-4-4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" strokeLinecap="round" />
+          <path
+            d="M12 3v12m0 0 4-4m-4 4-4-4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"
+            strokeLinecap="round"
+          />
         </svg>
         {gerando ? "Gerando…" : "Baixar PDF"}
       </button>
@@ -143,7 +153,7 @@ function desenharTabela(
   doc.setFont("helvetica", "bold").setFontSize(9).setTextColor(90);
   tabela.colunas.forEach((coluna, i) => {
     const direita = i > aDireita;
-    doc.text(coluna, direita ? x[i] + (tabela.pesos[i] * largura) : x[i], y, {
+    doc.text(coluna, direita ? x[i] + tabela.pesos[i] * largura : x[i], y, {
       align: direita ? "right" : "left",
     });
   });

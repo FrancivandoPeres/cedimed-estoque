@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   nomeDoArquivo,
+  tabelaClientes,
   tabelaEntradas,
   tabelaFornecedores,
   tabelaSaidas,
@@ -28,7 +29,13 @@ const fornecedor = (extra = {}) => ({
 describe("tabelaEntradas", () => {
   it("numera as linhas e formata o milhar como o brasileiro lê", () => {
     const t = tabelaEntradas([med()]);
-    expect(t.linhas[0]).toEqual(["1", "Amoxicilina 500mg", "MED-04", "1.479", "2"]);
+    expect(t.linhas[0]).toEqual([
+      "1",
+      "Amoxicilina 500mg",
+      "MED-04",
+      "1.479",
+      "2",
+    ]);
   });
 
   it("as larguras das colunas somam a página inteira", () => {
@@ -65,7 +72,14 @@ describe("tabelaSaidas", () => {
 describe("tabelaFornecedores", () => {
   it("mostra notas, produtos e unidades — as três medidas do ranking", () => {
     const t = tabelaFornecedores([fornecedor()]);
-    expect(t.colunas).toEqual(["#", "Fornecedor", "CNPJ", "Notas", "Produtos", "Unidades"]);
+    expect(t.colunas).toEqual([
+      "#",
+      "Fornecedor",
+      "CNPJ",
+      "Notas",
+      "Produtos",
+      "Unidades",
+    ]);
     expect(t.linhas[0]).toEqual([
       "1",
       "Panpharma Distribuidora",
@@ -104,6 +118,62 @@ describe("nomeDoArquivo", () => {
    * Sem o fuso fixo, o relatório sairia datado de amanhã.
    */
   it("usa o fuso do galpão, não o do servidor", () => {
-    expect(nomeDoArquivo(30, new Date("2026-10-19T02:30:00Z"))).toContain("2026-10-18");
+    expect(nomeDoArquivo(30, new Date("2026-10-19T02:30:00Z"))).toContain(
+      "2026-10-18",
+    );
+  });
+});
+
+describe("tabelaClientes", () => {
+  const cliente = (extra = {}) => ({
+    customerId: "c1",
+    name: "Clínica Bem Estar",
+    document: "11222333000181",
+    units: 1198,
+    pedidos: 2,
+    medicamentos: 3,
+    ...extra,
+  });
+
+  it("mostra pedidos, medicamentos e unidades, com o documento formatado", () => {
+    const t = tabelaClientes([
+      cliente(),
+      cliente({ customerId: "c2", name: "Maria", document: "61903848385" }),
+    ]);
+    expect(t.colunas).toEqual([
+      "#",
+      "Cliente",
+      "CPF/CNPJ",
+      "Pedidos",
+      "Medicamentos",
+      "Unidades",
+    ]);
+    expect(t.linhas[0]).toEqual([
+      "1",
+      "Clínica Bem Estar",
+      "11.222.333/0001-81",
+      "2",
+      "3",
+      "1.198",
+    ]);
+    expect(t.linhas[1][2]).toBe("619.038.483-85");
+  });
+
+  it("cliente sem documento ganha um traço, não um buraco", () => {
+    expect(tabelaClientes([cliente({ document: null })]).linhas[0][2]).toBe(
+      "-",
+    );
+  });
+
+  it("as larguras das colunas somam a página inteira", () => {
+    const t = tabelaClientes([cliente()]);
+    expect(t.pesos).toHaveLength(t.colunas.length);
+    expect(t.pesos.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 5);
+  });
+
+  it("sem pedido concluído, sobra a frase", () => {
+    const t = tabelaClientes([]);
+    expect(t.linhas).toEqual([]);
+    expect(t.vazio).toBe("Nenhum pedido concluído no período.");
   });
 });

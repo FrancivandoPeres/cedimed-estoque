@@ -3,13 +3,25 @@
 import { db } from "@/db/client";
 import { requireUser } from "@/modules/auth/dal";
 import { can } from "@/modules/auth/permissions";
-import type { FornecedorRanking, SaidaRanking } from "./queries";
-import { isPeriodo, type Periodo, topEntradas, topFornecedores, topSaidas } from "./queries";
+import type {
+  ClienteRanking,
+  FornecedorRanking,
+  SaidaRanking,
+} from "./queries";
+import {
+  isPeriodo,
+  type Periodo,
+  topClientes,
+  topEntradas,
+  topFornecedores,
+  topSaidas,
+} from "./queries";
 
 export interface DadosDoRelatorio {
   entradas: SaidaRanking[];
   saidas: SaidaRanking[];
   fornecedores: FornecedorRanking[];
+  clientes: ClienteRanking[];
   dias: Periodo;
 }
 
@@ -24,17 +36,20 @@ export interface DadosDoRelatorio {
  * A porta é a mesma do botão: sem `reports:export`, não há resposta. Esconder
  * o botão não protege nada — quem souber o nome da ação chamaria direto.
  */
-export async function dadosDoRelatorio(dias: number): Promise<DadosDoRelatorio | null> {
+export async function dadosDoRelatorio(
+  dias: number,
+): Promise<DadosDoRelatorio | null> {
   const user = await requireUser();
   if (!can(user, "reports:export")) return null;
 
   const janela: Periodo = isPeriodo(dias) ? (dias as Periodo) : 90;
 
-  const [entradas, saidas, fornecedores] = await Promise.all([
+  const [entradas, saidas, fornecedores, clientes] = await Promise.all([
     topEntradas(db, janela),
     topSaidas(db, janela),
     topFornecedores(db, janela),
+    topClientes(db, janela),
   ]);
 
-  return { entradas, saidas, fornecedores, dias: janela };
+  return { entradas, saidas, fornecedores, clientes, dias: janela };
 }

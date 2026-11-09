@@ -1,5 +1,10 @@
+import { formatDocument } from "@/modules/orders/order-schema";
 import { formatCnpj } from "@/modules/suppliers/cnpj";
-import type { FornecedorRanking, SaidaRanking } from "./queries";
+import type {
+  ClienteRanking,
+  FornecedorRanking,
+  SaidaRanking,
+} from "./queries";
 
 /**
  * O relatório da operação, montado como tabelas de texto.
@@ -54,7 +59,9 @@ export function tabelaSaidas(itens: SaidaRanking[]): TabelaRelatorio {
   };
 }
 
-export function tabelaFornecedores(itens: FornecedorRanking[]): TabelaRelatorio {
+export function tabelaFornecedores(
+  itens: FornecedorRanking[],
+): TabelaRelatorio {
   return {
     titulo: "Top 5 fornecedores",
     colunas: ["#", "Fornecedor", "CNPJ", "Notas", "Produtos", "Unidades"],
@@ -68,6 +75,31 @@ export function tabelaFornecedores(itens: FornecedorRanking[]): TabelaRelatorio 
       numero.format(item.units),
     ]),
     vazio: "Nenhuma nota lançada no período.",
+  };
+}
+
+/** Para quem mais se entregou: só pedidos concluídos no período. */
+export function tabelaClientes(itens: ClienteRanking[]): TabelaRelatorio {
+  return {
+    titulo: "Top 5 clientes",
+    colunas: [
+      "#",
+      "Cliente",
+      "CPF/CNPJ",
+      "Pedidos",
+      "Medicamentos",
+      "Unidades",
+    ],
+    pesos: [0.05, 0.35, 0.22, 0.11, 0.14, 0.13],
+    linhas: itens.map((item, i) => [
+      String(i + 1),
+      item.name,
+      item.document ? formatDocument(item.document) : "-",
+      String(item.pedidos),
+      String(item.medicamentos),
+      numero.format(item.units),
+    ]),
+    vazio: "Nenhum pedido concluído no período.",
   };
 }
 
