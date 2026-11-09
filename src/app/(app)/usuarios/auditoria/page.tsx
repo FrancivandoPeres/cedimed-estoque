@@ -23,9 +23,11 @@ import { requirePermission } from "@/modules/auth/dal";
 import { ROLE_SHORT_LABELS } from "@/modules/auth/permissions";
 import { db } from "@/db/client";
 import { formatCnpj } from "@/modules/suppliers/cnpj";
+import { formatDocument } from "@/modules/orders/order-schema";
 import {
   isPeriodo,
   type Periodo,
+  topClientes,
   topEntradas,
   topFornecedores,
   topSaidas,
@@ -52,49 +54,64 @@ const TROCA_DE_NOME: AccessAuditAction[] = [
   "NAME_HISTORY_CLEARED",
 ];
 
-export default async function GestaoTiPage({ searchParams }: PageProps<"/usuarios/auditoria">) {
+export default async function GestaoTiPage({
+  searchParams,
+}: PageProps<"/usuarios/auditoria">) {
   await requirePermission("audit:read");
   const params = await searchParams;
   const { dias: diasParam } = params;
 
-  const dias: Periodo = isPeriodo(diasParam) ? (Number(diasParam) as Periodo) : 30;
-  const paginaPedida = Number(typeof params.pagina === "string" ? params.pagina : 1);
+  const dias: Periodo = isPeriodo(diasParam)
+    ? (Number(diasParam) as Periodo)
+    : 30;
+  const paginaPedida = Number(
+    typeof params.pagina === "string" ? params.pagina : 1,
+  );
 
   // "?tudo=1" ignora a marca da limpeza: é a prova de que nada se perdeu.
   const verTudo = params.tudo === "1";
   const marco = verTudo ? null : await marcoDaLimpeza(db);
 
-  const [entradas, saidas, fornecedores, historico, copias] = await Promise.all([
-    topEntradas(db, dias),
-    topSaidas(db, dias),
-    topFornecedores(db, dias),
-    listAccessAuditPage({
-      actions: TROCA_DE_NOME,
-      page: Number.isInteger(paginaPedida) && paginaPedida > 0 ? paginaPedida : 1,
-      desde: marco,
-    }),
-    // Nunca lança: no pior caso devolve "não deu para conferir", e a tela abre.
-    estadoDasCopias(),
-  ]);
+  const [entradas, saidas, fornecedores, clientes, historico, copias] =
+    await Promise.all([
+      topEntradas(db, dias),
+      topSaidas(db, dias),
+      topFornecedores(db, dias),
+      topClientes(db, dias),
+      listAccessAuditPage({
+        actions: TROCA_DE_NOME,
+        page:
+          Number.isInteger(paginaPedida) && paginaPedida > 0 ? paginaPedida : 1,
+        desde: marco,
+      }),
+      // Nunca lança: no pior caso devolve "não deu para conferir", e a tela abre.
+      estadoDasCopias(),
+    ]);
   const { entries } = historico;
 
   // Quantas trocas o botão "Limpar tela" faria sair da vista agora.
-  const limpaveis = entries.filter((e) => e.action !== "NAME_HISTORY_CLEARED").length;
+  const limpaveis = entries.filter(
+    (e) => e.action !== "NAME_HISTORY_CLEARED",
+  ).length;
 
   const url = (proximosDias: number) =>
-    proximosDias === 30 ? "/usuarios/auditoria" : `/usuarios/auditoria?dias=${proximosDias}`;
+    proximosDias === 30
+      ? "/usuarios/auditoria"
+      : `/usuarios/auditoria?dias=${proximosDias}`;
 
   const chip = (ativo: boolean) =>
     cn(
       "inline-flex h-9 items-center rounded-full border px-3 text-sm font-semibold transition-colors",
-      ativo ? "border-ink bg-ink text-on-ink" : "border-line text-steel hover:border-steel hover:text-ink",
+      ativo
+        ? "border-ink bg-ink text-on-ink"
+        : "border-line text-steel hover:border-steel hover:text-ink",
     );
 
   return (
     <>
       <PageHeader
         title="Gestão da T.I."
-        description="Como o galpão se moveu no período e quem trocou qual nome. O registro nunca é alterado nem apagado."
+        description="Como o galpão se moveu no período, para quem entregou e quem trocou qual nome. O registro nunca é alterado nem apagado."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link href={url(30)} className={chip(dias === 30)}>
@@ -133,8 +150,8 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
           <Panel title="Top 5 entrada" count={entradas.length}>
             {entradas.length === 0 ? (
               <EmptyState title="Nenhuma entrada nesse período">
-                O ranking se monta sozinho conforme os lotes são cadastrados. Tente uma janela
-                maior.
+                O ranking se monta sozinho conforme os lotes são cadastrados.
+                Tente uma janela maior.
               </EmptyState>
             ) : (
               <RankingMovimento itens={entradas} tom="entrada" />
@@ -144,8 +161,8 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
           <Panel title="Top 5 saída" count={saidas.length}>
             {saidas.length === 0 ? (
               <EmptyState title="Nenhuma saída nesse período">
-                Quando alguém retirar unidades de uma posição, o ranking se monta sozinho. Tente
-                uma janela maior.
+                Quando alguém retirar unidades de uma posição, o ranking se
+                monta sozinho. Tente uma janela maior.
               </EmptyState>
             ) : (
               <RankingMovimento itens={saidas} tom="saida" />
@@ -153,41 +170,116 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
           </Panel>
         </div>
 
-        <Panel title="Top 5 Fornecedores" count={fornecedores.length}>
-          {fornecedores.length === 0 ? (
-            <EmptyState title="Nenhuma entrada nesse período">
-              Os fornecedores aparecem aqui conforme as notas são lançadas no cadastro.
-            </EmptyState>
-          ) : (
-            <ol className="divide-y divide-line">
-              {fornecedores.map((f, i) => (
-                <li key={f.supplierId} className="flex items-start gap-4 px-5 py-3.5">
-                  <span className="font-signage tabular w-5 shrink-0 text-right text-sm font-bold text-steel">
-                    {i + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <p className="truncate font-semibold text-ink">{f.name}</p>
-                      <p className="tabular shrink-0 text-sm text-steel">
-                        <span className="font-signage text-base font-bold text-ink">{f.notas}</span>{" "}
-                        {f.notas === 1 ? "nota" : "notas"}
+        {/*
+          De quem o galpão recebe e para quem ele entrega, lado a lado — as
+          duas pontas de fora. Cliente conta só pedido concluído no período.
+        */}
+        <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+          <Panel title="Top 5 Fornecedores" count={fornecedores.length}>
+            {fornecedores.length === 0 ? (
+              <EmptyState title="Nenhuma entrada nesse período">
+                Os fornecedores aparecem aqui conforme as notas são lançadas no
+                cadastro.
+              </EmptyState>
+            ) : (
+              <ol className="divide-y divide-line">
+                {fornecedores.map((f, i) => (
+                  <li
+                    key={f.supplierId}
+                    className="flex items-start gap-4 px-5 py-3.5"
+                  >
+                    <span className="font-signage tabular w-5 shrink-0 text-right text-sm font-bold text-steel">
+                      {i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <p className="truncate font-semibold text-ink">
+                          {f.name}
+                        </p>
+                        <p className="tabular shrink-0 text-sm text-steel">
+                          <span className="font-signage text-base font-bold text-ink">
+                            {f.notas}
+                          </span>{" "}
+                          {f.notas === 1 ? "nota" : "notas"}
+                        </p>
+                      </div>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-steel">
+                        <span className="tabular">
+                          {f.produtos}{" "}
+                          {f.produtos === 1 ? "produto" : "produtos"}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular">
+                          {formatNumber(f.units)} un
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular">{formatCnpj(f.cnpj)}</span>
                       </p>
                     </div>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-steel">
-                      <span className="tabular">
-                        {f.produtos} {f.produtos === 1 ? "produto" : "produtos"}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Panel>
+
+          <Panel title="Top 5 Clientes" count={clientes.length}>
+            {clientes.length === 0 ? (
+              <EmptyState title="Nenhum pedido concluído nesse período">
+                Os clientes aparecem aqui conforme os pedidos são concluídos.
+                Tente uma janela maior.
+              </EmptyState>
+            ) : (
+              <ol className="divide-y divide-line">
+                {clientes.map((c, i) => (
+                  <li key={c.customerId}>
+                    <Link
+                      href={`/pedidos/clientes/${c.customerId}`}
+                      className="flex items-start gap-4 px-5 py-3.5 transition-colors hover:bg-floor/60"
+                    >
+                      <span className="font-signage tabular w-5 shrink-0 text-right text-sm font-bold text-steel">
+                        {i + 1}
                       </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular">{formatNumber(f.units)} un</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular">{formatCnpj(f.cnpj)}</span>
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Panel>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                          <p className="truncate font-semibold text-ink">
+                            {c.name}
+                          </p>
+                          <p className="tabular shrink-0 text-sm text-steel">
+                            <span className="font-signage text-base font-bold text-ink">
+                              {formatNumber(c.units)}
+                            </span>{" "}
+                            un
+                          </p>
+                        </div>
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-steel">
+                          <span className="tabular">
+                            {c.pedidos} {c.pedidos === 1 ? "pedido" : "pedidos"}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular">
+                            {c.medicamentos}{" "}
+                            {c.medicamentos === 1
+                              ? "medicamento"
+                              : "medicamentos"}
+                          </span>
+                          {c.document && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="tabular">
+                                {c.document.length === 14 ? "CNPJ" : "CPF"}{" "}
+                                {formatDocument(c.document)}
+                              </span>
+                            </>
+                          )}
+                        </p>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Panel>
+        </div>
 
         {/*
           Histórico dos Nomes.
@@ -230,8 +322,9 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
         >
           {entries.length === 0 ? (
             <EmptyState title="Nenhum nome foi trocado ainda">
-              Quando alguém mudar como quer ser chamado, ou a T.I. corrigir o nome de um cadastro,
-              a linha aparece aqui — e fica. Nada neste registro é alterado nem apagado.
+              Quando alguém mudar como quer ser chamado, ou a T.I. corrigir o
+              nome de um cadastro, a linha aparece aqui — e fica. Nada neste
+              registro é alterado nem apagado.
             </EmptyState>
           ) : (
             /*
@@ -277,27 +370,30 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
                         {entry.previousValue === "1"
                           ? "1 troca saiu desta vista"
                           : `${entry.previousValue ?? 0} trocas saíram desta vista`}{" "}
-                        — nenhuma foi apagada, todas continuam em &ldquo;ver tudo&rdquo;.
+                        — nenhuma foi apagada, todas continuam em &ldquo;ver
+                        tudo&rdquo;.
                       </span>
                     </p>
                   ) : (
-                  <>
-                  {/* A troca é o assunto do cartão, então é ela que fica grande. */}
-                  <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="text-steel line-through">
-                      {describeAuditValue(entry.previousValue) || "sem nome escolhido"}
-                    </span>
-                    <span aria-hidden="true" className="text-steel">
-                      &rarr;
-                    </span>
-                    <span className="font-signage text-lg font-bold text-ink">
-                      {describeAuditValue(entry.newValue) || "sem nome escolhido"}
-                    </span>
-                  </p>
-                  <p className="mt-0.5 break-all text-xs text-steel">
-                    na conta {entry.targetEmail}
-                  </p>
-                  </>
+                    <>
+                      {/* A troca é o assunto do cartão, então é ela que fica grande. */}
+                      <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                        <span className="text-steel line-through">
+                          {describeAuditValue(entry.previousValue) ||
+                            "sem nome escolhido"}
+                        </span>
+                        <span aria-hidden="true" className="text-steel">
+                          &rarr;
+                        </span>
+                        <span className="font-signage text-lg font-bold text-ink">
+                          {describeAuditValue(entry.newValue) ||
+                            "sem nome escolhido"}
+                        </span>
+                      </p>
+                      <p className="mt-0.5 break-all text-xs text-steel">
+                        na conta {entry.targetEmail}
+                      </p>
+                    </>
                   )}
 
                   {/*
@@ -355,7 +451,10 @@ export default async function GestaoTiPage({ searchParams }: PageProps<"/usuario
           pagina={historico.page}
           total={historico.pageCount}
           href={(n) =>
-            paginaHref(params, n, { ancora: "historico-dos-nomes", base: "/usuarios/auditoria" })
+            paginaHref(params, n, {
+              ancora: "historico-dos-nomes",
+              base: "/usuarios/auditoria",
+            })
           }
           className="mt-4"
         />

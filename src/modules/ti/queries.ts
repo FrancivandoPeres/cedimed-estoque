@@ -1,6 +1,24 @@
-import { and, count, countDistinct, desc, eq, gte, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  gte,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { db as Database } from "@/db/client";
-import { batches, medications, stockMovements, suppliers } from "@/db/schema";
+import {
+  batches,
+  customers,
+  medications,
+  orders,
+  stockMovements,
+  suppliers,
+} from "@/db/schema";
 
 type Db = typeof Database;
 
@@ -51,30 +69,49 @@ async function topPorTipo(
   dias: number,
   agora: Date,
 ): Promise<SaidaRanking[]> {
-  return db
-    .select({
-      medicationId: medications.id,
-      name: medications.name,
-      code: medications.code,
-      units: sql<number>`sum(${stockMovements.quantity})::int`,
-      vezes: count(stockMovements.id),
-    })
-    .from(stockMovements)
-    .innerJoin(batches, eq(batches.id, stockMovements.batchId))
-    .innerJoin(medications, eq(medications.id, batches.medicationId))
-    .where(and(eq(stockMovements.type, tipo), gte(stockMovements.createdAt, desde(dias, agora))))
-    .groupBy(medications.id, medications.name, medications.code)
-    .orderBy(desc(sql`sum(${stockMovements.quantity})`))
-    .limit(5);
+  return (
+    db
+      .select({
+        medicationId: medications.id,
+        name: medications.name,
+        code: medications.code,
+        units: sql<number>`sum(${stockMovements.quantity})::int`,
+        vezes: count(stockMovements.id),
+      })
+      .from(stockMovements)
+      .innerJoin(batches, eq(batches.id, stockMovements.batchId))
+      .innerJoin(medications, eq(medications.id, batches.medicationId))
+      // Separação de pedido cancelado voltou ao estoque: não saiu de verdade.
+      // Saída antiga, de antes dos pedidos, não tem pedido e continua contando.
+      .leftJoin(orders, eq(orders.id, stockMovements.orderId))
+      .where(
+        and(
+          eq(stockMovements.type, tipo),
+          gte(stockMovements.createdAt, desde(dias, agora)),
+          or(isNull(orders.id), ne(orders.status, "CANCELED")),
+        ),
+      )
+      .groupBy(medications.id, medications.name, medications.code)
+      .orderBy(desc(sql`sum(${stockMovements.quantity})`))
+      .limit(5)
+  );
 }
 
 /** O que mais saiu no período, do maior para o menor. */
-export function topSaidas(db: Db, dias: number, agora = new Date()): Promise<SaidaRanking[]> {
+export function topSaidas(
+  db: Db,
+  dias: number,
+  agora = new Date(),
+): Promise<SaidaRanking[]> {
   return topPorTipo(db, "EXIT", dias, agora);
 }
 
 /** O que mais entrou no período — o outro lado da porta do galpão. */
-export function topEntradas(db: Db, dias: number, agora = new Date()): Promise<SaidaRanking[]> {
+export function topEntradas(
+  db: Db,
+  dias: number,
+  agora = new Date(),
+): Promise<SaidaRanking[]> {
   return topPorTipo(db, "ENTRY", dias, agora);
 }
 
@@ -119,7 +156,12 @@ export async function topFornecedores(
     .from(stockMovements)
     .innerJoin(batches, eq(batches.id, stockMovements.batchId))
     .innerJoin(suppliers, eq(suppliers.id, batches.supplierId))
-    .where(and(eq(stockMovements.type, "ENTRY"), gte(stockMovements.createdAt, desde(dias, agora))))
+    .where(
+      and(
+        eq(stockMovements.type, "ENTRY"),
+        gte(stockMovements.createdAt, desde(dias, agora)),
+      ),
+    )
     .groupBy(suppliers.id, suppliers.name, suppliers.cnpj)
     .orderBy(
       desc(countDistinct(batches.invoiceId)),
@@ -127,4 +169,62 @@ export async function topFornecedores(
       desc(sql`sum(${stockMovements.quantity})`),
     )
     .limit(5);
+}
+
+export interface ClienteRanking {
+  customerId: string;
+  name: string;
+  document: string | null;
+  /** Unidades entregues em pedidos concluídos no período. */
+  units: number;
+  /** Pedidos concluídos no período. */
+  pedidos: number;
+  /** Medicamentos diferentes que ele recebeu nesses pedidos. */
+  medicamentos: number;
+}
+
+/**
+ * Para quem mais se entregou no período.
+ *
+ * Só pedido concluído conta: aberto ainda está sendo separado, e cancelado
+ * devolveu tudo ao estoque. O período é o da conclusão — o dia em que o
+ * pedido foi entregue —, não o da abertura.
+ */
+export async function topClientes(
+  db: Db,
+  dias: number,
+  agora = new Date(),
+): Promise<ClienteRanking[]> {
+  const linhas = await db
+    .select({
+      customerId: customers.id,
+      name: customers.name,
+      document: customers.document,
+      units: sql<number>`sum(${stockMovements.quantity})::int`,
+      pedidos: countDistinct(orders.id),
+      medicamentos: countDistinct(batches.medicationId),
+    })
+    .from(stockMovements)
+    .innerJoin(orders, eq(orders.id, stockMovements.orderId))
+    .innerJoin(customers, eq(customers.id, orders.customerId))
+    .innerJoin(batches, eq(batches.id, stockMovements.batchId))
+    .where(
+      and(
+        eq(stockMovements.type, "EXIT"),
+        eq(orders.status, "DONE"),
+        gte(orders.closedAt, desde(dias, agora)),
+      ),
+    )
+    .groupBy(customers.id, customers.name, customers.document)
+    .orderBy(
+      desc(sql`sum(${stockMovements.quantity})`),
+      desc(countDistinct(orders.id)),
+    )
+    .limit(5);
+  return linhas.map((l) => ({
+    ...l,
+    units: Number(l.units),
+    pedidos: Number(l.pedidos),
+    medicamentos: Number(l.medicamentos),
+  }));
 }
