@@ -1,0 +1,22 @@
+{
+  // Esconde do explorador o que é gerado sozinho (nada é apagado do disco)
+  "files.exclude": {
+    "**/.next": true,
+    "**/node_modules": true,
+    ".playwright-mcp": true,
+    ".vercel": true,
+    ".agents": true,
+    "tsconfig.tsbuildinfo": true,
+    "next-env.d.ts": true
+  },
+
+  // Agrupa os arquivos de configuração da raiz embaixo de um "pai"
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "package.json": "package-lock.json, next.config.ts, tsconfig.json, eslint.config.mjs, postcss.config.mjs, vitest.config.ts, drizzle.config.ts, vercel.json, skills-lock.json",
+    "README.md": "AGENTS.md, CLAUDE.md",
+    ".env.example": ".env.local, .env.*",
+    ".gitignore": ".gitattributes"
+  }
+}

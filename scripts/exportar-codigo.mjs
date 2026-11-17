@@ -79,6 +79,7 @@ const GRUPOS_DOC = [
 const DESCARTES = [
   { padrao: /^package-lock\.json$/, motivo: "gerado pelo npm" },
   { padrao: /^drizzle\/meta\//, motivo: "gerado pelo drizzle-kit" },
+  { padrao: /^\.vscode\//, motivo: "preferência do editor, não é código do sistema" },
   { padrao: /\.(png|jpe?g|svg|ico|webp|gif|woff2?|ttf|db)$/i, motivo: "arquivo binário" },
 ];
 
