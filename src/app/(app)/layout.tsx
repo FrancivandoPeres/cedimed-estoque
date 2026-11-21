@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { Suspense } from "react";
 import { SearchForm } from "@/components/inventory/search-form";
 import { AppNav } from "@/components/shell/app-nav";
@@ -69,7 +70,19 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </a>
 
       <SideRail>
-        <MobileMenu brand={<Brand recolhivel />} quemEstaLogado={treatmentName(user)}>
+        <MobileMenu
+          brand={
+            /* A marca leva à tela inicial, como em qualquer site: é o "voltar ao começo". */
+            <Link
+              href="/"
+              aria-label="CEDIMED Estoque — tela inicial"
+              className="block rounded-[var(--radius-slot)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+            >
+              <Brand recolhivel />
+            </Link>
+          }
+          quemEstaLogado={treatmentName(user)}
+        >
           {/* Invisível, e não só transparente: campo que não se vê não se clica. */}
           <div className="hidden pb-3 lg:block lg:invisible lg:group-data-[aberto=sim]:visible">
             <SearchForm action="/pesquisa" tone="dark" placeholder="Pesquisar medicamento" />
