@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, eq, gt, lte, sql } from "drizzle-orm";
-import { INVENTORY_RULES } from "@/config/inventory";
+import { INVENTORY_RULES } from "@/modules/inventory/inventory-rules";
 import { db } from "@/db/client";
 import { batches, medications, positions, type StockItemStatus, stockItems } from "@/db/schema";
 import { expiryThresholds } from "@/modules/inventory/expiry";

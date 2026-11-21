@@ -41,7 +41,7 @@ export default async function MapPage({ searchParams }: PageProps<"/mapa">) {
         <Panel>
           <EmptyState title="Nenhuma estrutura física cadastrada">
             Rode <code>npm run db:seed</code> para criar os corredores, andares e posições definidos
-            em <code>src/config/warehouse-layout.ts</code>.
+            em <code>src/modules/warehouse/warehouse-layout.ts</code>.
           </EmptyState>
         </Panel>
       </>

@@ -92,7 +92,7 @@ users            (role: OWNER / ADMIN / MANAGER / EMPLOYEE)
    função (`buildPositionCode`) a partir de corredor/andar/posição e salvo com índice único
    para busca, etiquetas e QR Code futuros.
 6. **Estrutura física configurável e não destrutiva.** A quantidade de corredores, andares e
-   posições vive em `src/config/warehouse-layout.ts`. O provisionamento só **cria o que falta**;
+   posições vive em `src/modules/warehouse/warehouse-layout.ts`. O provisionamento só **cria o que falta**;
    nunca apaga posições (que podem conter estoque).
 7. **Papéis atuais:** OWNER e ADMIN (tudo), MANAGER (estoque + relatórios + aprovação),
    SUPERVISOR (opera o estoque — cadastra, dá saída, exclui — e aprova liberações),
@@ -262,7 +262,7 @@ Os operadores usam mais o celular do que o computador, e o celular tem o que é 
 ### Níveis de atenção da validade
 
 Calculados a partir de `batches.expiry_date` (nunca gravados), com limites em
-`src/config/inventory.ts` → `expiryLevels`:
+`src/modules/inventory/inventory-rules.ts` → `expiryLevels`:
 
 | Nível | Dias até vencer | Cor |
 | --- | --- | --- |

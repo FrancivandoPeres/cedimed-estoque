@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { WarehouseLayout } from "@/config/warehouse-layout";
+import type { WarehouseLayout } from "@/modules/warehouse/warehouse-layout";
 import type { db as Database } from "@/db/client";
 import { corridors, levels, positions, warehouses } from "@/db/schema";
 import { buildPositionCode } from "./position-code";

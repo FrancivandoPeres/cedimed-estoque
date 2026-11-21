@@ -19,8 +19,8 @@ function arg(name: string): string | undefined {
 async function main() {
   loadScriptEnv();
   const { eq } = await import("drizzle-orm");
-  const { db } = await import("./client");
-  const { USER_ROLES, users } = await import("./schema");
+  const { db } = await import("../client");
+  const { USER_ROLES, users } = await import("../schema");
   const { hashPassword } = await import("@/modules/auth/password");
   const { ROLE_LABELS } = await import("@/modules/auth/permissions");
 

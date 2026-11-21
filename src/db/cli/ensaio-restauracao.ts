@@ -58,8 +58,8 @@ async function main() {
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
   const { migrate } = await import("drizzle-orm/pglite/migrator");
-  const schema = await import("./schema");
-  const { restoreDatabase, verifyRestore } = await import("./backup");
+  const schema = await import("../schema");
+  const { restoreDatabase, verifyRestore } = await import("../backup");
 
   console.log("Levantando um Postgres descartável e aplicando as migrações…");
   const pglite = new PGlite();

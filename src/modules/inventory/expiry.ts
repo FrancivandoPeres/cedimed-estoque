@@ -1,4 +1,4 @@
-import { INVENTORY_RULES } from "@/config/inventory";
+import { INVENTORY_RULES } from "@/modules/inventory/inventory-rules";
 
 /**
  * Situação da validade, da mais tranquila à mais grave:

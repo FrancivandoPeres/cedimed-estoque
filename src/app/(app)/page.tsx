@@ -124,7 +124,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
         ) : (
           <EmptyState title="Nenhuma estrutura física cadastrada">
             Rode <code>npm run db:seed</code> para criar os corredores, andares e posições
-            definidos em <code>src/config/warehouse-layout.ts</code>.
+            definidos em <code>src/modules/warehouse/warehouse-layout.ts</code>.
           </EmptyState>
         )}
       </Panel>

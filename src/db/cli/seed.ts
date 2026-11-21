@@ -4,9 +4,9 @@ async function main() {
   loadScriptEnv();
   // Importação dinâmica: a conexão só é criada depois que as variáveis foram carregadas.
   const { eq } = await import("drizzle-orm");
-  const { db } = await import("./client");
-  const { users } = await import("./schema");
-  const { WAREHOUSE_LAYOUTS } = await import("@/config/warehouse-layout");
+  const { db } = await import("../client");
+  const { users } = await import("../schema");
+  const { WAREHOUSE_LAYOUTS } = await import("@/modules/warehouse/warehouse-layout");
   const { provisionWarehouse } = await import("@/modules/warehouse/provisioning");
   const { hashPassword } = await import("@/modules/auth/password");
 

@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, gt, inArray, like, or, sql } from "drizzle-orm";
-import { INVENTORY_RULES } from "@/config/inventory";
+import { INVENTORY_RULES } from "@/modules/inventory/inventory-rules";
 import { db } from "@/db/client";
 import { batches, medications, positions, stockItems } from "@/db/schema";
 import { alphabetical, contains, startsWith } from "@/db/sql";

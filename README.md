@@ -27,6 +27,6 @@ Acesse http://localhost:3000 e entre com `OWNER_EMAIL` / `OWNER_PASSWORD`.
 | `npm run db:seed` | Cria o que falta da estrutura física e o usuário proprietário |
 
 A estrutura física (corredores, andares, posições) é configurada em
-`src/config/warehouse-layout.ts`.
+`src/modules/warehouse/warehouse-layout.ts`.
 
 Arquitetura, modelo de dados e fases: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).

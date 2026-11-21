@@ -1,4 +1,4 @@
-import { INVENTORY_RULES } from "@/config/inventory";
+import { INVENTORY_RULES } from "@/modules/inventory/inventory-rules";
 
 /** Nome como será exibido: sem espaços sobrando. */
 export function cleanMedicationName(name: string): string {

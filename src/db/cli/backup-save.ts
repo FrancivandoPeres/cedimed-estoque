@@ -18,8 +18,8 @@ const PASTA = "data/backups";
 
 async function main() {
   loadScriptEnv();
-  const { db } = await import("./client");
-  const { dumpDatabase } = await import("./backup");
+  const { db } = await import("../client");
+  const { dumpDatabase } = await import("../backup");
 
   const copia = await dumpDatabase(db);
 

@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { uniformCorridors } from "@/config/warehouse-layout";
+import { uniformCorridors } from "@/modules/warehouse/warehouse-layout";
 import type { db as Database } from "@/db/client";
 import * as schema from "@/db/schema";
 import { provisionWarehouse } from "@/modules/warehouse/provisioning";

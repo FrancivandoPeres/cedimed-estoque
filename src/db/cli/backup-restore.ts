@@ -23,8 +23,8 @@ async function main() {
     throw new Error("Informe o arquivo: npm run db:restore -- data/backups/arquivo.json");
   }
 
-  const { db } = await import("./client");
-  const { restoreDatabase, verifyRestore, wipeDatabase } = await import("./backup");
+  const { db } = await import("../client");
+  const { restoreDatabase, verifyRestore, wipeDatabase } = await import("../backup");
 
   const copia = JSON.parse(readFileSync(caminho, "utf8"));
   console.log(`Arquivo de ${copia.geradoEm}, migração ${copia.migracao ?? "(não registrada)"}.\n`);

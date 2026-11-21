@@ -10,7 +10,7 @@ import { loadScriptEnv } from "./load-env";
 async function main() {
   loadScriptEnv();
   const apply = process.argv.includes("--aplicar");
-  const { db } = await import("./client");
+  const { db } = await import("../client");
   const { backfillMedicationSearchNames, findDuplicateMedications, mergeMedicationInto } =
     await import("@/modules/inventory/medication-maintenance");
 

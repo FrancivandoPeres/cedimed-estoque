@@ -5,7 +5,7 @@ import { EXPIRY_STYLE } from "@/components/inventory/expiry-style";
 import { ExpiryBadge, StockStatusBadge } from "@/components/inventory/stock-badges";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, Panel } from "@/components/ui/panel";
-import { INVENTORY_RULES } from "@/config/inventory";
+import { INVENTORY_RULES } from "@/modules/inventory/inventory-rules";
 import { cn } from "@/lib/cn";
 import { formatIsoDate, formatNumber, plural } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/dal";

@@ -11,7 +11,7 @@ import {
 } from "@/db/schema";
 import { cleanSupplierName, supplierSearchName } from "@/modules/suppliers/name";
 import { formatIsoDate } from "@/lib/format";
-import { INVENTORY_RULES } from "@/config/inventory";
+import { INVENTORY_RULES } from "@/modules/inventory/inventory-rules";
 import { cleanMedicationName, medicationSearchName, nextMedicationCode } from "./medication-name";
 import type { RegisterStockField, RegisterStockInput } from "./register-schema";
 
