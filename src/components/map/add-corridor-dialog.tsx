@@ -38,6 +38,8 @@ export function AddCorridorDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
+  // Gravando: clicar fora não pode fechar no meio do envio.
+  const gravandoRef = useRef(false);
 
   return (
     <>
@@ -56,6 +58,13 @@ export function AddCorridorDialog({
         ref={dialogRef}
         aria-labelledby="titulo-novo-corredor"
         onClose={() => setIsOpen(false)}
+        // Clique no fundo escuro chega ao próprio <dialog>, não a um filho:
+        // isso é o mesmo que Cancelar. Esc já fechava pelo navegador.
+        onClick={(e) => {
+          if (e.target === e.currentTarget && !gravandoRef.current) {
+            dialogRef.current?.close();
+          }
+        }}
         className={janela("lg")}
       >
         {isOpen && (
@@ -64,6 +73,7 @@ export function AddCorridorDialog({
             andares={andares}
             posicoes={posicoes}
             prefixo={prefixo}
+            gravandoRef={gravandoRef}
             onClose={() => dialogRef.current?.close()}
           />
         )}
@@ -77,18 +87,24 @@ function CorridorForm({
   andares,
   posicoes,
   prefixo,
+  gravandoRef,
   onClose,
 }: {
   proximoNumero: number;
   andares: number;
   posicoes: number;
   prefixo: string | null;
+  gravandoRef: { current: boolean };
   onClose: () => void;
 }) {
   const [state, action, pending] = useActionState<NovoCorredorState, FormData>(
     acrescentarCorredorAction,
     undefined,
   );
+
+  useEffect(() => {
+    gravandoRef.current = pending;
+  }, [pending, gravandoRef]);
 
   // Criou: fecha, e o mapa atrás já volta com o corredor novo desenhado.
   useEffect(() => {
