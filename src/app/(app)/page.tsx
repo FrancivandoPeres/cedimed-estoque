@@ -203,15 +203,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
             )}
           </div>
 
-          <dl className="tabular divide-y divide-line">
-            <div className="flex items-baseline justify-between gap-4 px-5 py-3">
-              <dt className="text-sm text-steel">Posições ocupadas</dt>
-              <dd className="text-lg font-bold">
-                {formatNumber(summary.positions.occupied)} de{" "}
-                {formatNumber(summary.positions.total)}
-              </dd>
-            </div>
-          </dl>
         </Panel>
 
         <Panel
