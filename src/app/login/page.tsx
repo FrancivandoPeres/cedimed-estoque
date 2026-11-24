@@ -17,7 +17,7 @@ export default async function LoginPage() {
       <Hero />
 
       <div className="relative flex flex-col justify-center px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] lg:px-12 lg:py-12">
-        <div className="mx-auto w-full max-w-md rounded-[var(--radius-panel)] border border-rail-ink/15 bg-rail/60 p-6 backdrop-blur-sm sm:p-8">
+        <div className="mx-auto w-full max-w-md rounded-[var(--radius-panel)] border border-rail-ink/15 bg-rail/80 p-6 sm:p-8">
           <Brand className="justify-center" />
 
           <h1 className="font-signage mt-10 text-4xl font-bold leading-[1.05] text-rail-ink">

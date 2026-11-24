@@ -278,14 +278,16 @@
  */
 @keyframes raios-passam {
   from {
-    transform: translateX(-6%);
+    transform: translate3d(-6%, 0, 0);
   }
   to {
-    transform: translateX(6%);
+    transform: translate3d(6%, 0, 0);
   }
 }
 
+/* Só transformação, numa camada própria: o aparelho move sem redesenhar a tela. */
 .raios-animados {
+  will-change: transform;
   animation: raios-passam 16s ease-in-out infinite alternate;
 }
 
