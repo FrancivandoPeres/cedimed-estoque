@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, gt, lte, sql } from "drizzle-orm";
+import { and, count, eq, gt, lte, sql } from "drizzle-orm";
 import { INVENTORY_RULES } from "@/modules/inventory/inventory-rules";
 import { db } from "@/db/client";
 import { batches, stockItems } from "@/db/schema";
