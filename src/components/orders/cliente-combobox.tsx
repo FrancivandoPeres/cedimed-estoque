@@ -13,7 +13,7 @@ export interface ClienteConhecido {
 }
 
 /** Sem acento, sem caixa: "clinica" acha "Clínica". */
-const chave = (texto: string) =>
+export const chave = (texto: string) =>
   texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
 const MAXIMO = 8;
@@ -34,6 +34,7 @@ export function ClienteCombobox({
   invalido,
   descricao,
   onEscolher,
+  onTextoMudar,
 }: {
   id: string;
   defaultValue?: string;
@@ -42,6 +43,8 @@ export function ClienteCombobox({
   descricao?: string;
   /** Escolheu um da lista: quem chama completa CPF/CNPJ e telefone. */
   onEscolher: (cliente: ClienteConhecido) => void;
+  /** A cada letra: quem chama confere se o nome bate com um cliente cadastrado. */
+  onTextoMudar?: (texto: string) => void;
 }) {
   const [texto, setTexto] = useState(defaultValue);
   const [aberto, setAberto] = useState(false);
@@ -85,6 +88,7 @@ export function ClienteCombobox({
           setTexto(e.target.value);
           setAberto(true);
           setAtivo(-1);
+          onTextoMudar?.(e.target.value);
         }}
         onFocus={() => setAberto(true)}
         // Volta a mostrar as sugestões do que já está escrito.

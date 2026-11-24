@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { ClienteCombobox, type ClienteConhecido } from "@/components/orders/cliente-combobox";
+import { chave, ClienteCombobox, type ClienteConhecido } from "@/components/orders/cliente-combobox";
 import { Button } from "@/components/ui/button";
 import { Field, inputClasses } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
@@ -77,6 +77,37 @@ export function NovoPedidoForm({ clientes }: { clientes: ClienteConhecido[] }) {
   const [tentou, setTentou] = useState(false);
   const doc = situacaoDocumento(documento);
   const tel = situacaoTelefone(telefone);
+  /**
+   * Dados que vieram do cadastro do cliente, para poder tirá-los quando o nome muda.
+   * Só o que foi preenchido aqui é apagado: o que a pessoa digitou por conta própria fica.
+   */
+  const [doCadastro, setDoCadastro] = useState<{ documento: string; telefone: string } | null>(null);
+
+  /**
+   * Confere o nome a cada letra. Bateu com um cliente cadastrado: preenche CPF/CNPJ
+   * e telefone na hora. Deixou de bater (ou apagou o nome): tira o que tinha vindo do cadastro.
+   */
+  function clienteDigitado(nome: string) {
+    const achado = clientes.find((c) => chave(c.name) === chave(nome));
+    if (achado) {
+      const novoDocumento = achado.document ? mascaraDocumento(achado.document) : documento;
+      const novoTelefone = achado.phone ? mascaraTelefone(achado.phone) : telefone;
+      setDocumento(novoDocumento);
+      setTelefone(novoTelefone);
+      // Só marca como "do cadastro" o que o cadastro trouxe de fato.
+      setDoCadastro({
+        documento: achado.document ? novoDocumento : "",
+        telefone: achado.phone ? novoTelefone : "",
+      });
+      return;
+    }
+    if (doCadastro) {
+      if (doCadastro.documento && digits(documento) === digits(doCadastro.documento)) setDocumento("");
+      if (doCadastro.telefone && digits(telefone) === digits(doCadastro.telefone)) setTelefone("");
+      setDoCadastro(null);
+    }
+  }
+
   const erro = (campo: "customerName" | "customerDocument" | "customerPhone" | "notes") => state?.errors?.[campo];
   const a11y = (campo: "customerName" | "customerDocument" | "customerPhone" | "notes") => ({
     id: campo,
@@ -117,11 +148,8 @@ export function NovoPedidoForm({ clientes }: { clientes: ClienteConhecido[] }) {
           clientes={clientes}
           invalido={Boolean(erro("customerName"))}
           descricao={erro("customerName") ? "customerName-erro" : undefined}
-          onEscolher={(cliente) => {
-            // Cliente conhecido: completa o que estiver vazio, sem apagar o que já foi digitado.
-            if (cliente.document && !digits(documento)) setDocumento(mascaraDocumento(cliente.document));
-            if (cliente.phone && !digits(telefone)) setTelefone(mascaraTelefone(cliente.phone));
-          }}
+          onEscolher={(cliente) => clienteDigitado(cliente.name)}
+          onTextoMudar={clienteDigitado}
         />
       </Field>
 
