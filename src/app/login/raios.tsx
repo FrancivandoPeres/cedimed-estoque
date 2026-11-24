@@ -2,10 +2,8 @@
  * Raios de luz diagonais atrás do conteúdo da entrada. São decorativos: ficam
  * fora da leitura e não recebem toque.
  *
- * Leve de propósito: sem filtro de desfoque (que o aparelho recalcula a cada
- * quadro) e com a animação numa camada própria, que o navegador move sem
- * redesenhar a tela. O brilho é feito com uma linha mais grossa e mais
- * transparente por baixo de cada raio.
+ * Os raios são linhas finas com brilho (um filtro de desfoque por baixo), em
+ * amarelo da sinalização e branco da marca. O grupo inteiro desliza de leve.
  */
 const RAIOS = [
   { x: -260, largura: 2, cor: "#f2b400", opacidade: 0.5 },
@@ -19,32 +17,34 @@ const RAIOS = [
 
 export function Raios() {
   return (
-    <div aria-hidden="true" className="raios-animados pointer-events-none absolute inset-y-0 -inset-x-[12%]">
-      <svg viewBox="0 0 1000 1400" preserveAspectRatio="xMidYMid slice" className="size-full">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 1000 1400"
+      preserveAspectRatio="xMidYMid slice"
+      className="pointer-events-none absolute inset-0 size-full"
+    >
+      <defs>
+        <filter id="raios-brilho" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3" />
+        </filter>
+      </defs>
+      <g className="raios-animados">
         {RAIOS.map((raio) => (
-          <g key={raio.x}>
-            {/* Brilho: linha larga e quase transparente por baixo do raio fino. */}
-            <line
-              x1={raio.x}
-              y1={-200}
-              x2={raio.x + 1000}
-              y2={1400}
-              stroke={raio.cor}
-              strokeWidth={raio.largura * 8}
-              strokeOpacity={raio.opacidade * 0.12}
-            />
-            <line
-              x1={raio.x}
-              y1={-200}
-              x2={raio.x + 1000}
-              y2={1400}
-              stroke={raio.cor}
-              strokeWidth={raio.largura}
-              strokeOpacity={raio.opacidade}
-            />
-          </g>
+          <line
+            key={raio.x}
+            x1={raio.x}
+            y1={-200}
+            x2={raio.x + 1000}
+            y2={1400}
+            stroke={raio.cor}
+            strokeWidth={raio.largura}
+            strokeOpacity={raio.opacidade}
+            filter="url(#raios-brilho)"
+          />
         ))}
-      </svg>
-    </div>
+        {/* Um feixe mais largo e suave, para dar profundidade aos finos. */}
+        <line x1={300} y1={-200} x2={1300} y2={1400} stroke="#f2b400" strokeWidth={60} strokeOpacity={0.06} filter="url(#raios-brilho)" />
+      </g>
+    </svg>
   );
 }
