@@ -37,7 +37,7 @@ export default async function UsersPage() {
       <p className="mt-4 max-w-prose text-sm text-steel">
         Você só altera o acesso de quem está abaixo de você na hierarquia, e nunca o seu próprio —
         é o que impede alguém de se promover ou de se trancar para fora por engano. Toda alteração
-        exige um motivo e fica registrada na auditoria.
+        fica registrada na auditoria.
       </p>
     </>
   );

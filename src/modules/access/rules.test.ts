@@ -217,16 +217,6 @@ describe("a porteira: assertChangeAllowed", () => {
     expect(changes).toHaveLength(1);
   });
 
-  it("recusa sem motivo", () => {
-    expectRule("REASON_REQUIRED", () =>
-      assertChangeAllowed(
-        gugu,
-        funcionario,
-        change({ permissions: [...effectivePermissions("EMPLOYEE"), "stock:write"], reason: "  " }),
-        context,
-      ),
-    );
-  });
 
   it("recusa quando nada muda", () => {
     expectRule("NOTHING_TO_CHANGE", () =>

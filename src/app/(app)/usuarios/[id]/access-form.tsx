@@ -11,12 +11,7 @@ import { cn } from "@/lib/cn";
 import { type AccessActionState, saveUserAccessAction } from "@/modules/access/actions";
 import { SITUACAO_DO_ACESSO } from "@/modules/access/ancoras";
 import { PERMISSION_GROUPS, permissionLabel } from "@/modules/access/labels";
-import {
-  hasCriticalChange,
-  planAccessChange,
-  REASON_MAX,
-  type TargetUser,
-} from "@/modules/access/rules";
+import { hasCriticalChange, planAccessChange, type TargetUser } from "@/modules/access/rules";
 import type { Permission } from "@/modules/auth/permissions";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, ROLE_PERMISSIONS } from "@/modules/auth/permissions";
 
@@ -352,47 +347,24 @@ export function AccessForm({
               </ul>
             )}
 
-            <div className="mt-4 space-y-3">
-              <div>
-                <label htmlFor="reason" className="mb-1 block text-xs font-semibold text-ink">
-                  Motivo da alteração
+            {critical && (
+              <div className="mt-4">
+                <label htmlFor="confirmation" className="mb-1 block text-xs font-semibold text-danger">
+                  Confirme digitando o e-mail
                 </label>
                 <input
-                  id="reason"
-                  name="reason"
+                  id="confirmation"
+                  name="confirmation"
                   type="text"
-                  required
-                  maxLength={REASON_MAX}
-                  placeholder="Ex.: pedido da coordenação"
+                  autoComplete="off"
+                  placeholder={target.email}
                   className={cn(inputClasses, "h-10 text-sm")}
                 />
                 <p className="mt-1 text-[0.7rem] leading-snug text-steel">
-                  Fica na auditoria com o seu nome e a data.
+                  O servidor confere antes de gravar.
                 </p>
               </div>
-
-              {critical && (
-                <div>
-                  <label
-                    htmlFor="confirmation"
-                    className="mb-1 block text-xs font-semibold text-danger"
-                  >
-                    Confirme digitando o e-mail
-                  </label>
-                  <input
-                    id="confirmation"
-                    name="confirmation"
-                    type="text"
-                    autoComplete="off"
-                    placeholder={target.email}
-                    className={cn(inputClasses, "h-10 text-sm")}
-                  />
-                  <p className="mt-1 text-[0.7rem] leading-snug text-steel">
-                    O servidor confere antes de gravar.
-                  </p>
-                </div>
-              )}
-            </div>
+            )}
 
             {state?.error && (
               <p
@@ -403,13 +375,13 @@ export function AccessForm({
               </p>
             )}
 
-            <div className="mt-4 flex items-center gap-3">
-              <Button type="submit" disabled={pending || changes.length === 0} className="flex-1">
+            <div className="mt-4 flex flex-col items-stretch gap-2">
+              <Button type="submit" disabled={pending || changes.length === 0} className="w-full">
                 {pending ? "Salvando…" : "Salvar acesso"}
               </Button>
               <Link
                 href="/usuarios"
-                className="text-sm font-semibold text-steel underline-offset-4 hover:text-ink hover:underline"
+                className="py-1 text-center text-sm font-semibold text-steel underline-offset-4 hover:text-ink hover:underline"
               >
                 Cancelar
               </Link>

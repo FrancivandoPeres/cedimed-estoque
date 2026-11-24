@@ -16,7 +16,7 @@ import {
 } from "./moderate-display-name";
 import { NomeEmUsoError } from "./nome-em-uso";
 import { AccountNameSchema, renameUser, UserNotFoundError } from "./rename-user";
-import { AccessRuleError, assertCanManageUser, REASON_MAX } from "./rules";
+import { AccessRuleError, assertCanManageUser } from "./rules";
 
 export type AccessActionState =
   | { error?: string; message?: string; needsConfirmation?: boolean }
@@ -27,9 +27,11 @@ const AccessChangeSchema = z.object({
   role: z.enum(USER_ROLES, { error: "Perfil inválido." }),
   permissions: z.array(z.enum(PERMISSIONS)),
   active: z.boolean(),
-  reason: z.string().trim().max(REASON_MAX, { error: "Motivo longo demais." }),
   confirmation: z.string().optional(),
 });
+
+/** Fica no livro-razão de cada linha alterada. A tela não pede motivo. */
+const MOTIVO_DA_TELA = "Alteração feita pela tela de acesso";
 
 /**
  * Salva o acesso de uma pessoa.
@@ -43,7 +45,7 @@ const AccessChangeSchema = z.object({
  * 2. `assertCanManageUser` — hierarquia e proibição de alterar o próprio acesso.
  * 3. `applyAccessChange` — relê o alvo dentro da transação e roda as regras
  *    contra o estado de agora, incluindo teto de permissão, trava do último
- *    gestor, motivo obrigatório e confirmação das alterações críticas.
+ *    gestor e confirmação das alterações críticas.
  *
  * O formulário da tela não decide nada: ele só desenha o que estas regras
  * permitem.
@@ -60,7 +62,6 @@ export async function saveUserAccessAction(
     // Checkbox só chega no envio quando está marcada.
     permissions: formData.getAll("permissions").map(String),
     active: formData.get("active") === "on",
-    reason: formData.get("reason") ?? "",
     confirmation: formData.get("confirmation") ?? undefined,
   });
   if (!parsed.success) {
@@ -73,7 +74,10 @@ export async function saveUserAccessAction(
     const target = await loadTarget(db, targetUserId);
     assertCanManageUser(actor, target);
 
-    const result = await applyAccessChange(db, actor, targetUserId, input);
+    const result = await applyAccessChange(db, actor, targetUserId, {
+      ...input,
+      reason: MOTIVO_DA_TELA,
+    });
 
     // O acesso muda para todo mundo na próxima navegação, sem reiniciar nada.
     revalidatePath("/", "layout");

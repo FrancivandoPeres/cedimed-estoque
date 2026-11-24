@@ -37,7 +37,6 @@ export const ACCESS_ERROR_CODES = [
   "UNKNOWN_ROLE",
   "PERMISSION_CEILING",
   "LAST_MANAGER",
-  "REASON_REQUIRED",
   "CONFIRMATION_REQUIRED",
   "NOTHING_TO_CHANGE",
 ] as const;
@@ -292,14 +291,6 @@ export function assertChangeAllowed(
     throw new AccessRuleError(
       "LAST_MANAGER",
       `${target.name} é a única pessoa ativa que pode gerenciar acessos. Dê esse acesso a outra pessoa antes de tirar dele.`,
-    );
-  }
-
-  const reason = input.reason.trim();
-  if (reason.length < REASON_MIN || reason.length > REASON_MAX) {
-    throw new AccessRuleError(
-      "REASON_REQUIRED",
-      `Escreva o motivo da alteração (de ${REASON_MIN} a ${REASON_MAX} caracteres). Ele fica registrado.`,
     );
   }
 
