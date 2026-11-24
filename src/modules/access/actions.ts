@@ -19,7 +19,7 @@ import { AccountNameSchema, renameUser, UserNotFoundError } from "./rename-user"
 import { AccessRuleError, assertCanManageUser } from "./rules";
 
 export type AccessActionState =
-  | { error?: string; message?: string; needsConfirmation?: boolean }
+  | { error?: string; message?: string }
   | undefined;
 
 const AccessChangeSchema = z.object({
@@ -27,7 +27,6 @@ const AccessChangeSchema = z.object({
   role: z.enum(USER_ROLES, { error: "Perfil inválido." }),
   permissions: z.array(z.enum(PERMISSIONS)),
   active: z.boolean(),
-  confirmation: z.string().optional(),
 });
 
 /** Fica no livro-razão de cada linha alterada. A tela não pede motivo. */
@@ -62,7 +61,6 @@ export async function saveUserAccessAction(
     // Checkbox só chega no envio quando está marcada.
     permissions: formData.getAll("permissions").map(String),
     active: formData.get("active") === "on",
-    confirmation: formData.get("confirmation") ?? undefined,
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Revise os campos." };
@@ -88,7 +86,7 @@ export async function saveUserAccessAction(
     };
   } catch (error) {
     if (error instanceof AccessRuleError) {
-      return { error: error.message, needsConfirmation: error.code === "CONFIRMATION_REQUIRED" };
+      return { error: error.message };
     }
     console.error("Falha ao salvar o acesso", error);
     return { error: "Não foi possível salvar agora. Tente de novo." };

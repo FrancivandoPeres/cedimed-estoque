@@ -37,7 +37,6 @@ export const ACCESS_ERROR_CODES = [
   "UNKNOWN_ROLE",
   "PERMISSION_CEILING",
   "LAST_MANAGER",
-  "CONFIRMATION_REQUIRED",
   "NOTHING_TO_CHANGE",
 ] as const;
 export type AccessErrorCode = (typeof ACCESS_ERROR_CODES)[number];
@@ -71,8 +70,6 @@ export interface AccessChangeInput {
   permissions: readonly Permission[];
   active: boolean;
   reason: string;
-  /** E-mail do alvo, digitado por extenso, quando a alteração é crítica. */
-  confirmation?: string;
 }
 
 export const REASON_MIN = 5;
@@ -294,19 +291,6 @@ export function assertChangeAllowed(
     );
   }
 
-  /**
-   * Confirmação de alteração crítica: o e-mail do alvo, digitado por extenso.
-   * A conferência é aqui, no servidor — a tela pedir não protege nada sozinha.
-   */
-  if (hasCriticalChange(changes)) {
-    const typed = input.confirmation?.trim().toLowerCase() ?? "";
-    if (typed !== target.email.trim().toLowerCase()) {
-      throw new AccessRuleError(
-        "CONFIRMATION_REQUIRED",
-        `Esta alteração é crítica. Digite o e-mail ${target.email} para confirmar.`,
-      );
-    }
-  }
 
   return changes;
 }

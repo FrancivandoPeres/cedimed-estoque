@@ -119,7 +119,6 @@ describe("applyAccessChange", () => {
       permissions: effectivePermissions("MANAGER"),
       active: true,
       reason: "promoção a gerente aprovada pela diretoria",
-      confirmation: "joao@cedimed.local",
     });
 
     // MANAGER já dá stock:write pelo papel: o ajuste some em vez de ficar guardado.
@@ -143,7 +142,6 @@ describe("applyAccessChange", () => {
         permissions: effectivePermissions("TI_ADMIN"),
         active: true,
         reason: "tentativa de promover ao nível da TI",
-        confirmation: "joao@cedimed.local",
       }),
     ).rejects.toBeInstanceOf(AccessRuleError);
 
@@ -165,7 +163,6 @@ describe("applyAccessChange", () => {
         permissions: effectivePermissions("EMPLOYEE"),
         active: true,
         reason: "tentativa de rebaixar a TI",
-        confirmation: "gugu@cedimed.local",
       }),
     ).rejects.toMatchObject({ code: "NOT_A_MANAGER" });
   });
@@ -177,7 +174,6 @@ describe("applyAccessChange", () => {
         permissions: effectivePermissions("ADMIN"),
         active: true,
         reason: "tentativa de mexer no próprio acesso",
-        confirmation: "gugu@cedimed.local",
       }),
     ).rejects.toMatchObject({ code: "SELF_MANAGEMENT" });
   });
@@ -191,7 +187,6 @@ describe("applyAccessChange", () => {
         permissions: effectivePermissions("EMPLOYEE"),
         active: false,
         reason: "tentativa do CEO de rebaixar a TI",
-        confirmation: "gugu@cedimed.local",
       }),
     ).rejects.toMatchObject({ code: "OUTRANKED" });
 
@@ -210,7 +205,6 @@ describe("applyAccessChange", () => {
         permissions: effectivePermissions("ADMIN"),
         active: true,
         reason: "tentativa de mexer no próprio acesso",
-        confirmation: "t@t.local",
       }),
     ).rejects.toMatchObject({ code: "SELF_MANAGEMENT" });
   });
@@ -223,7 +217,6 @@ describe("applyAccessChange", () => {
       permissions: semExcluir,
       active: true,
       reason: "a diretoria pediu para tirar a exclusão de registro do CEO",
-      confirmation: "t@t.local",
     });
 
     expect(result.changes[0]).toMatchObject({
@@ -242,7 +235,6 @@ describe("applyAccessChange", () => {
       permissions: effectivePermissions("MANAGER"),
       active: false,
       reason: "desligamento comunicado pelo RH",
-      confirmation: "joao@cedimed.local",
     });
 
     expect(result.changes[0]).toMatchObject({ action: "USER_DEACTIVATED" });

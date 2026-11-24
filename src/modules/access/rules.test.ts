@@ -205,7 +205,6 @@ describe("o que a alteração faz", () => {
 describe("a porteira: assertChangeAllowed", () => {
   const gugu = actor("TI_ADMIN");
   const funcionario = target("EMPLOYEE");
-  const confirmation = funcionario.email;
 
   it("aprova uma concessão comum com motivo", () => {
     const changes = assertChangeAllowed(
@@ -224,37 +223,11 @@ describe("a porteira: assertChangeAllowed", () => {
     );
   });
 
-  it("recusa alteração crítica sem a confirmação por extenso", () => {
-    expectRule("CONFIRMATION_REQUIRED", () =>
-      assertChangeAllowed(
-        gugu,
-        funcionario,
-        change({ role: "MANAGER", permissions: effectivePermissions("MANAGER") }),
-        context,
-      ),
-    );
-  });
-
-  it("recusa confirmação com o e-mail errado", () => {
-    expectRule("CONFIRMATION_REQUIRED", () =>
-      assertChangeAllowed(
-        gugu,
-        funcionario,
-        change({
-          role: "MANAGER",
-          permissions: effectivePermissions("MANAGER"),
-          confirmation: "outro@cedimed.local",
-        }),
-        context,
-      ),
-    );
-  });
-
-  it("aceita a alteração crítica com a confirmação certa", () => {
+  it("aceita a alteração crítica sem pedir confirmação", () => {
     const changes = assertChangeAllowed(
       gugu,
       funcionario,
-      change({ role: "MANAGER", permissions: effectivePermissions("MANAGER"), confirmation }),
+      change({ role: "MANAGER", permissions: effectivePermissions("MANAGER") }),
       context,
     );
     expect(changes.some((c) => c.action === "ROLE_CHANGED")).toBe(true);
@@ -267,7 +240,7 @@ describe("a porteira: assertChangeAllowed", () => {
       assertChangeAllowed(
         gugu,
         funcionario,
-        change({ role: "TI_ADMIN", permissions: effectivePermissions("TI_ADMIN"), confirmation }),
+        change({ role: "TI_ADMIN", permissions: effectivePermissions("TI_ADMIN") }),
         context,
       ),
     );
@@ -280,7 +253,7 @@ describe("a porteira: assertChangeAllowed", () => {
       assertChangeAllowed(
         ceo,
         funcionario,
-        change({ role: "OWNER", permissions: effectivePermissions("OWNER"), confirmation }),
+        change({ role: "OWNER", permissions: effectivePermissions("OWNER") }),
         context,
       ),
     );
@@ -294,7 +267,6 @@ describe("a porteira: assertChangeAllowed", () => {
       change({
         role: "OWNER",
         permissions: effectivePermissions("OWNER").filter((p) => p !== "stock:delete"),
-        confirmation: ceo.email,
       }),
       context,
     );
@@ -313,7 +285,6 @@ describe("a porteira: assertChangeAllowed", () => {
         funcionario,
         change({
           permissions: [...effectivePermissions("EMPLOYEE"), "structure:manage"],
-          confirmation,
         }),
         context,
       ),
@@ -331,7 +302,6 @@ describe("a porteira: assertChangeAllowed", () => {
         change({
           role: "ADMIN",
           permissions: effectivePermissions("ADMIN").filter((p) => p !== "structure:manage"),
-          confirmation: admin.email,
         }),
         context,
       ),
@@ -347,7 +317,6 @@ describe("a porteira: assertChangeAllowed", () => {
         change({
           role: "ADMIN",
           permissions: effectivePermissions("ADMIN").filter((p) => p !== "users:manage"),
-          confirmation: ultimoGestor.email,
         }),
         { otherActiveManagers: 0 },
       ),
@@ -364,7 +333,6 @@ describe("a porteira: assertChangeAllowed", () => {
           role: "ADMIN",
           permissions: effectivePermissions("ADMIN"),
           active: false,
-          confirmation: ultimoGestor.email,
         }),
         { otherActiveManagers: 0 },
       ),
@@ -379,7 +347,6 @@ describe("a porteira: assertChangeAllowed", () => {
       change({
         role: "ADMIN",
         permissions: effectivePermissions("ADMIN").filter((p) => p !== "users:manage"),
-        confirmation: gestor.email,
       }),
       { otherActiveManagers: 1 },
     );

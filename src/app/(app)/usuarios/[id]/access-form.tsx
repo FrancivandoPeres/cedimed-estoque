@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { type AccessActionState, saveUserAccessAction } from "@/modules/access/actions";
 import { SITUACAO_DO_ACESSO } from "@/modules/access/ancoras";
 import { PERMISSION_GROUPS, permissionLabel } from "@/modules/access/labels";
-import { hasCriticalChange, planAccessChange, type TargetUser } from "@/modules/access/rules";
+import { planAccessChange, type TargetUser } from "@/modules/access/rules";
 import type { Permission } from "@/modules/auth/permissions";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, ROLE_PERMISSIONS } from "@/modules/auth/permissions";
 
@@ -22,10 +22,9 @@ import { ROLE_DESCRIPTIONS, ROLE_LABELS, ROLE_PERMISSIONS } from "@/modules/auth
  * quem concede vê a consequência da caixa que acabou de marcar sem precisar
  * descer a página e voltar.
  *
- * A tela usa as mesmas funções puras do servidor (`planAccessChange`,
- * `hasCriticalChange`), então o que ela chama de "crítico" é exatamente o que o
- * servidor vai exigir confirmar. Nada aqui autoriza: se alguém destravar uma
- * caixa no navegador, a ação do servidor recusa pelo teto de permissão.
+ * A tela usa a mesma função pura do servidor (`planAccessChange`) para mostrar
+ * o que vai mudar. Nada aqui autoriza: se alguém destravar uma caixa no
+ * navegador, a ação do servidor recusa pelo teto de permissão.
  */
 export function AccessForm({
   target,
@@ -52,7 +51,6 @@ export function AccessForm({
   const [permissions, setPermissions] = useState<Permission[]>([...target.permissions]);
 
   const changes = planAccessChange(target, { role, permissions, active, reason: "" });
-  const critical = hasCriticalChange(changes);
   const drifted = PERMISSION_GROUPS.flatMap((g) => g.permissions).some(
     (info) => permissions.includes(info.permission) !== ROLE_PERMISSIONS[role].includes(info.permission),
   );
@@ -301,21 +299,11 @@ export function AccessForm({
             </dl>
           </div>
 
-          <div
-            className={cn(
-              "rounded-[var(--radius-panel)] border p-4",
-              critical ? "border-danger/40 bg-danger-soft/25" : "border-line bg-surface",
-            )}
-          >
+          <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-4">
             <h2 className="flex items-center gap-2 font-signage font-semibold">
               O que vai mudar
               {changes.length > 0 && (
-                <span
-                  className={cn(
-                    "tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold",
-                    critical ? "bg-danger text-on-danger" : "bg-signal text-on-signal",
-                  )}
-                >
+                <span className="tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-signal px-1.5 text-xs font-bold text-on-signal">
                   {changes.length}
                 </span>
               )}
@@ -329,41 +317,13 @@ export function AccessForm({
               <ul className="mt-2.5 space-y-2 text-xs">
                 {changes.map((change) => (
                   <li key={`${change.action}-${change.permission ?? ""}`} className="flex gap-2">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "mt-1 size-1.5 shrink-0 rounded-full",
-                        change.critical ? "bg-danger" : "bg-attention",
-                      )}
-                    />
+                    <span aria-hidden="true" className="mt-1 size-1.5 shrink-0 rounded-full bg-attention" />
                     <span className="min-w-0">
                       <span className="font-semibold text-ink">{describe(change)}</span>
-                      {change.critical && (
-                        <span className="ml-1.5 font-semibold text-danger">crítica</span>
-                      )}
                     </span>
                   </li>
                 ))}
               </ul>
-            )}
-
-            {critical && (
-              <div className="mt-4">
-                <label htmlFor="confirmation" className="mb-1 block text-xs font-semibold text-danger">
-                  Confirme digitando o e-mail
-                </label>
-                <input
-                  id="confirmation"
-                  name="confirmation"
-                  type="text"
-                  autoComplete="off"
-                  placeholder={target.email}
-                  className={cn(inputClasses, "h-10 text-sm")}
-                />
-                <p className="mt-1 text-[0.7rem] leading-snug text-steel">
-                  O servidor confere antes de gravar.
-                </p>
-              </div>
             )}
 
             {state?.error && (
