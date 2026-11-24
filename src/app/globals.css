@@ -271,26 +271,3 @@
     font-size: max(1rem, 1em);
   }
 }
-
-/*
- * Raios de luz atrás da tela de entrada. Deslizam devagar, de um lado ao outro,
- * e param quando o sistema pede menos movimento.
- */
-@keyframes raios-passam {
-  from {
-    transform: translateX(-6%);
-  }
-  to {
-    transform: translateX(6%);
-  }
-}
-
-.raios-animados {
-  animation: raios-passam 16s ease-in-out infinite alternate;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .raios-animados {
-    animation: none;
-  }
-}
