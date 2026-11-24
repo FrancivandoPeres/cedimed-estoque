@@ -271,3 +271,28 @@
     font-size: max(1rem, 1em);
   }
 }
+
+/*
+ * Raios de luz atrás da tela de entrada. Deslizam devagar, de um lado ao outro,
+ * e param quando o sistema pede menos movimento.
+ */
+@keyframes raios-passam {
+  from {
+    transform: translate3d(-6%, 0, 0);
+  }
+  to {
+    transform: translate3d(6%, 0, 0);
+  }
+}
+
+/* Só transformação, numa camada própria: o aparelho move sem redesenhar a tela. */
+.raios-animados {
+  will-change: transform;
+  animation: raios-passam 16s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raios-animados {
+    animation: none;
+  }
+}
