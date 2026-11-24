@@ -380,6 +380,17 @@ export function RegisterForm({
         <ButtonLink href="/medicamentos" variant="secondary" className="w-full sm:w-auto">
           Cancelar
         </ButtonLink>
+        {/* Salva e volta a este formulário, com a mesma posição, para o próximo lote. */}
+        <Button
+          type="submit"
+          name="acao"
+          value="criar-outro"
+          variant="secondary"
+          disabled={pending}
+          className="w-full sm:w-auto"
+        >
+          Salvar e criar outro
+        </Button>
         {/* No celular, o Salvar ocupa a linha: é o toque mais importante da tela. */}
         <Button type="submit" disabled={pending} className="w-full sm:w-auto">
           {pending ? "Salvando…" : "Salvar medicamento"}
