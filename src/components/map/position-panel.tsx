@@ -198,10 +198,22 @@ export function PositionPanel({
                          * Linha inteira: espremido num terço da largura, nome de
                          * distribuidora vira "Farmácia Com…" e não serve para nada.
                          */}
-                        {lot.supplier && (
-                          <div className="col-span-3">
-                            <dt className="text-xs text-steel">Fornecedor</dt>
-                            <dd className="text-sm">{lot.supplier.name}</dd>
+                        {(lot.supplier || lot.invoice) && (
+                          <div className="col-span-3 flex flex-wrap gap-x-6 gap-y-2">
+                            {lot.supplier && (
+                              <div>
+                                <dt className="text-xs text-steel">Fornecedor</dt>
+                                <dd className="text-sm">{lot.supplier.name}</dd>
+                              </div>
+                            )}
+                            {lot.invoice && (
+                              <div>
+                                <dt className="text-xs text-steel">Nota</dt>
+                                <dd className="text-sm">
+                                  {lot.invoice.number} · série {lot.invoice.series}
+                                </dd>
+                              </div>
+                            )}
                           </div>
                         )}
                       </dl>
@@ -296,6 +308,7 @@ export function PositionPanel({
                           className="mt-0.5 block text-xs font-normal text-steel"
                         >
                           {lot.supplier.name}
+                          {lot.invoice && ` · nota ${lot.invoice.number}, série ${lot.invoice.series}`}
                         </span>
                       )}
                     </td>

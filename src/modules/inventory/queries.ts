@@ -5,6 +5,7 @@ import { alphabetical, contains } from "@/db/sql";
 import {
   batches,
   corridors,
+  invoices,
   levels,
   medications,
   positions,
@@ -29,6 +30,8 @@ export interface StockLine {
   notes: string | null;
   /** De quem a remessa veio; nulo nos lotes cadastrados antes do fornecedor existir. */
   supplier: { name: string; cnpj: string } | null;
+  /** Nota fiscal que trouxe a remessa; nulo nos lotes anteriores à nota. */
+  invoice: { number: string; series: string } | null;
   location: {
     positionCode: string;
     corridor: number;
@@ -53,6 +56,8 @@ function stockLineQuery(where: SQL | undefined) {
       notes: stockItems.notes,
       supplierName: suppliers.name,
       supplierCnpj: suppliers.cnpj,
+      invoiceNumber: invoices.number,
+      invoiceSeries: invoices.series,
       positionCode: positions.code,
       corridor: corridors.number,
       level: levels.number,
@@ -62,6 +67,8 @@ function stockLineQuery(where: SQL | undefined) {
     .innerJoin(batches, eq(batches.id, stockItems.batchId))
     // À esquerda: lote antigo, sem fornecedor registrado, não pode sumir da lista.
     .leftJoin(suppliers, eq(suppliers.id, batches.supplierId))
+    // Também à esquerda: lote sem nota (anterior à nota fiscal) continua na lista.
+    .leftJoin(invoices, eq(invoices.id, batches.invoiceId))
     .innerJoin(medications, eq(medications.id, batches.medicationId))
     .innerJoin(positions, eq(positions.id, stockItems.positionId))
     .innerJoin(levels, eq(levels.id, positions.levelId))
@@ -71,11 +78,22 @@ function stockLineQuery(where: SQL | undefined) {
 }
 
 function toStockLine(row: Awaited<ReturnType<typeof stockLineQuery>>[number], now: Date): StockLine {
-  const { positionCode, corridor, level, position, supplierName, supplierCnpj, ...rest } = row;
+  const {
+    positionCode,
+    corridor,
+    level,
+    position,
+    supplierName,
+    supplierCnpj,
+    invoiceNumber,
+    invoiceSeries,
+    ...rest
+  } = row;
   return {
     ...rest,
     expiry: getExpiryState(row.expiryDate, now),
     supplier: supplierName && supplierCnpj ? { name: supplierName, cnpj: supplierCnpj } : null,
+    invoice: invoiceNumber && invoiceSeries ? { number: invoiceNumber, series: invoiceSeries } : null,
     location: { positionCode, corridor, level, position },
   };
 }
