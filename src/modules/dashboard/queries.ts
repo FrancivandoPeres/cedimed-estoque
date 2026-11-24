@@ -1,8 +1,8 @@
 import "server-only";
-import { and, count, countDistinct, eq, gt, lte, sql } from "drizzle-orm";
+import { and, count, gt, lte, sql } from "drizzle-orm";
 import { INVENTORY_RULES } from "@/modules/inventory/inventory-rules";
 import { db } from "@/db/client";
-import { batches, positions, stockItems } from "@/db/schema";
+import { batches, stockItems } from "@/db/schema";
 import {
   type ExpiringStock,
   listExpiringStock,
@@ -14,7 +14,6 @@ import { getHeldStockTotals, type HeldStockTotals } from "@/modules/inventory/he
 
 export interface DashboardSummary {
   units: number;
-  positions: { total: number; occupied: number };
   /** Lotes em estoque já dentro da faixa de atenção da validade. */
   expiry: { total: number; next: ExpiringStock[] };
   lowStock: { count: number; items: LowStockAlert[] };
@@ -38,23 +37,10 @@ export async function getDashboardSummary(now: Date = new Date()): Promise<Dashb
   const { attentionLimit } = expiryThresholds(now);
   const inStock = gt(stockItems.quantity, 0);
 
-  const [
-    [unitRow],
-    [positionCount],
-    [occupiedCount],
-    [expiryCount],
-    nextExpiring,
-    lowStock,
-  ] = await Promise.all([
+  const [[unitRow], [expiryCount], nextExpiring, lowStock] = await Promise.all([
     db
       .select({ value: sql<number>`coalesce(sum(${stockItems.quantity}), 0)` })
       .from(stockItems),
-    db.select({ value: count() }).from(positions).where(eq(positions.status, "ACTIVE")),
-    db
-      .select({ value: countDistinct(stockItems.positionId) })
-      .from(stockItems)
-      .innerJoin(positions, eq(positions.id, stockItems.positionId))
-      .where(and(inStock, eq(positions.status, "ACTIVE"))),
     // Quantos lotes em estoque já entraram na faixa de atenção — é o número
     // ao lado do título do painel, e o mesmo que /vencimentos lista.
     db
@@ -68,12 +54,8 @@ export async function getDashboardSummary(now: Date = new Date()): Promise<Dashb
 
   const held = await getHeldStockTotals();
 
-  const totalPositions = positionCount.value;
-  const occupied = occupiedCount.value;
-
   return {
     units: Number(unitRow.value),
-    positions: { total: totalPositions, occupied },
     expiry: { total: Number(expiryCount.value), next: nextExpiring },
     lowStock: { count: lowStock.total, items: lowStock.items },
     held,
