@@ -19,7 +19,8 @@ const RAIOS = [
 
 export function Raios() {
   return (
-    <div aria-hidden="true" className="raios-animados pointer-events-none absolute inset-y-0 -inset-x-[12%]">
+    // No computador os raios saem: só o celular os mostra.
+    <div aria-hidden="true" className="raios-animados pointer-events-none absolute inset-y-0 -inset-x-[12%] lg:hidden">
       <svg viewBox="0 0 1000 1400" preserveAspectRatio="xMidYMid slice" className="size-full">
         {RAIOS.map((raio) => (
           <g key={raio.x}>
