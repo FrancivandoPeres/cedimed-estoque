@@ -61,12 +61,6 @@ export async function registerStockAction(
 
   revalidatePath("/", "layout");
 
-  // "Salvar e criar outro": volta ao cadastro, na mesma posição, para o próximo lote.
-  if (formData.get("acao") === "criar-outro") {
-    const params = new URLSearchParams({ posicao: result.positionCode, salvo: "1" });
-    redirect(`/medicamentos/novo?${params}`);
-  }
-
   const params = new URLSearchParams({
     posicao: result.positionCode,
     registrado: result.stockItemId,
