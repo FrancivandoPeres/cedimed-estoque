@@ -122,6 +122,13 @@ export default async function SearchPage({ searchParams }: PageProps<"/pesquisa"
                       </dd>
                     </div>
                   </dl>
+                  {item.invoice && (
+                    <p className="tabular -mt-2 px-5 pb-4 text-xs text-steel">
+                      Nota fiscal{" "}
+                      <span className="font-semibold text-ink">{item.invoice.number}</span> · série{" "}
+                      {item.invoice.series}
+                    </p>
+                  )}
 
                   {/*
                     Onde está e o que fazer. No celular a posição fica em cima e
