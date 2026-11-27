@@ -8,6 +8,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, inputClasses } from "@/components/ui/field";
 import { Panel } from "@/components/ui/panel";
 import { UnsavedWarning } from "@/components/ui/unsaved-warning";
+import { avisarQueSalvou } from "@/components/shell/salvo";
 import { formatIsoDate, formatNumber } from "@/lib/format";
 import { type RegisterStockState, registerStockAction } from "@/modules/inventory/actions";
 import {
@@ -29,15 +30,27 @@ const TOM_DA_SITUACAO: Record<string, string> = {
   BLOCKED: "has-checked:border-danger has-checked:bg-danger-soft/40",
 };
 
-export function RegisterForm({
-  corridors,
-  defaultPositionId,
-  nextCode,
-}: {
+export function RegisterForm(props: {
   corridors: MapCorridor[];
   defaultPositionId?: string;
   /** Código que um produto novo receberá (o definitivo é gerado ao salvar). */
   nextCode: string;
+}) {
+  // Salvou: o formulário é desmontado e nasce de novo, vazio, no topo da tela.
+  const [ciclo, setCiclo] = useState(0);
+  return <CadastroForm key={ciclo} {...props} onSalvo={() => setCiclo((c) => c + 1)} />;
+}
+
+function CadastroForm({
+  corridors,
+  defaultPositionId,
+  nextCode,
+  onSalvo,
+}: {
+  corridors: MapCorridor[];
+  defaultPositionId?: string;
+  nextCode: string;
+  onSalvo: () => void;
 }) {
   const [state, action, pending] = useActionState<RegisterStockState, FormData>(
     registerStockAction,
@@ -90,6 +103,16 @@ export function RegisterForm({
     const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     alvo.scrollIntoView({ block: "center", behavior: suave ? "smooth" : "auto" });
     if (alvo.matches("input, select, textarea")) alvo.focus({ preventScroll: true });
+  }, [state]);
+
+  // Gravou: confirma na faixa verde, sobe ao topo e pede o formulário limpo.
+  useEffect(() => {
+    if (!state?.salvo) return;
+    avisarQueSalvou(`Medicamento salvo em ${state.salvo.positionCode}. Cadastro limpo para o próximo.`);
+    window.scrollTo({ top: 0, behavior: "auto" });
+    onSalvo();
+    // Só quando chega um resultado novo: não reexecuta a cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   /** Lote já conhecido deste produto: completa a validade cadastrada. */

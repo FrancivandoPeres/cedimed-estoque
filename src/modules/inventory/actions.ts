@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import * as z from "zod";
 import { db } from "@/db/client";
 import { requirePermission } from "@/modules/auth/dal";
@@ -24,6 +23,8 @@ export type RegisterStockState =
       message?: string;
       /** Valores enviados, para o formulário não perder o que foi digitado. */
       values?: Record<string, string>;
+      /** Gravou: o formulário se limpa e mostra a posição do lote salvo. */
+      salvo?: { positionCode: string };
     }
   | undefined;
 
@@ -61,11 +62,8 @@ export async function registerStockAction(
 
   revalidatePath("/", "layout");
 
-  const params = new URLSearchParams({
-    posicao: result.positionCode,
-    registrado: result.stockItemId,
-  });
-  redirect(`/mapa?${params}`);
+  // Salvou: a própria tela limpa o formulário e avisa qual posição recebeu o lote.
+  return { salvo: { positionCode: result.positionCode } };
 }
 
 export type DeleteStockItemState = { error?: string } | undefined;
