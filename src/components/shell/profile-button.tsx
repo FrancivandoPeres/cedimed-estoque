@@ -41,6 +41,8 @@ export function ProfileButton({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
+  // Salvando: clicar fora não pode fechar no meio do envio.
+  const ocupadoRef = useRef(false);
 
   return (
     <>
@@ -59,6 +61,13 @@ export function ProfileButton({
         ref={dialogRef}
         aria-labelledby="meu-perfil-titulo"
         onClose={() => setIsOpen(false)}
+        // Clique no fundo escuro chega ao próprio <dialog>, como Cancelar; o X e
+        // o Esc já fechavam. Não fecha enquanto um salvamento está em andamento.
+        onClick={(e) => {
+          if (e.target === e.currentTarget && !ocupadoRef.current) {
+            dialogRef.current?.close();
+          }
+        }}
         className={janela("md")}
       >
         {isOpen && (
@@ -67,6 +76,7 @@ export function ProfileButton({
             accountName={accountName}
             email={email}
             podeExportar={podeExportar}
+            ocupadoRef={ocupadoRef}
             onClose={() => dialogRef.current?.close()}
           />
         )}
@@ -80,12 +90,14 @@ function ProfilePanel({
   accountName,
   email,
   podeExportar,
+  ocupadoRef,
   onClose,
 }: {
   name: string;
   accountName: string;
   email: string;
   podeExportar: boolean;
+  ocupadoRef: { current: boolean };
   onClose: () => void;
 }) {
   const [state, action, pending] = useActionState<ProfileState, FormData>(
@@ -101,13 +113,23 @@ function ProfilePanel({
     }
   }, [state, onClose]);
 
+  useEffect(() => {
+    ocupadoRef.current = pending;
+  }, [pending, ocupadoRef]);
+
   // Só faz sentido oferecer a volta para quem está usando outro nome.
   const escolheuOutroNome = name !== accountName;
 
   // Trocar a senha troca a janela inteira pela tela de senha: não é rolagem para baixo.
   const [trocandoSenha, setTrocandoSenha] = useState(false);
   if (trocandoSenha) {
-    return <TrocarSenha onVoltar={() => setTrocandoSenha(false)} onClose={onClose} />;
+    return (
+      <TrocarSenha
+        onVoltar={() => setTrocandoSenha(false)}
+        onClose={onClose}
+        ocupadoRef={ocupadoRef}
+      />
+    );
   }
 
   return (
@@ -252,12 +274,24 @@ function ProfilePanel({
  * outro, e a senha atual digitada não deve viajar junto com uma troca de
  * apelido.
  */
-function TrocarSenha({ onVoltar, onClose }: { onVoltar: () => void; onClose: () => void }) {
+function TrocarSenha({
+  onVoltar,
+  onClose,
+  ocupadoRef,
+}: {
+  onVoltar: () => void;
+  onClose: () => void;
+  ocupadoRef: { current: boolean };
+}) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState<TrocaDeSenhaState, FormData>(
     trocarMinhaSenhaAction,
     undefined,
   );
+
+  useEffect(() => {
+    ocupadoRef.current = pending;
+  }, [pending, ocupadoRef]);
 
   // Trocou: os campos se esvaziam, para a senha não ficar parada na tela.
   useEffect(() => {
