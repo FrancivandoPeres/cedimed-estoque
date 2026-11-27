@@ -15,7 +15,7 @@ import {
   trocarMinhaSenhaAction,
 } from "@/modules/auth/actions";
 import { DISPLAY_NAME_MAX_LENGTH } from "@/modules/auth/display-name";
-import { janela } from "@/components/ui/janela";
+import { JANELA_CONTEUDO_ROLAVEL, janela } from "@/components/ui/janela";
 
 /**
  * "Meu perfil": onde a pessoa escolhe como quer aparecer no sistema.
@@ -105,8 +105,10 @@ function ProfilePanel({
   const escolheuOutroNome = name !== accountName;
 
   return (
-    <div className="flex flex-col">
-      <header className="flex items-start justify-between gap-3 border-b border-line px-6 pb-4 pt-6">
+    // O cabeçalho fica fixo e só o corpo rola: abrir "Trocar minha senha" não
+    // empurra o título para fora nem prende o botão Salvar no pé da tela.
+    <div className={`flex flex-col ${JANELA_CONTEUDO_ROLAVEL}`}>
+      <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-6 pb-4 pt-6">
         <div>
           <h2 id="meu-perfil-titulo" className="font-signage text-2xl font-bold">
             Meu perfil
@@ -123,7 +125,7 @@ function ProfilePanel({
         </button>
       </header>
 
-      <div className="space-y-5 px-6 py-5">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
         {/*
           O e-mail fica à vista mas fora de alcance: é com ele que se entra no
           sistema, e não existe "esqueci minha senha" aqui. Quem errasse o
