@@ -44,25 +44,24 @@ export const NovoPedidoSchema = z.object({
     .trim()
     .min(2, { error: "Informe o nome do cliente." })
     .max(120, { error: "Use no máximo 120 caracteres." }),
+  // Obrigatórios: quem é o cliente e como localizá-lo precisam estar no pedido.
   customerDocument: z.preprocess(
     opcional,
     z
-      .string()
+      .string({ error: "Informe o CPF ou CNPJ do cliente." })
       .transform(digits)
       .refine((d) => (d.length === 11 ? isValidCpf(d) : d.length === 14 ? isValidCnpj(d) : false), {
         error: "CPF ou CNPJ inválido. Confira os números.",
-      })
-      .optional(),
+      }),
   ),
   customerPhone: z.preprocess(
     opcional,
     z
-      .string()
+      .string({ error: "Informe o telefone com DDD." })
       .transform(digits)
       .refine((d) => d.length === 10 || d.length === 11, {
         error: "Telefone com DDD: 10 ou 11 números.",
-      })
-      .optional(),
+      }),
   ),
   notes: z.preprocess(
     opcional,

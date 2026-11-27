@@ -157,7 +157,7 @@ export function NovoPedidoForm({ clientes }: { clientes: ClienteConhecido[] }) {
       <div className="grid gap-6 sm:grid-cols-2">
         <CampoComMascara
           id="customerDocument"
-          rotulo="CPF ou CNPJ (opcional)"
+          rotulo="CPF ou CNPJ"
           valor={documento}
           aoMudar={(v) => setDocumento(mascaraDocumento(v))}
           situacao={doc}
@@ -168,7 +168,7 @@ export function NovoPedidoForm({ clientes }: { clientes: ClienteConhecido[] }) {
         />
         <CampoComMascara
           id="customerPhone"
-          rotulo="Telefone (opcional)"
+          rotulo="Telefone com DDD"
           valor={telefone}
           aoMudar={(v) => setTelefone(mascaraTelefone(v))}
           situacao={tel}

@@ -40,8 +40,14 @@ const entry = (overrides: Partial<RegisterStockInput> = {}): RegisterStockInput 
   ...overrides,
 });
 
+// CPF e telefone são obrigatórios para abrir o pedido: o padrão já os traz.
 const cliente = (overrides: Record<string, string> = {}) =>
-  NovoPedidoSchema.parse({ customerName: "Clínica Bem Estar", ...overrides });
+  NovoPedidoSchema.parse({
+    customerName: "Clínica Bem Estar",
+    customerDocument: "529.982.247-25",
+    customerPhone: "(51) 99999-8888",
+    ...overrides,
+  });
 
 beforeEach(async () => {
   t = await createTestDb({ positions: 4 });
@@ -78,8 +84,8 @@ describe("abrir pedido", () => {
     expect(ev).toMatchObject({ type: "CREATED", userId: t.userId });
   });
 
-  it("reaproveita o cliente pelo nome, sem acento nem caixa, e completa o telefone", async () => {
-    await criarPedido(t.db, cliente(), t.userId);
+  it("reaproveita o cliente pelo nome, sem acento nem caixa, e mantém o telefone que já estava", async () => {
+    await criarPedido(t.db, cliente({ customerPhone: "(51) 3333-4444" }), t.userId);
     await criarPedido(
       t.db,
       cliente({ customerName: "CLINICA bem estar", customerPhone: "(51) 99999-8888" }),
@@ -87,13 +93,23 @@ describe("abrir pedido", () => {
     );
     const todos = await t.db.select().from(schema.customers);
     expect(todos).toHaveLength(1);
-    expect(todos[0].phone).toBe("51999998888");
+    expect(todos[0].phone).toBe("5133334444");
   });
 
   it("mesmo nome com documentos diferentes são clientes diferentes", async () => {
     await criarPedido(t.db, cliente({ customerName: "João Silva", customerDocument: "529.982.247-25" }), t.userId);
     await criarPedido(t.db, cliente({ customerName: "João Silva", customerDocument: "111.444.777-35" }), t.userId);
     expect(await t.db.select().from(schema.customers)).toHaveLength(2);
+  });
+
+  it("exige CPF ou CNPJ e telefone para abrir o pedido", () => {
+    expect(NovoPedidoSchema.safeParse({ customerName: "Ana" }).success).toBe(false);
+    expect(
+      NovoPedidoSchema.safeParse({ customerName: "Ana", customerDocument: "529.982.247-25" }).success,
+    ).toBe(false);
+    expect(
+      NovoPedidoSchema.safeParse({ customerName: "Ana", customerPhone: "(51) 99999-8888" }).success,
+    ).toBe(false);
   });
 
   it("recusa CPF com dígito errado", () => {
