@@ -104,6 +104,12 @@ function ProfilePanel({
   // Só faz sentido oferecer a volta para quem está usando outro nome.
   const escolheuOutroNome = name !== accountName;
 
+  // Trocar a senha troca a janela inteira pela tela de senha: não é rolagem para baixo.
+  const [trocandoSenha, setTrocandoSenha] = useState(false);
+  if (trocandoSenha) {
+    return <TrocarSenha onVoltar={() => setTrocandoSenha(false)} onClose={onClose} />;
+  }
+
   return (
     // O cabeçalho fica fixo e só o corpo rola: abrir "Trocar minha senha" não
     // empurra o título para fora nem prende o botão Salvar no pé da tela.
@@ -223,7 +229,16 @@ function ProfilePanel({
           </button>
         </form>
 
-        <TrocarSenha />
+        <button
+          type="button"
+          onClick={() => setTrocandoSenha(true)}
+          className="flex w-full items-center justify-between border-t border-line pt-5 text-left text-sm font-semibold text-ink"
+        >
+          Trocar minha senha
+          <span aria-hidden="true" className="text-steel">
+            ›
+          </span>
+        </button>
       </div>
     </div>
   );
@@ -237,7 +252,7 @@ function ProfilePanel({
  * outro, e a senha atual digitada não deve viajar junto com uma troca de
  * apelido.
  */
-function TrocarSenha() {
+function TrocarSenha({ onVoltar, onClose }: { onVoltar: () => void; onClose: () => void }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState<TrocaDeSenhaState, FormData>(
     trocarMinhaSenhaAction,
@@ -256,15 +271,35 @@ function TrocarSenha() {
     state?.erro && state.campo === campo ? true : undefined;
 
   return (
-    <details className="group border-t border-line pt-5">
-      <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
-        Trocar minha senha
-        <span aria-hidden="true" className="text-steel transition-transform group-open:rotate-90">
-          ›
-        </span>
-      </summary>
+    <div className={`flex flex-col ${JANELA_CONTEUDO_ROLAVEL}`}>
+      <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-6 pb-4 pt-6">
+        <div>
+          <h2 id="meu-perfil-titulo" className="font-signage text-2xl font-bold">
+            Trocar minha senha
+          </h2>
+          <button
+            type="button"
+            onClick={onVoltar}
+            className="mt-1 text-sm text-steel underline underline-offset-2 hover:text-ink"
+          >
+            ← Voltar ao meu perfil
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar meu perfil"
+          className="-mr-3 -mt-2 grid size-11 shrink-0 place-items-center rounded text-2xl leading-none text-steel hover:bg-floor hover:text-ink"
+        >
+          ×
+        </button>
+      </header>
 
-      <form ref={formRef} action={action} className="mt-4 space-y-4">
+      <form
+        ref={formRef}
+        action={action}
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5"
+      >
         <div>
           <label htmlFor="senha-atual" className="mb-2 block text-sm font-semibold text-ink">
             Senha atual
@@ -337,6 +372,6 @@ function TrocarSenha() {
           {pending ? "Trocando…" : "Trocar a senha"}
         </button>
       </form>
-    </details>
+    </div>
   );
 }
