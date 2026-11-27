@@ -54,7 +54,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/pesquisa"
           <div className="max-w-2xl">
             <p className="text-steel">
               Os resultados aparecem enquanto você digita. Procure pelo nome, pelo código, pelo
-              lote ou pelo código da posição (ex.: C3-A2-P07).
+              lote, pelo número da nota fiscal ou pelo código da posição (ex.: C3-A2-P07).
             </p>
 
             {produtos.length > 0 && (

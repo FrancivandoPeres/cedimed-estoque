@@ -104,12 +104,15 @@ function toStockLine(row: Awaited<ReturnType<typeof stockLineQuery>>[number], no
  */
 export async function searchStock(term = "", limit = 200): Promise<StockLine[]> {
   const q = term.trim();
+  // A nota é guardada sem zeros à esquerda: `000128449` tem de achar `128449`.
+  const numeroDaNota = /^\d+$/.test(q) ? q.replace(/^0+/, "") : "";
   const filter = q
     ? or(
         contains(medications.name, q),
         contains(medications.code, q),
         contains(batches.batchNumber, q),
         contains(positions.code, q),
+        numeroDaNota ? contains(invoices.number, numeroDaNota) : undefined,
       )
     : undefined;
 

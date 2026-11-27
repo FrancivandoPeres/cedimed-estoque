@@ -19,7 +19,7 @@ const ESPERA_MS = 250;
 export function SearchForm({
   action,
   defaultValue,
-  placeholder = "Nome, código, lote ou posição",
+  placeholder = "Nome, código, lote, nota fiscal ou posição",
   label = "Pesquisar medicamento",
   tone = "light",
   autoFocus,
