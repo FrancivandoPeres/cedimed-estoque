@@ -2,6 +2,10 @@
 
 import { avisarQueSalvou } from "@/components/shell/salvo";
 import { useActionState, useRef } from "react";
+import {
+  ConfirmarSenhaDialog,
+  useConfirmacaoDeSenha,
+} from "@/components/shell/confirmar-senha-dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
@@ -39,6 +43,9 @@ export function DeleteStockItemButton({
   );
   const titleId = `excluir-${stockItemId}`;
 
+  const formRef = useRef<HTMLFormElement>(null);
+  const senha = useConfirmacaoDeSenha(state, formRef);
+
   return (
     <>
       <button
@@ -61,7 +68,7 @@ export function DeleteStockItemButton({
         aria-labelledby={titleId}
         className={janela("md")}
       >
-        <form action={action} className="p-6">
+        <form ref={formRef} action={action} className="p-6">
           <input type="hidden" name="stockItemId" value={stockItemId} />
           <h2 id={titleId} className="font-signage text-2xl font-bold">
             Excluir registro?
@@ -96,6 +103,11 @@ export function DeleteStockItemButton({
             </Button>
           </div>
         </form>
+        <ConfirmarSenhaDialog
+          aberta={senha.aberta}
+          onConfirmado={senha.confirmado}
+          onFechar={senha.fechar}
+        />
       </dialog>
     </>
   );
