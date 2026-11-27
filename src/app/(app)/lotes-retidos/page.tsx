@@ -140,6 +140,13 @@ export default async function HeldStockPage() {
                         {item.medicationCode} · lote {item.batchNumber} ·{" "}
                         {formatNumber(item.quantity)} unidades
                       </p>
+                      {item.invoice && (
+                        <p className="tabular text-xs text-steel">
+                          Nota fiscal{" "}
+                          <span className="font-semibold text-ink">{item.invoice.number}</span> ·
+                          série {item.invoice.series}
+                        </p>
+                      )}
                     </div>
                     <StockStatusBadge status={item.status} />
                   </div>

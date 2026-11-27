@@ -4,6 +4,7 @@ import { db } from "@/db/client";
 import { ordenarRetidos } from "./held-order";
 import {
   batches,
+  invoices,
   medications,
   positions,
   releaseRequests,
@@ -26,6 +27,8 @@ export interface HeldStock {
   /** Quem pediu a liberação, quando há pedido aguardando decisão. */
   pendingRequestBy: string | null;
   pendingRequestAt: Date | null;
+  /** Nota fiscal que trouxe o lote; nulo nos lotes anteriores à nota. */
+  invoice: { number: string; series: string } | null;
 }
 
 export interface HeldStockTotals {
@@ -62,9 +65,13 @@ export async function listHeldStock(agora = new Date()): Promise<HeldStock[]> {
       status: stockItems.status,
       pendingRequestBy: users.name,
       pendingRequestAt: releaseRequests.createdAt,
+      invoiceNumber: invoices.number,
+      invoiceSeries: invoices.series,
     })
     .from(stockItems)
     .innerJoin(batches, eq(batches.id, stockItems.batchId))
+    // À esquerda: lote sem nota (anterior à nota fiscal) continua na lista.
+    .leftJoin(invoices, eq(invoices.id, batches.invoiceId))
     .innerJoin(medications, eq(medications.id, batches.medicationId))
     .innerJoin(positions, eq(positions.id, stockItems.positionId))
     .leftJoin(
@@ -74,7 +81,10 @@ export async function listHeldStock(agora = new Date()): Promise<HeldStock[]> {
     .leftJoin(users, eq(users.id, releaseRequests.requestedBy))
     .where(held);
 
-  return ordenarRetidos(retidos, agora);
+  return ordenarRetidos(retidos, agora).map(({ invoiceNumber, invoiceSeries, ...lote }) => ({
+    ...lote,
+    invoice: invoiceNumber && invoiceSeries ? { number: invoiceNumber, series: invoiceSeries } : null,
+  }));
 }
 
 /** Totais para o resumo do painel e para o aviso no menu. */
