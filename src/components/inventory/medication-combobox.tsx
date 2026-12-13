@@ -6,6 +6,7 @@ import { inputClasses } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
 import { medicationSearchName } from "@/modules/inventory/medication-name";
+import { mapUrl } from "@/modules/warehouse/map-url";
 import type { MedicationSuggestion } from "@/modules/inventory/medication-suggestions";
 
 interface Props {
@@ -277,6 +278,30 @@ export function MedicationCombobox({
                         ? `${formatNumber(product.units)} unidades em ${product.positions.map((p) => p.code).join(", ")}`
                         : "Sem estoque no momento"}
                   </span>
+                  {/*
+                    Onde está no mapa. É um link de verdade, em outra aba, para
+                    não perder o pedido que está sendo montado. O clique não
+                    pode escolher o medicamento: por isso para aqui.
+                  */}
+                  {product.positions.length > 0 && (
+                    <span className="mt-1.5 flex flex-wrap gap-1.5">
+                      {product.positions.map((position) => (
+                        <a
+                          key={position.id}
+                          href={mapUrl.position(position.code)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Ver ${position.code} no mapa, em outra aba`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 rounded-[var(--radius-slot)] border border-line bg-floor px-2 py-0.5 text-xs font-semibold text-ink hover:bg-signal-soft"
+                        >
+                          <span aria-hidden="true">Mapa ·</span>
+                          <span className="font-signage tabular">{position.code}</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      ))}
+                    </span>
+                  )}
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {motivo && (

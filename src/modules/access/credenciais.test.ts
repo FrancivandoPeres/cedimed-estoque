@@ -85,8 +85,11 @@ describe("gerarSenhaDaCasa", () => {
   it("não repete: o final é sorteado de verdade", () => {
     // Sem isto o padrão seria inteiro adivinhável — o nome está na tela de
     // logins e o ano qualquer um sabe. Qualquer um entraria como qualquer um.
+    // O final tem 3 caracteres (~175 mil combinações): por puro acaso, uma
+    // repetição entre 100 sorteios sai em ~3% das vezes. O que o teste prova é
+    // que o final varia de verdade, então aceita poucas repetições.
     const cem = new Set(Array.from({ length: 100 }, () => gerarSenhaDaCasa("Bruno", em2026)));
-    expect(cem.size).toBe(100);
+    expect(cem.size).toBeGreaterThanOrEqual(95);
   });
 
   it("nome curto não vira senha curta", () => {
