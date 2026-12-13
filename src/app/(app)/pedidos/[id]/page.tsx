@@ -20,6 +20,8 @@ import {
 } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/dal";
 import { can } from "@/modules/auth/permissions";
+import { getMedicationStock } from "@/modules/inventory/queries";
+import { mapUrl } from "@/modules/warehouse/map-url";
 import { ORDER_EVENT_LABELS } from "@/modules/orders/labels";
 import { formatDocument, formatPhone } from "@/modules/orders/order-schema";
 import { detalhePedido } from "@/modules/orders/queries";
@@ -60,6 +62,18 @@ export default async function PedidoPage({
       });
       if (item.faltam > d.disponivel)
         faltaEstoque.set(item.id, explicarDisponibilidade(item.name, d));
+    }
+  }
+
+  // Onde cada medicamento está guardado agora, para o link de mapa dentro do próprio item.
+  const ondeFica = new Map<string, string[]>();
+  if (aberto) {
+    for (const medicationId of new Set(pedido.itens.map((i) => i.medicationId))) {
+      const linhas = await getMedicationStock(medicationId);
+      ondeFica.set(
+        medicationId,
+        [...new Set(linhas.map((l) => l.location.positionCode))].sort(),
+      );
     }
   }
 
@@ -217,6 +231,26 @@ export default async function PedidoPage({
                           </dd>
                         </div>
                       </dl>
+
+                      {(ondeFica.get(item.medicationId) ?? []).length > 0 && (
+                        <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-steel">
+                          <span>Onde está:</span>
+                          {(ondeFica.get(item.medicationId) ?? []).map((code) => (
+                            <Link
+                              key={code}
+                              href={mapUrl.position(code)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Ver ${code} no mapa, em outra aba`}
+                              className="inline-flex items-center gap-1 rounded-[var(--radius-slot)] border border-line bg-floor px-2 py-0.5 font-semibold text-ink hover:bg-signal-soft"
+                            >
+                              <span aria-hidden="true">Mapa ·</span>
+                              <span className="font-signage tabular">{code}</span>
+                              <span aria-hidden="true">↗</span>
+                            </Link>
+                          ))}
+                        </p>
+                      )}
 
                       {faltaEstoque.has(item.id) && (
                         <p
