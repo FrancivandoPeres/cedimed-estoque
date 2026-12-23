@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SearchForm } from "@/components/inventory/search-form";
-import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
+import { ExpiryText, SituacaoDoLote } from "@/components/inventory/stock-badges";
 import { WithdrawStockButton } from "@/components/inventory/withdraw-stock-button";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -92,7 +92,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/pesquisa"
             <ul className="grid gap-4 lg:grid-cols-2">
               {results.map((item) => {
                 // Só lote liberado sai; retido mostra só o caminho do mapa.
-                const comSaida = podeDarSaida && item.status === "AVAILABLE";
+                const comSaida = podeDarSaida && item.status === "AVAILABLE" && item.expiry !== "EXPIRED";
                 return (
                 <li
                   key={item.stockItemId}
@@ -103,7 +103,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/pesquisa"
                       <h2 className="font-signage text-xl font-bold">{item.medicationName}</h2>
                       <p className="tabular text-xs text-steel">Código {item.medicationCode}</p>
                     </div>
-                    <StockStatusBadge status={item.status} />
+                    <SituacaoDoLote status={item.status} expiry={item.expiry} />
                   </div>
 
                   <dl className="tabular grid grid-cols-3 gap-3 px-5 py-4 text-sm">

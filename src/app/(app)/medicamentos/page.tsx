@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DeleteStockItemButton } from "@/components/inventory/delete-stock-item-button";
 import { SearchForm } from "@/components/inventory/search-form";
 import { WithdrawStockButton } from "@/components/inventory/withdraw-stock-button";
-import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
+import { ExpiryText, SituacaoDoLote } from "@/components/inventory/stock-badges";
 import { ALVO_DE_TOQUE } from "@/components/ui/alvo-de-toque";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -90,9 +90,9 @@ export default async function MedicationsPage({ searchParams }: PageProps<"/medi
                   {line.notes && <p className="mt-2 text-xs text-steel">{line.notes}</p>}
 
                   <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <StockStatusBadge status={line.status} />
+                    <SituacaoDoLote status={line.status} expiry={line.expiry} />
                     <span className="ml-auto flex items-center gap-5">
-                      {canWithdraw && line.status === "AVAILABLE" && (
+                      {canWithdraw && line.status === "AVAILABLE" && line.expiry !== "EXPIRED" && (
                         <WithdrawStockButton
                           medicationId={line.medicationId}
                           medicationName={line.medicationName}
@@ -147,7 +147,7 @@ export default async function MedicationsPage({ searchParams }: PageProps<"/medi
                       {line.location.positionCode}
                     </td>
                     <td className="px-4 py-3">
-                      <StockStatusBadge status={line.status} />
+                      <SituacaoDoLote status={line.status} expiry={line.expiry} />
                     </td>
                     <td className="px-5 py-3">
                       <div className="flex justify-end gap-4">
@@ -157,7 +157,7 @@ export default async function MedicationsPage({ searchParams }: PageProps<"/medi
                         >
                           Ver no mapa
                         </Link>
-                        {canWithdraw && line.status === "AVAILABLE" && (
+                        {canWithdraw && line.status === "AVAILABLE" && line.expiry !== "EXPIRED" && (
                           <WithdrawStockButton
                             medicationId={line.medicationId}
                             medicationName={line.medicationName}

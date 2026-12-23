@@ -1,6 +1,6 @@
 import { DeleteStockItemButton } from "@/components/inventory/delete-stock-item-button";
 import { StockStatusButton } from "@/components/inventory/stock-status-button";
-import { ExpiryBadge, ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
+import { ExpiryBadge, ExpiryText, SituacaoDoLote } from "@/components/inventory/stock-badges";
 import { WithdrawStockButton } from "@/components/inventory/withdraw-stock-button";
 import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -219,14 +219,14 @@ export function PositionPanel({
                       </dl>
                       {lot.notes && <p className="mt-1.5 text-xs text-steel">{lot.notes}</p>}
                       <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
-                        <StockStatusBadge status={lot.status} />
+                        <SituacaoDoLote status={lot.status} expiry={lot.expiry} />
                         {lot.pendingRelease && (
                           <span className="text-xs text-attention-ink">
                             Liberação pedida por {lot.pendingRelease.requestedBy}
                           </span>
                         )}
                         <span className="ml-auto flex items-center gap-5 text-sm">
-                          {canWithdraw && lot.status === "AVAILABLE" && (
+                          {canWithdraw && lot.status === "AVAILABLE" && lot.expiry !== "EXPIRED" && (
                             <WithdrawStockButton
                               medicationId={lot.medicationId}
                               medicationName={lot.medicationName}
@@ -319,7 +319,7 @@ export function PositionPanel({
                       {formatNumber(lot.quantity)}
                     </td>
                     <td className="px-4 py-2.5">
-                      <StockStatusBadge status={lot.status} />
+                      <SituacaoDoLote status={lot.status} expiry={lot.expiry} />
                         {lot.pendingRelease && (
                           <span className="text-xs text-attention-ink">
                             Liberação pedida por {lot.pendingRelease.requestedBy}
@@ -329,7 +329,7 @@ export function PositionPanel({
                     <td className="max-w-56 px-4 py-2.5 text-ink-soft">{lot.notes ?? "—"}</td>
                     <td className="px-6 py-2.5">
                       <div className="flex justify-end gap-4">
-                        {canWithdraw && lot.status === "AVAILABLE" && (
+                        {canWithdraw && lot.status === "AVAILABLE" && lot.expiry !== "EXPIRED" && (
                           <WithdrawStockButton
                             medicationId={lot.medicationId}
                             medicationName={lot.medicationName}

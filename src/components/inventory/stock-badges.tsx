@@ -11,6 +11,32 @@ const STATUS_CLASSES: Record<StockItemStatus, string> = {
   BLOCKED: "bg-danger-soft text-danger",
 };
 
+/**
+ * A situação que a pessoa lê na tela. Lote vencido continua com o campo
+ * "disponível" no banco, mas não pode sair: a tela diz isso e aponta o que fazer.
+ */
+export function SituacaoDoLote({
+  status,
+  expiry,
+}: {
+  status: StockItemStatus;
+  expiry: ExpiryState;
+}) {
+  if (status === "AVAILABLE" && expiry === "EXPIRED") {
+    return (
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="inline-flex h-6 items-center whitespace-nowrap rounded-full bg-danger-soft px-2.5 text-xs font-semibold text-danger">
+          Vencido · não pode sair
+        </span>
+        <span className="text-xs text-danger">
+          Não vai para cliente. Defina o destino em Situação (ex.: aguardando descarte).
+        </span>
+      </span>
+    );
+  }
+  return <StockStatusBadge status={status} />;
+}
+
 export function StockStatusBadge({ status }: { status: StockItemStatus }) {
   return (
     <span
