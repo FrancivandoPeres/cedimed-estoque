@@ -1,11 +1,7 @@
 "use client";
 
 import { vibrarQueSalvou } from "@/components/shell/salvo";
-import { useActionState, useRef } from "react";
-import {
-  ConfirmarSenhaDialog,
-  useConfirmacaoDeSenha,
-} from "@/components/shell/confirmar-senha-dialog";
+import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/field";
 import { decideReleaseAction, type StatusActionState } from "@/modules/inventory/status-actions";
@@ -27,8 +23,6 @@ export function DecideReleaseForm({
     },
     undefined,
   );
-  const formRef = useRef<HTMLFormElement>(null);
-  const senha = useConfirmacaoDeSenha(state, formRef);
 
   if (state?.message) {
     return (
@@ -42,8 +36,7 @@ export function DecideReleaseForm({
   }
 
   return (
-    <>
-    <form ref={formRef} action={action} className="mt-3 flex flex-wrap items-end gap-3">
+    <form action={action} className="mt-3 flex flex-wrap items-end gap-3">
       <input type="hidden" name="requestId" value={requestId} />
       <div className="min-w-56 flex-1">
         <label htmlFor={`decisao-${requestId}`} className="mb-1 block text-xs text-steel">
@@ -79,11 +72,5 @@ export function DecideReleaseForm({
         </p>
       )}
     </form>
-    <ConfirmarSenhaDialog
-      aberta={senha.aberta}
-      onConfirmado={senha.confirmado}
-      onFechar={senha.fechar}
-    />
-    </>
   );
 }

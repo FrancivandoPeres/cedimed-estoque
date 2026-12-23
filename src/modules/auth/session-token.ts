@@ -22,14 +22,6 @@ export interface SessionPayload {
    * — e a DAL trata ausência como "velho demais", que é o lado seguro.
    */
   issuedAt?: number;
-  /** Fim do prazo do cartão, em segundos (o `exp` do JWT). */
-  expiresAt?: number;
-  /**
-   * Quando a senha foi digitada de novo por esta pessoa, em segundos. Ações
-   * sensíveis (dar saída, liberar, excluir) só valem se isto for recente — é o
-   * que impede o celular passado de mão em mão de agir em nome de outro.
-   */
-  reauthAt?: number;
 }
 
 function secretKey() {
@@ -48,22 +40,6 @@ export async function encryptSession(payload: SessionPayload) {
     .sign(secretKey());
 }
 
-/**
- * Assina de novo o cartão mantendo a data de emissão e o fim do prazo
- * originais. Confirmar a senha não pode estender a sessão de 10 horas.
- */
-export async function encryptSessionComPrazo(
-  payload: SessionPayload,
-  issuedAt: number,
-  expiresAt: number,
-) {
-  return new SignJWT({ ...payload })
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt(issuedAt)
-    .setExpirationTime(expiresAt)
-    .sign(secretKey());
-}
-
 export async function decryptSession(token: string | undefined): Promise<SessionPayload | null> {
   if (!token) return null;
   try {
@@ -74,8 +50,6 @@ export async function decryptSession(token: string | undefined): Promise<Session
       role: payload.role as UserRole,
       sessionId: typeof payload.sessionId === "string" ? payload.sessionId : undefined,
       issuedAt: typeof payload.iat === "number" ? payload.iat : undefined,
-      expiresAt: typeof payload.exp === "number" ? payload.exp : undefined,
-      reauthAt: typeof payload.reauthAt === "number" ? payload.reauthAt : undefined,
     };
   } catch {
     return null;

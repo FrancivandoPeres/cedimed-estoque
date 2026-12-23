@@ -5,7 +5,6 @@ import * as z from "zod";
 import { db } from "@/db/client";
 import { requirePermission } from "@/modules/auth/dal";
 import { can } from "@/modules/auth/permissions";
-import { senhaConfirmadaRecentemente } from "@/modules/auth/session";
 import {
   ChangeStatusSchema,
   changeStockStatus,
@@ -17,7 +16,7 @@ import {
 } from "./stock-status";
 
 export type StatusActionState =
-  | { error?: string; message?: string; pending?: boolean; senhaNecessaria?: boolean }
+  | { error?: string; message?: string; pending?: boolean }
   | undefined;
 
 function firstError(error: z.ZodError): string {
@@ -45,8 +44,6 @@ export async function changeStockStatusAction(
   if (liberar && !can(user, "status:approve")) {
     return { error: "Só um supervisor, gerente, administrador ou o CEO pode liberar um lote." };
   }
-  // Liberar lote retido é a decisão mais sensível do estoque: pede a senha de novo.
-  if (liberar && !(await senhaConfirmadaRecentemente())) return { senhaNecessaria: true };
 
   try {
     const result = await changeStockStatus(db, parsed.data, user.id);
@@ -96,8 +93,6 @@ export async function decideReleaseAction(
   formData: FormData,
 ): Promise<StatusActionState> {
   const user = await requirePermission("status:approve");
-  // Aprovar ou recusar liberação: pede a senha de novo neste aparelho.
-  if (!(await senhaConfirmadaRecentemente())) return { senhaNecessaria: true };
 
   const parsed = DecideReleaseSchema.safeParse({
     requestId: formData.get("requestId"),

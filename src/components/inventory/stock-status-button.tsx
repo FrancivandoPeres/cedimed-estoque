@@ -2,10 +2,6 @@
 
 import { vibrarQueSalvou } from "@/components/shell/salvo";
 import { useActionState, useEffect, useRef, useState } from "react";
-import {
-  ConfirmarSenhaDialog,
-  useConfirmacaoDeSenha,
-} from "@/components/shell/confirmar-senha-dialog";
 import { StockStatusBadge } from "@/components/inventory/stock-badges";
 import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/field";
@@ -103,12 +99,8 @@ function StatusForm({
 
   const options: StockItemStatus[] = isAvailable ? ["QUARANTINE", "BLOCKED"] : ["AVAILABLE"];
 
-  const formRef = useRef<HTMLFormElement>(null);
-  const senha = useConfirmacaoDeSenha(state, formRef);
-
   return (
-    <>
-    <form ref={formRef} action={action} className="p-6">
+    <form action={action} className="p-6">
       <input type="hidden" name="stockItemId" value={stockItemId} />
       {!asksApproval && <input type="hidden" name="toStatus" value={target} />}
 
@@ -227,11 +219,5 @@ function StatusForm({
         )}
       </div>
     </form>
-    <ConfirmarSenhaDialog
-      aberta={senha.aberta}
-      onConfirmado={senha.confirmado}
-      onFechar={senha.fechar}
-    />
-    </>
   );
 }

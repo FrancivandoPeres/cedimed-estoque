@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/db/client";
 import { requirePermission } from "@/modules/auth/dal";
-import { senhaConfirmadaRecentemente } from "@/modules/auth/session";
 import { type RegisterStockField, RegisterStockSchema } from "./register-schema";
 import { deleteStockItem, StockItemNotFoundError } from "./delete-stock-item";
 import { InventoryRuleError, registerStock } from "./register-stock";
@@ -67,15 +66,13 @@ export async function registerStockAction(
   return { salvo: { positionCode: result.positionCode } };
 }
 
-export type DeleteStockItemState = { error?: string; senhaNecessaria?: boolean } | undefined;
+export type DeleteStockItemState = { error?: string } | undefined;
 
 export async function deleteStockItemAction(
   _state: DeleteStockItemState,
   formData: FormData,
 ): Promise<DeleteStockItemState> {
   const user = await requirePermission("stock:delete");
-  // Excluir é irreversível: pede a senha de novo neste aparelho.
-  if (!(await senhaConfirmadaRecentemente())) return { senhaNecessaria: true };
 
   const stockItemId = formData.get("stockItemId");
   if (typeof stockItemId !== "string" || !stockItemId) {
@@ -95,7 +92,7 @@ export async function deleteStockItemAction(
 }
 
 export type WithdrawStockState =
-  | { error?: string; success?: WithdrawStockResult; senhaNecessaria?: boolean }
+  | { error?: string; success?: WithdrawStockResult }
   | undefined;
 
 /**
@@ -108,8 +105,6 @@ export async function withdrawStockAction(
   formData: FormData,
 ): Promise<WithdrawStockState> {
   const user = await requirePermission("stock:move");
-  // Saída: pede a senha de novo neste aparelho antes de tirar qualquer coisa.
-  if (!(await senhaConfirmadaRecentemente())) return { senhaNecessaria: true };
 
   const raw = formData.get("lines");
   let lines: unknown;

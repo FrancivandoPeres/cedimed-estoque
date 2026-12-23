@@ -4,10 +4,6 @@ import { vibrarQueSalvou } from "@/components/shell/salvo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import {
-  ConfirmarSenhaDialog,
-  useConfirmacaoDeSenha,
-} from "@/components/shell/confirmar-senha-dialog";
 import { ExpiryText, StockStatusBadge } from "@/components/inventory/stock-badges";
 import { STOCK_STATUS_DESCRIPTIONS } from "@/modules/inventory/labels";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -228,12 +224,8 @@ function WithdrawForm({
       ? `O pedido pede só mais ${formatNumber(faltam ?? 0)} unidades.`
       : null;
 
-  const formRef = useRef<HTMLFormElement>(null);
-  const senha = useConfirmacaoDeSenha(state, formRef);
-
   return (
-    <>
-    <form ref={formRef} action={action} className={`flex ${JANELA_CONTEUDO_ROLAVEL} flex-col`}>
+    <form action={action} className={`flex ${JANELA_CONTEUDO_ROLAVEL} flex-col`}>
       <input type="hidden" name="lines" value={payload} />
       {pedido && <input type="hidden" name="orderId" value={pedido.id} />}
 
@@ -603,12 +595,6 @@ function WithdrawForm({
         )}
       </footer>
     </form>
-    <ConfirmarSenhaDialog
-      aberta={senha.aberta}
-      onConfirmado={senha.confirmado}
-      onFechar={senha.fechar}
-    />
-    </>
   );
 }
 
